@@ -426,7 +426,8 @@ FodyWeavers.xsd
 #*.lscache
 
 # --- DuneDemo reconstruction: local toolchain + build/session clutter ---
-tools/
+# Only the Open Watcom installation is ignored; the RE helper scripts in tools/ are tracked.
+tools/WATCOM/
 bldout/
 session-state/
 c-re/exp/
