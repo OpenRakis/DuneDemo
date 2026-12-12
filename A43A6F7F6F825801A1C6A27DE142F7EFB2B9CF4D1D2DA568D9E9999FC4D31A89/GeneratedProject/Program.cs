@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 
 const string OverrideSupplier = "Spice86.Generated.CfgGeneratedOverrideSupplier, Spice86.Generated";
-const string ExpectedChecksum = "87A50CB41B749579D1777160C6F22CAFD992A10E07633909665CCBDF59B1D1D9";
+const string ExpectedChecksum = "5acf35ec9ca478783f7e3a8278140082cb2060d83473dba2b3810ea922e50293";
 
 List<string> spice86Args = [.. args];
 
