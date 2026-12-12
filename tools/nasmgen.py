@@ -55,8 +55,19 @@ if os.path.exists(PINS):
         pins = set(json.load(f))
 
 # ---------------------------------------------------------------- reachability
+# Seed the recursive-descent walk with the entry point AND every 017E offset that
+# Spice86 actually traced as an executed instruction (build/listing_017E_offsets.json,
+# file = 0x200 + 017E offset). The trace is authoritative for what is code: regions
+# reached only via indirect dispatch (call AX / call far [table]) are invisible to
+# pure direct-descent reachability, so without this seed they would be emitted as db.
 reachable = bytearray(N)
 stack = [IMAGE_START]
+_seedList = os.path.join('build', 'listing_017E_offsets.json')
+if os.path.exists(_seedList):
+    with open(_seedList) as f:
+        for off in json.load(f):
+            if IMAGE_START <= off < N:
+                stack.append(off)
 instr_count = 0
 while stack:
     addr = stack.pop()
@@ -223,6 +234,23 @@ for a, b in ranges:
             break
         insn_at[addr] = insn.size
         addr += insn.size
+
+# Collapse maximal runs of zero bytes (>= 4) out of the instruction map so they
+# emit as `times .. db 0x00` padding rather than a stream of `add [bx+si],al`.
+# Purely cosmetic: the db/times rows reproduce the identical bytes, so the build
+# stays byte-exact. Only the code/data classification of padding changes.
+_zi = 0
+while _zi < N:
+    if data[_zi] == 0:
+        _zj = _zi
+        while _zj < N and data[_zj] == 0:
+            _zj += 1
+        if _zj - _zi >= 4:
+            for _off in range(_zi, _zj):
+                insn_at.pop(_off, None)
+        _zi = _zj
+    else:
+        _zi += 1
 
 zone_offs = [[] for _ in range(n_zones)]
 for off in sorted(insn_at):

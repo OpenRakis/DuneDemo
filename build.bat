@@ -3,13 +3,18 @@ setlocal enabledelayedexpansion
 cd /d "%~dp0"
 
 rem ============================================================
-rem  Build DUNEDEM.EXE from asm-re\zone_NN.asm with NASM.
+rem  Build DUNEDEM.EXE from the annotated asm-re sources with NASM.
 rem
 rem  Usage:
-rem    build.bat          assemble + link + verify
-rem    build.bat regen    regenerate asm-re\zone_NN.asm (python tools\nasmgen.py) first
+rem    build.bat    assemble + link + verify
 rem
-rem  Requires: nasm on PATH (and python for "regen").
+rem  Sources are the files listed in asm-re\order.txt, assembled with
+rem  "nasm -f bin" and concatenated IN ORDER into build\DUNEDEM.EXE.
+rem  Each source file covers one contiguous, file-offset-aligned range
+rem  (its "org" directive equals its first file offset), so concatenation
+rem  reproduces build\unpacked.exe exactly.
+rem
+rem  Requires: nasm on PATH.
 rem  Verifies the result byte-for-byte against build\unpacked.exe.
 rem ============================================================
 
@@ -19,39 +24,45 @@ if errorlevel 1 (
     exit /b 1
 )
 
-if /i "%~1"=="regen" (
-    python tools\nasmgen.py
-    if errorlevel 1 exit /b 1
-)
-
-if not exist "asm-re\zone_00.asm" (
-    echo error: asm-re\zone_00.asm not found - run "build.bat regen" first
+if not exist "asm-re\order.txt" (
+    echo error: asm-re\order.txt not found
     exit /b 1
 )
 if not exist build mkdir build
-del /q build\zone_*.bin 2>nul
+del /q build\part_*.bin 2>nul
 
-rem --- assemble each zone (flat binary, fixed ORG inside each .asm)
+rem --- assemble every source listed in order.txt, in order
 set "FAIL="
-for %%f in (asm-re\zone_*.asm) do (
-    nasm -f bin "%%~f" -o "build\%%~nf.bin"
-    if errorlevel 1 set "FAIL=1"
+set "PARTS="
+set /a N=0
+for /f "usebackq eol=# tokens=1 delims=" %%f in ("asm-re\order.txt") do (
+    set /a N+=1
+    if not exist "asm-re\%%f" (
+        echo error: asm-re\%%f listed in order.txt is missing
+        set "FAIL=1"
+    ) else (
+        nasm -f bin "asm-re\%%f" -o "build\part_!N!.bin"
+        if errorlevel 1 (
+            echo BUILD FAILED: nasm reported errors for asm-re\%%f
+            set "FAIL=1"
+        ) else (
+            if defined PARTS (set "PARTS=!PARTS!+build\part_!N!.bin") else (set "PARTS=build\part_!N!.bin")
+        )
+    )
 )
 if defined FAIL (
     echo.
-    echo BUILD FAILED: nasm reported errors above
+    echo BUILD FAILED
     exit /b 1
 )
 
-rem --- concatenate zones in numeric order into build\DUNEDEM.EXE
-set "PARTS="
-for /f "delims=" %%f in ('dir /b /on build\zone_*.bin') do set "PARTS=!PARTS!+build\%%f"
-copy /b !PARTS:~1! build\DUNEDEM.EXE >nul
+rem --- concatenate the parts in manifest order into build\DUNEDEM.EXE
+copy /b !PARTS! build\DUNEDEM.EXE >nul
 
 rem --- verify: byte-compare against the target image
 fc /b build\DUNEDEM.EXE build\unpacked.exe >nul 2>&1
 if errorlevel 1 (
-    echo MISMATCH vs build\unpacked.exe - run "python tools\build.py" for a byte diff
+    echo MISMATCH vs build\unpacked.exe
     exit /b 1
 )
 

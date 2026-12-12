@@ -1,0 +1,26 @@
+# Concatenation order for build\DUNEDEM.EXE (file offsets must tile 0x00000..0x10363).
+# One source file per line; '#' starts a comment. build.bat assembles each file with
+# nasm -f bin and concatenates the outputs IN THIS ORDER, then verifies byte-exactness.
+#
+# File layout (017E code segment: file offset = 0x200 + 017E-segment offset):
+#   00_mz_header_entry.asm  file 0x00000..0x00FFF  MZ header + 017E:0000..0DFF
+#   NN_tile.asm (01..11)    file NN*0x1000..       017E code segment, 0x1000 each
+#   NN_tile.asm (12..15)    file NN*0x1000..       data tables, 0x1000 each
+#   16_tile.asm              file 0x10000..0x10363  017E tail + trailing data
+00_mz_header_entry.asm
+01_tile.asm
+02_tile.asm
+03_tile.asm
+04_tile.asm
+05_tile.asm
+06_tile.asm
+07_tile.asm
+08_tile.asm
+09_tile.asm
+10_tile.asm
+11_tile.asm
+12_tile.asm
+13_tile.asm
+14_tile.asm
+15_tile.asm
+16_tile.asm
