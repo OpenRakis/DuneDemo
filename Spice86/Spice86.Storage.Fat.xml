@@ -1,0 +1,1345 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>Spice86.Storage.Fat</name>
+    </assembly>
+    <members>
+        <member name="T:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.BpbValidationIssue">
+            <summary>
+            A single issue reported by <see cref="T:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.FatBootSectorValidator"/>.
+            Issues are pure observations: validators never mutate the BPB.
+            </summary>
+            <param name="Severity">Severity of the issue.</param>
+            <param name="Field">Name of the BPB field that is inconsistent.</param>
+            <param name="Message">Human readable description, including the offending values.</param>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.BpbValidationIssue.#ctor(Spice86.Shared.Emulator.Storage.FileSystem.BootSector.BpbValidationSeverity,System.String,System.String)">
+            <summary>
+            A single issue reported by <see cref="T:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.FatBootSectorValidator"/>.
+            Issues are pure observations: validators never mutate the BPB.
+            </summary>
+            <param name="Severity">Severity of the issue.</param>
+            <param name="Field">Name of the BPB field that is inconsistent.</param>
+            <param name="Message">Human readable description, including the offending values.</param>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.BpbValidationIssue.Severity">
+            <summary>Severity of the issue.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.BpbValidationIssue.Field">
+            <summary>Name of the BPB field that is inconsistent.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.BpbValidationIssue.Message">
+            <summary>Human readable description, including the offending values.</summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.BpbValidationSeverity">
+            <summary>
+            Severity of a <see cref="T:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.BpbValidationIssue"/>.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.BpbValidationSeverity.Info">
+            <summary>Informational note. Volume is usable.</summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.BpbValidationSeverity.Warning">
+            <summary>Field value is unusual but volume is usable.</summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.BpbValidationSeverity.Error">
+            <summary>Volume cannot be safely mounted as the indicated FAT type.</summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.FatBootSectorCodec">
+            <summary>
+            Reads and writes the BIOS parameter block plus the 0x55/0xAA boot sector signature.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.FatBootSectorCodec.BootSectorSize">
+            <summary>Boot sector size in bytes.</summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.FatBootSectorCodec.BootSignatureOffset">
+            <summary>Offset of the 0x55 0xAA boot signature inside the boot sector.</summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.FatBootSectorCodec.BootSignatureByte">
+            <summary>Byte values that compose the boot signature.</summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.FatBootSectorCodec.Parse(System.ReadOnlySpan{System.Byte},Spice86.Shared.Emulator.Storage.FileSystem.FatType)">
+            <summary>
+            Parses a boot sector into a <see cref="T:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.MutableBiosParameterBlock"/>.
+            </summary>
+            <param name="bootSector">Source boot sector. Must be at least 62 bytes (90 for FAT32).</param>
+            <param name="fatType">FAT type to interpret the sector as. Determines extended-BPB layout.</param>
+            <returns>A populated <see cref="T:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.MutableBiosParameterBlock"/>.</returns>
+            <exception cref="T:System.IO.InvalidDataException">If the boot signature is missing or the sector is malformed.</exception>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.FatBootSectorCodec.Write(Spice86.Shared.Emulator.Storage.FileSystem.BootSector.MutableBiosParameterBlock,System.Span{System.Byte},Spice86.Shared.Emulator.Storage.FileSystem.FatType)">
+            <summary>
+            Writes the BPB and 0x55/0xAA boot signature into <paramref name="destination"/>.
+            Bytes outside the BPB region are not modified, so callers may pre-populate boot code.
+            </summary>
+            <param name="bpb">BPB to serialise.</param>
+            <param name="destination">Destination buffer. Must be at least 512 bytes.</param>
+            <param name="fatType">FAT type to serialise as.</param>
+            <exception cref="T:System.ArgumentException">If the buffer is too short.</exception>
+            <exception cref="T:System.ArgumentNullException">If <paramref name="bpb"/> is null.</exception>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.FatBootSectorValidator">
+            <summary>
+            Checks a <see cref="T:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.MutableBiosParameterBlock"/> for internal consistency against a target
+            <see cref="T:Spice86.Shared.Emulator.Storage.FileSystem.FatType"/>. The validator never mutates the BPB - it only reports issues.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.FatBootSectorValidator.ValidateBpbConsistency(Spice86.Shared.Emulator.Storage.FileSystem.BootSector.MutableBiosParameterBlock,Spice86.Shared.Emulator.Storage.FileSystem.FatType)">
+            <summary>
+            Returns the list of consistency issues found in <paramref name="bpb"/> when interpreted as <paramref name="fatType"/>.
+            An empty list means the BPB is internally consistent (this does not guarantee the volume is mountable).
+            </summary>
+            <param name="bpb">BPB to inspect.</param>
+            <param name="fatType">Target FAT type.</param>
+            <returns>List of issues, possibly empty.</returns>
+            <exception cref="T:System.ArgumentNullException">If <paramref name="bpb"/> is null.</exception>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.MutableBiosParameterBlock">
+            <summary>
+            Writable mirror of <see cref="T:Spice86.Shared.Emulator.Storage.FileSystem.FatBiosParameterBlock"/> used for creating or editing FAT boot sectors.
+            All offsets in property documentation are byte offsets inside the 512 byte boot sector,
+            matching the FAT specification.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.MutableBiosParameterBlock.BytesPerSector">
+            <summary>Offset 11. Bytes per logical sector. Common value: 512.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.MutableBiosParameterBlock.SectorsPerCluster">
+            <summary>Offset 13. Sectors per allocation cluster. Must be a power of two.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.MutableBiosParameterBlock.ReservedSectors">
+            <summary>Offset 14. Number of reserved sectors before the first FAT. FAT12/16: 1. FAT32: typically 32.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.MutableBiosParameterBlock.NumberOfFats">
+            <summary>Offset 16. Number of File Allocation Tables. Almost always 2.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.MutableBiosParameterBlock.RootDirEntries">
+            <summary>Offset 17. Number of root directory entries. FAT32: 0.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.MutableBiosParameterBlock.TotalSectors16">
+            <summary>Offset 19. Total sector count when fits in 16 bits, otherwise 0.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.MutableBiosParameterBlock.MediaDescriptor">
+            <summary>Offset 21. Media descriptor byte. 0xF0 for 1.44 MB floppy, 0xF8 for hard disk.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.MutableBiosParameterBlock.SectorsPerFat">
+            <summary>Offset 22. Sectors per FAT (FAT12/16). 0 on FAT32; use <see cref="P:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.MutableBiosParameterBlock.SectorsPerFat32"/> instead.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.MutableBiosParameterBlock.SectorsPerTrack">
+            <summary>Offset 24. Sectors per track. INT 13h CHS geometry.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.MutableBiosParameterBlock.NumberOfHeads">
+            <summary>Offset 26. Number of heads. INT 13h CHS geometry.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.MutableBiosParameterBlock.HiddenSectors">
+            <summary>Offset 28. Hidden sectors before this partition (LBA_Start in the MBR).</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.MutableBiosParameterBlock.TotalSectors32">
+            <summary>Offset 32. Total sector count when it does not fit in 16 bits.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.MutableBiosParameterBlock.SectorsPerFat32">
+            <summary>Offset 36 (FAT32 only). Sectors per FAT for FAT32 volumes.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.MutableBiosParameterBlock.RootCluster">
+            <summary>Offset 44 (FAT32 only). Cluster number of the root directory.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.MutableBiosParameterBlock.VolumeLabel">
+            <summary>
+            Volume label string (11 ASCII chars, space-padded). On FAT12/16 written at offset 43;
+            on FAT32 written at offset 71.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.MutableBiosParameterBlock.ExtendedBootSignature">
+            <summary>
+            Boot signature (extended BPB indicator). Equals 0x29 when the extended BPB
+            (label + system id + serial number) is present. Set to 0x00 to omit it.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.MutableBiosParameterBlock.Clone">
+            <summary>
+            Creates a deep copy that shares no mutable state with this instance.
+            </summary>
+            <returns>A new independent <see cref="T:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.MutableBiosParameterBlock"/> with identical field values.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.MutableBiosParameterBlock.Serialize(System.Span{System.Byte},Spice86.Shared.Emulator.Storage.FileSystem.FatType)">
+            <summary>
+            Serialises this BPB into the supplied boot sector buffer at the FAT-specification offsets.
+            The buffer must be at least 90 bytes for FAT32 or 62 bytes for FAT12/16.
+            This method writes BPB fields only; it does not touch the boot code (offset 0..2 and 62..509)
+            nor the boot signature at 510-511 (use <see cref="M:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.FatBootSectorCodec.Write(Spice86.Shared.Emulator.Storage.FileSystem.BootSector.MutableBiosParameterBlock,System.Span{System.Byte},Spice86.Shared.Emulator.Storage.FileSystem.FatType)"/> for that).
+            </summary>
+            <param name="bootSector">Destination buffer.</param>
+            <param name="fatType">FAT type to serialise as; controls whether FAT32-specific fields are written.</param>
+            <exception cref="T:System.ArgumentException">If the buffer is too short.</exception>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.MutableBiosParameterBlock.FromReadOnly(Spice86.Shared.Emulator.Storage.FileSystem.FatBiosParameterBlock)">
+            <summary>
+            Creates a mutable copy from a parsed read-only <see cref="T:Spice86.Shared.Emulator.Storage.FileSystem.FatBiosParameterBlock"/>.
+            </summary>
+            <param name="source">Source BPB to mirror.</param>
+            <returns>A new <see cref="T:Spice86.Shared.Emulator.Storage.FileSystem.BootSector.MutableBiosParameterBlock"/> seeded with the source values.</returns>
+            <exception cref="T:System.ArgumentNullException">If <paramref name="source"/> is null.</exception>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatClusterCodec">
+            <summary>
+            Reads and writes individual cluster pointer values in a serialised FAT, handling the
+            FAT12 12-bit bit-packing where pairs of entries share two and a half bytes.
+            </summary>
+            <remarks>
+            FAT12: each entry is 12 bits. Even-indexed entries occupy the low nibble of byte n
+            and all of byte n. Odd-indexed entries occupy all of byte n and the high nibble of
+            byte n+1. End-of-chain markers: 0xFF8..0xFFF. Bad cluster: 0xFF7.
+            <para/>
+            FAT16: 16 bits little-endian. EOC: 0xFFF8..0xFFFF. Bad: 0xFFF7.
+            <para/>
+            FAT32: lower 28 bits little-endian (high 4 bits reserved). EOC: 0x0FFFFFF8..0x0FFFFFFF.
+            Bad: 0x0FFFFFF7.
+            </remarks>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatClusterCodec.Fat12EndOfChainMin">
+            <summary>Minimum cluster value used for end-of-chain marker on FAT12.</summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatClusterCodec.Fat12BadCluster">
+            <summary>Bad cluster marker on FAT12.</summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatClusterCodec.Fat16EndOfChainMin">
+            <summary>Minimum cluster value used for end-of-chain marker on FAT16.</summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatClusterCodec.Fat16BadCluster">
+            <summary>Bad cluster marker on FAT16.</summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatClusterCodec.Fat32EndOfChainMin">
+            <summary>Minimum cluster value used for end-of-chain marker on FAT32 (28-bit space).</summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatClusterCodec.Fat32BadCluster">
+            <summary>Bad cluster marker on FAT32.</summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatClusterCodec.Fat32ValueMask">
+            <summary>FAT32 cluster value mask (high 4 bits reserved).</summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatClusterCodec.Read(System.ReadOnlySpan{System.Byte},System.UInt32,Spice86.Shared.Emulator.Storage.FileSystem.FatType)">
+            <summary>
+            Reads the value of cluster <paramref name="clusterIndex"/> from the serialised FAT bytes.
+            </summary>
+            <param name="fatBytes">Raw FAT bytes (one FAT, not the whole image).</param>
+            <param name="clusterIndex">Cluster number (clusters 0 and 1 are reserved).</param>
+            <param name="fatType">FAT type controlling encoding width.</param>
+            <returns>Cluster value (truncated to the FAT's bit width).</returns>
+            <exception cref="T:System.ArgumentOutOfRangeException">If <paramref name="clusterIndex"/> reaches past the end of the FAT.</exception>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatClusterCodec.Write(System.Span{System.Byte},System.UInt32,System.UInt32,Spice86.Shared.Emulator.Storage.FileSystem.FatType)">
+            <summary>
+            Writes <paramref name="value"/> into cluster <paramref name="clusterIndex"/> of the FAT bytes.
+            On FAT32 the upper 4 reserved bits of the existing entry are preserved.
+            </summary>
+            <param name="fatBytes">Mutable FAT bytes.</param>
+            <param name="clusterIndex">Cluster number to update.</param>
+            <param name="value">New value (must fit in the FAT's bit width).</param>
+            <param name="fatType">FAT type controlling encoding width.</param>
+            <exception cref="T:System.ArgumentOutOfRangeException">If the cluster reaches past the end of the FAT or the value does not fit.</exception>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatClusterCodec.IsEndOfChain(System.UInt32,Spice86.Shared.Emulator.Storage.FileSystem.FatType)">
+            <summary>Returns true if <paramref name="value"/> is an end-of-chain marker for <paramref name="fatType"/>.</summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatClusterCodec.IsBadCluster(System.UInt32,Spice86.Shared.Emulator.Storage.FileSystem.FatType)">
+            <summary>Returns true if <paramref name="value"/> is the bad-cluster marker for <paramref name="fatType"/>.</summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatClusterCodec.EndOfChainMarker(Spice86.Shared.Emulator.Storage.FileSystem.FatType)">
+            <summary>Returns the canonical end-of-chain marker for <paramref name="fatType"/> (0xFFF / 0xFFFF / 0x0FFFFFFF).</summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatClusterValidator">
+            <summary>
+            Pure observation pass over a <see cref="T:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatTable"/>. Detects cycles, orphans,
+            out-of-range links and other structural issues without mutating the table.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatClusterValidator.IsValidDataClusterIndex(System.UInt32,Spice86.Shared.Emulator.Storage.FileSystem.FatType)">
+            <summary>
+            Validates that <paramref name="cluster"/> is a usable data cluster index for <paramref name="fatType"/>.
+            Returns false for reserved indices 0/1 and for indices in the bad/EOC range.
+            </summary>
+            <param name="cluster">Cluster index to test.</param>
+            <param name="fatType">FAT type controlling the reserved value range.</param>
+            <returns>True if <paramref name="cluster"/> may legally appear as a chain link.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatClusterValidator.ValidateChain(Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatTable,System.UInt32)">
+            <summary>
+            Inspects the chain starting at <paramref name="start"/> and returns any structural issues found.
+            </summary>
+            <param name="table">FAT table to inspect.</param>
+            <param name="start">First cluster of the chain.</param>
+            <returns>List of issues (may be empty).</returns>
+            <exception cref="T:System.ArgumentNullException">If <paramref name="table"/> is null.</exception>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatClusterValidator.FindOrphanedClusters(Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatTable,System.Collections.Generic.IEnumerable{System.UInt32})">
+            <summary>
+            Reports every used cluster (non-zero, non-bad) that is not reachable from any
+            of the supplied chain roots. These are orphaned clusters that should be reclaimed.
+            </summary>
+            <param name="table">FAT table to scan.</param>
+            <param name="chainRoots">First clusters of every known directory or file chain.</param>
+            <returns>The cluster numbers that are used but unreachable.</returns>
+            <exception cref="T:System.ArgumentNullException">If <paramref name="table"/> or <paramref name="chainRoots"/> is null.</exception>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatChainCorruptionException">
+            <summary>
+            Thrown when a FAT cluster chain is malformed (cycle, out-of-range link, bad-cluster in chain).
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatChainCorruptionException.#ctor(System.String)">
+            <summary>Initialises a new instance with a diagnostic message.</summary>
+            <param name="message">Description of the corruption.</param>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatTable">
+            <summary>
+            In-memory mutable FAT cluster table. Wraps a <c>uint[]</c> indexed by cluster number,
+            with explicit semantics for allocate / free / link / follow operations.
+            </summary>
+            <remarks>
+            Clusters 0 and 1 are reserved per the FAT specification (cluster 0 stores the media
+            descriptor, cluster 1 traditionally stores 0xFFF/0xFFFF/0x0FFFFFFF). Data clusters
+            start at index 2.
+            </remarks>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatTable.#ctor(System.Int32,Spice86.Shared.Emulator.Storage.FileSystem.FatType)">
+            <summary>
+            Initialises an empty FAT table containing <paramref name="clusterCount"/> entries
+            (including the two reserved entries at index 0 and 1).
+            </summary>
+            <param name="clusterCount">Total number of cluster entries (must be at least 3).</param>
+            <param name="fatType">FAT type controlling end-of-chain markers and value width.</param>
+            <exception cref="T:System.ArgumentOutOfRangeException">If <paramref name="clusterCount"/> is less than 3.</exception>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatTable.FatType">
+            <summary>FAT type for this table.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatTable.ClusterCount">
+            <summary>Total number of cluster slots, including the two reserved entries at index 0 and 1.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatTable.FreeClusterCount">
+            <summary>Number of free (zero-valued) data clusters.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatTable.UsedClusterCount">
+            <summary>Number of used (non-zero, non-bad) data clusters.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatTable.Item(System.UInt32)">
+            <summary>Indexer giving direct read access to a cluster entry.</summary>
+            <param name="cluster">Cluster number.</param>
+            <returns>Cluster entry value.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatTable.WriteEntry(System.UInt32,System.UInt32)">
+            <summary>Sets the cluster entry value directly. Reserved entries (0 and 1) cannot be modified through this method.</summary>
+            <param name="cluster">Cluster number (must be at least 2).</param>
+            <param name="value">New cluster value.</param>
+            <exception cref="T:System.ArgumentOutOfRangeException">If <paramref name="cluster"/> is reserved or out of range.</exception>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatTable.IsFree(System.UInt32)">
+            <summary>Returns true if cluster <paramref name="cluster"/> is currently free (value 0).</summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatTable.IsEndOfChain(System.UInt32)">
+            <summary>Returns true if cluster <paramref name="cluster"/> currently holds an end-of-chain marker.</summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatTable.IsBad(System.UInt32)">
+            <summary>Returns true if cluster <paramref name="cluster"/> is marked as bad.</summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatTable.MarkAsEof(System.UInt32)">
+            <summary>
+            Marks <paramref name="cluster"/> as end-of-chain using the canonical marker for the FAT type.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatTable.AllocateCluster">
+            <summary>
+            Finds and reserves the first free cluster, marking it as end-of-chain.
+            </summary>
+            <returns>The newly allocated cluster number.</returns>
+            <exception cref="T:System.InvalidOperationException">If the volume is full.</exception>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatTable.FreeCluster(System.UInt32)">
+            <summary>
+            Frees <paramref name="cluster"/> by zeroing its entry. The caller is responsible for
+            also patching any cluster whose entry pointed at this one.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatTable.LinkClusters(System.UInt32,System.UInt32)">
+            <summary>
+            Links <paramref name="head"/> to point at <paramref name="tail"/>, so that following
+            the chain from <paramref name="head"/> next visits <paramref name="tail"/>.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatTable.FollowChain(System.UInt32)">
+            <summary>
+            Returns the sequence of cluster numbers reached from <paramref name="start"/>, in order,
+            stopping at the end-of-chain marker. Detects cycles and bad clusters.
+            </summary>
+            <param name="start">First cluster of the chain.</param>
+            <returns>List of cluster numbers including <paramref name="start"/>.</returns>
+            <exception cref="T:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatChainCorruptionException">On cycle, free entry inside chain, bad cluster, or out-of-range link.</exception>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatTable.GetChainLength(System.UInt32)">
+            <summary>Returns the number of clusters in the chain starting at <paramref name="start"/>.</summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatTable.FromBytes(System.ReadOnlySpan{System.Byte},Spice86.Shared.Emulator.Storage.FileSystem.FatType,System.Int32)">
+            <summary>
+            Loads cluster entries from raw FAT bytes using <see cref="T:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatClusterCodec"/>.
+            </summary>
+            <param name="fatBytes">Raw FAT bytes.</param>
+            <param name="fatType">FAT type used for decoding.</param>
+            <param name="clusterCount">Total cluster slot count (including reserved 0 and 1).</param>
+            <returns>Populated <see cref="T:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatTable"/>.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatTable.WriteTo(System.Span{System.Byte})">
+            <summary>
+            Serialises this table into the supplied buffer using <see cref="T:Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatClusterCodec"/>.
+            </summary>
+            <param name="destination">Destination FAT bytes. Must be large enough to hold every cluster entry.</param>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FileSystem.Directory.ContiguousAllocationStrategy">
+            <summary>
+            Allocates the first contiguous free run that fits the requested file size.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Directory.ContiguousAllocationStrategy.#ctor(System.Int32)">
+            <summary>
+            Creates a contiguous allocation strategy.
+            </summary>
+            <param name="bytesPerCluster">Cluster size in bytes.</param>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Directory.ContiguousAllocationStrategy.Allocate(System.Int32,Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatTable)">
+            <inheritdoc />
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FileSystem.Directory.DirectoryWriter">
+            <summary>
+            Writes mutable FAT entries into directory sector buffers.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Directory.DirectoryWriter.FindNextSlot(System.Byte[])">
+            <summary>
+            Finds the next usable slot in a directory sector buffer.
+            </summary>
+            <param name="directorySectors">Raw directory sector bytes.</param>
+            <returns>Slot index, or -1 if the directory has no free slot.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Directory.DirectoryWriter.WriteEntry(System.Byte[],System.Int32,Spice86.Shared.Emulator.Storage.FileSystem.Directory.MutableFatDirectoryEntry,Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatTable)">
+            <summary>
+            Writes one entry to an existing slot.
+            </summary>
+            <param name="directorySectors">Raw directory bytes.</param>
+            <param name="slot">Slot index to overwrite.</param>
+            <param name="entry">Entry to write.</param>
+            <param name="fatTable">FAT table used for chain validation.</param>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FileSystem.Directory.DosNameConverter">
+            <summary>
+            Converts host names to DOS 8.3-compatible names.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.FileSystem.Directory.DosNameConverter.Cp437ExtendedUppercase">
+            <summary>
+            CP437 extended uppercase table for byte values 0x80..0xA4 (37 entries).
+            A zero entry means the source byte already is the uppercase form (no change).
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Directory.DosNameConverter.DosToUpper(System.Byte)">
+            <summary>
+            DOS uppercase mapping for a single byte:
+            ASCII lowercase a..z folds to A..Z; bytes 0x80..0xA4 use the CP437 table.
+            All other bytes pass through unchanged.
+            </summary>
+            <param name="b">Source byte.</param>
+            <returns>Uppercase byte.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Directory.DosNameConverter.Convert(System.String)">
+            <summary>
+            Converts a host file name into uppercase 8.3 format.
+            </summary>
+            <param name="name">Source file name.</param>
+            <returns>Uppercase DOS 8.3 name.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Directory.DosNameConverter.IsDosCompatible(System.String)">
+            <summary>
+            Returns true when <paramref name="name"/> is already DOS 8.3 compatible.
+            </summary>
+            <param name="name">Name to validate.</param>
+            <returns>True when DOS-compatible.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Directory.DosNameConverter.IsAllowedDosCharacter(System.Char)">
+            <summary>
+            Returns true when the provided character is allowed in DOS 8.3 names.
+            Bytes 0x80..0xFF are accepted (DOS codepage extended range); the printable
+            ASCII range 0x20..0x7E is filtered against the FAT-reserved character set.
+            </summary>
+            <param name="character">Character to validate.</param>
+            <returns>True when character is valid.</returns>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FileSystem.Directory.FatDirectoryEntryCodec">
+            <summary>
+            Codec for mutable FAT directory entries.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Directory.FatDirectoryEntryCodec.Parse(System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Parses a mutable FAT directory entry.
+            </summary>
+            <param name="entryBytes">Raw entry bytes (32 bytes minimum).</param>
+            <returns>Parsed entry.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Directory.FatDirectoryEntryCodec.Write(Spice86.Shared.Emulator.Storage.FileSystem.Directory.MutableFatDirectoryEntry,System.Span{System.Byte})">
+            <summary>
+            Writes a mutable FAT directory entry.
+            </summary>
+            <param name="entry">Entry to serialise.</param>
+            <param name="destination">Destination span (32 bytes minimum).</param>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FileSystem.Directory.FileAllocationStrategy">
+            <summary>
+            Base type for FAT file cluster allocation strategies.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Directory.FileAllocationStrategy.Allocate(System.Int32,Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatTable)">
+            <summary>
+            Allocates a FAT cluster chain for a file size.
+            </summary>
+            <param name="fileSizeBytes">File size in bytes.</param>
+            <param name="fatTable">Mutable FAT table.</param>
+            <returns>Ordered list of allocated clusters.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Directory.FileAllocationStrategy.ComputeRequiredClusterCount(System.Int32,System.Int32)">
+            <summary>
+            Computes clusters required for a file size.
+            </summary>
+            <param name="fileSizeBytes">File size in bytes.</param>
+            <param name="bytesPerCluster">Bytes per cluster.</param>
+            <returns>Required cluster count.</returns>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FileSystem.Directory.FirstFitAllocationStrategy">
+            <summary>
+            Allocates the first free clusters available, regardless of contiguity.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Directory.FirstFitAllocationStrategy.#ctor(System.Int32)">
+            <summary>
+            Creates a first-fit allocation strategy.
+            </summary>
+            <param name="bytesPerCluster">Cluster size in bytes.</param>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Directory.FirstFitAllocationStrategy.Allocate(System.Int32,Spice86.Shared.Emulator.Storage.FileSystem.Clusters.FatTable)">
+            <inheritdoc />
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FileSystem.Directory.LongFileName.LongFileNameCodec">
+            <summary>
+            Codec for VFAT Long File Name (LFN) entries: computes the 8.3-name
+            checksum, encodes a long name into one or more <see cref="T:Spice86.Shared.Emulator.Storage.FileSystem.Directory.LongFileName.VfatLfnEntry"/>
+            slots, parses a 32-byte directory record into a slot, and reconstructs the
+            long name from an ordered chain of slots.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Directory.LongFileName.LongFileNameCodec.ComputeShortNameChecksum(System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Computes the VFAT checksum over an 11-byte 8.3 short name. The DOS
+            short name must be padded with spaces (0x20) to exactly 11 bytes
+            (8 base + 3 extension, no dot) before being passed here.
+            </summary>
+            <param name="shortName11">The 11-byte padded DOS short name.</param>
+            <returns>The checksum byte stored in every LFN slot of the chain.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Directory.LongFileName.LongFileNameCodec.EncodeLongName(System.String,System.Byte)">
+            <summary>
+            Encodes a long name into the sequence of LFN slots that must precede
+            its 8.3 entry on disc. The returned list is ordered with the topmost
+            (last-fragment) slot first, matching disc layout.
+            </summary>
+            <param name="longName">The user-visible long file name.</param>
+            <param name="shortNameChecksum">Checksum of the paired 8.3 entry.</param>
+            <returns>Ordered LFN slots, topmost (last fragment) first.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Directory.LongFileName.LongFileNameCodec.WriteSlot(Spice86.Shared.Emulator.Storage.FileSystem.Directory.LongFileName.VfatLfnEntry,System.Span{System.Byte})">
+            <summary>
+            Serialises a single LFN slot into a 32-byte directory record.
+            </summary>
+            <param name="slot">The slot to serialise.</param>
+            <param name="destination">32-byte destination span.</param>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Directory.LongFileName.LongFileNameCodec.TryParseSlot(System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Parses a 32-byte directory record as an LFN slot. Returns null when
+            the record is not an LFN slot (attribute byte != 0x0F).
+            </summary>
+            <param name="entryBytes">32-byte directory record.</param>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Directory.LongFileName.LongFileNameCodec.DecodeLongName(System.Collections.Generic.IReadOnlyList{Spice86.Shared.Emulator.Storage.FileSystem.Directory.LongFileName.VfatLfnEntry},System.Byte)">
+            <summary>
+            Reconstructs the long name from an ordered chain of slots as they
+            appear on disc (topmost / last-fragment first). Returns null when the
+            chain is malformed: missing last flag, non-contiguous ordinals,
+            inconsistent checksum, or expected-checksum mismatch.
+            </summary>
+            <param name="slotsInDiscOrder">Slots in on-disc order.</param>
+            <param name="expectedChecksum">Checksum of the paired 8.3 entry.</param>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FileSystem.Directory.LongFileName.VfatDirectoryReader">
+            <summary>
+            Reader that walks a raw FAT directory buffer in 32-byte steps and emits
+            <see cref="T:Spice86.Shared.Emulator.Storage.FileSystem.Directory.LongFileName.VfatDirectoryRecord"/> pairs of (optional long name, short entry).
+            </summary>
+            <remarks>
+            VFAT lays out an LFN chain immediately before the 8.3 short entry it
+            describes, with the topmost (last-fragment) slot first. This reader
+            buffers consecutive LFN slots and pairs them with the next non-LFN,
+            non-free entry. A chain is rejected (the short entry is yielded without
+            a long name) when its checksum does not match the 8.3 entry, when slot
+            ordinals are non-contiguous, or when the topmost slot lacks the
+            last-entry flag.
+            </remarks>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Directory.LongFileName.VfatDirectoryReader.ReadRecords(System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Enumerates short entries (with optional decoded long names) from a raw
+            directory buffer. Deleted entries (0xE5) and any LFN slots that
+            precede them are skipped; the directory terminator (0x00) stops
+            enumeration.
+            </summary>
+            <param name="directoryBytes">Raw directory bytes.</param>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FileSystem.Directory.LongFileName.VfatDirectoryRecord">
+            <summary>
+            Pairing of an 8.3 short directory entry with an optional long file name
+            reconstructed from any preceding VFAT LFN slots on disc.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.Directory.LongFileName.VfatDirectoryRecord.ShortEntry">
+            <summary>Gets the 8.3 short entry. Never null.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.Directory.LongFileName.VfatDirectoryRecord.LongName">
+            <summary>
+            Gets the long file name reconstructed from preceding LFN slots,
+            or an empty string when no valid LFN chain precedes the short entry.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Directory.LongFileName.VfatDirectoryRecord.#ctor(Spice86.Shared.Emulator.Storage.FileSystem.Directory.MutableFatDirectoryEntry,System.String)">
+            <summary>Initialises a new <see cref="T:Spice86.Shared.Emulator.Storage.FileSystem.Directory.LongFileName.VfatDirectoryRecord"/>.</summary>
+            <param name="shortEntry">The 8.3 short entry.</param>
+            <param name="longName">The decoded long name, or an empty string when absent.</param>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FileSystem.Directory.LongFileName.VfatLfnEntry">
+            <summary>
+            Immutable representation of a single 32-byte VFAT Long File Name (LFN) slot
+            as stored in a FAT directory. LFN slots are identified by their attribute
+            byte equal to <c>0x0F</c> (read-only | hidden | system | volume label).
+            </summary>
+            <remarks>
+            Each LFN slot encodes a 13-character UCS-2 little-endian fragment of the
+            full long name across three runs of bytes within the 32-byte entry:
+            offsets 1..10 (5 chars), 14..25 (6 chars), and 28..31 (2 chars). Unused
+            trailing positions are filled with <c>0x0000</c> (NUL terminator) and then
+            <c>0xFFFF</c> padding. The ordinal byte at offset 0 carries the 1-based
+            sequence number; the high bit (<see cref="F:Spice86.Shared.Emulator.Storage.FileSystem.Directory.LongFileName.VfatLfnEntry.SlotFlag.LastEntryFlag"/> = 0x40) marks
+            the slot that physically comes first on disc but logically holds the last
+            fragment of the name.
+            </remarks>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FileSystem.Directory.LongFileName.VfatLfnEntry.SlotFlag">
+            <summary>Byte flags used by VFAT LFN slots.</summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.FileSystem.Directory.LongFileName.VfatLfnEntry.CharsPerSlot">
+            <summary>Maximum UCS-2 characters per LFN slot.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.Directory.LongFileName.VfatLfnEntry.Ordinal">
+            <summary>Gets the 1-based ordinal index (1..20) of this slot.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.Directory.LongFileName.VfatLfnEntry.IsLast">
+            <summary>Gets a value indicating whether this is the topmost (last) slot.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.Directory.LongFileName.VfatLfnEntry.Checksum">
+            <summary>Gets the 8.3-name checksum that all slots in a chain must share.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.Directory.LongFileName.VfatLfnEntry.NameFragment">
+            <summary>
+            Gets the 13 UCS-2 code units carried by this slot. Unused positions
+            follow the convention NUL (0x0000) then 0xFFFF padding.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Directory.LongFileName.VfatLfnEntry.#ctor(System.Byte,System.Boolean,System.Byte,System.Char[])">
+            <summary>Initialises a new <see cref="T:Spice86.Shared.Emulator.Storage.FileSystem.Directory.LongFileName.VfatLfnEntry"/> with all fields.</summary>
+            <param name="ordinal">1-based slot ordinal.</param>
+            <param name="isLast">Whether this is the topmost slot.</param>
+            <param name="checksum">8.3-name checksum.</param>
+            <param name="nameFragment">13 UCS-2 code units (defensively copied).</param>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FileSystem.Directory.MutableFatDirectoryEntry">
+            <summary>
+            Mutable representation of a 32-byte FAT directory entry.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.Directory.MutableFatDirectoryEntry.BaseName">
+            <summary>Gets or sets the 8.3 base name (1 to 8 ASCII characters).</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.Directory.MutableFatDirectoryEntry.Extension">
+            <summary>Gets or sets the 8.3 extension (0 to 3 ASCII characters).</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.Directory.MutableFatDirectoryEntry.Attributes">
+            <summary>Gets or sets the DOS attribute byte.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.Directory.MutableFatDirectoryEntry.FirstCluster">
+            <summary>Gets or sets the first data cluster.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.Directory.MutableFatDirectoryEntry.FileSize">
+            <summary>Gets or sets the file size in bytes.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.Directory.MutableFatDirectoryEntry.DosName">
+            <summary>Gets the normalised 8.3 DOS name.</summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Directory.MutableFatDirectoryEntry.Parse(System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Parses a mutable FAT entry from raw bytes.
+            </summary>
+            <param name="entryBytes">Raw entry bytes (32 bytes minimum).</param>
+            <returns>Parsed mutable entry.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Directory.MutableFatDirectoryEntry.Serialize(System.Span{System.Byte})">
+            <summary>
+            Serialises the entry to the provided destination span.
+            </summary>
+            <param name="destination">Destination span with 32 bytes minimum.</param>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FileSystem.Fat12FileSystem">
+            <summary>
+            Provides read-only access to a FAT12 filesystem stored in a floppy disk image (raw sector dump).
+            </summary>
+            <remarks>
+            Only FAT12 is supported. FAT12 is used exclusively on floppy disks (up to ~32 MB,
+            though in practice always well below 2 MB for standard floppy sizes).
+            </remarks>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.Fat12FileSystem.VolumeLabel">
+            <summary>Gets the volume label found in the BPB or the root-directory volume-label entry.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.Fat12FileSystem.Bpb">
+            <summary>Gets the BIOS Parameter Block parsed from the boot sector.</summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Fat12FileSystem.#ctor(System.Byte[])">
+            <summary>
+            Opens a FAT12 floppy image from raw bytes.
+            </summary>
+            <param name="imageData">The full contents of the floppy image file.</param>
+            <exception cref="T:System.IO.InvalidDataException">Thrown when the image is not a valid FAT12 volume.</exception>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Fat12FileSystem.FromFile(System.String)">
+            <summary>
+            Opens a FAT12 floppy image from a file on disk.
+            </summary>
+            <param name="imagePath">Path to the .img file.</param>
+            <returns>A new <see cref="T:Spice86.Shared.Emulator.Storage.FileSystem.Fat12FileSystem"/> backed by the file data.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Fat12FileSystem.ListRootDirectory">
+            <summary>
+            Lists all non-deleted, non-LFN entries in the root directory.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Fat12FileSystem.ListSubDirectory(System.UInt16)">
+            <summary>
+            Lists all non-deleted, non-LFN entries in a subdirectory identified by its first cluster.
+            </summary>
+            <param name="firstCluster">The first cluster of the subdirectory.</param>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Fat12FileSystem.ReadFile(Spice86.Shared.Emulator.Storage.FileSystem.FatDirectoryEntry)">
+            <summary>
+            Reads the contents of a file by following its cluster chain.
+            </summary>
+            <param name="entry">The directory entry for the file.</param>
+            <returns>The raw bytes of the file, trimmed to <see cref="P:Spice86.Shared.Emulator.Storage.FileSystem.FatDirectoryEntry.FileSize"/>.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Fat12FileSystem.TryGetEntry(System.String,Spice86.Shared.Emulator.Storage.FileSystem.FatDirectoryEntry@)">
+            <summary>
+            Resolves a DOS path (e.g. <c>"DIR\FILE.TXT"</c>) within the FAT12 volume and returns the matching entry.
+            Path components are separated by <c>'\'</c> or <c>'/'</c>.
+            </summary>
+            <param name="dosPath">Case-insensitive DOS path relative to the drive root.</param>
+            <param name="entry">The matching entry when found.</param>
+            <returns><see langword="true"/> if the entry was found; otherwise <see langword="false"/>.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Fat12FileSystem.Exists(System.String)">
+            <summary>
+            Returns <see langword="true"/> if a file or directory exists at <paramref name="dosPath"/>.
+            </summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FileSystem.FatBiosParameterBlock">
+            <summary>
+            Parses the BIOS Parameter Block (BPB) from the boot sector of a FAT12/FAT16 floppy image.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.FatBiosParameterBlock.BytesPerSector">
+            <summary>Gets the number of bytes per sector (typically 512).</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.FatBiosParameterBlock.SectorsPerCluster">
+            <summary>Gets the number of sectors per allocation cluster.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.FatBiosParameterBlock.ReservedSectors">
+            <summary>Gets the number of reserved sectors at the start of the volume (boot sector count).</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.FatBiosParameterBlock.NumberOfFats">
+            <summary>Gets the number of File Allocation Tables (always 1 or 2).</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.FatBiosParameterBlock.RootDirEntries">
+            <summary>Gets the number of entries in the root directory.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.FatBiosParameterBlock.TotalSectors16">
+            <summary>Gets the total sector count for volumes with fewer than 65536 sectors; 0 if &gt;65535.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.FatBiosParameterBlock.MediaDescriptor">
+            <summary>Gets the media descriptor byte (e.g. 0xF0 for 1.44 MB floppy).</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.FatBiosParameterBlock.SectorsPerFat">
+            <summary>Gets the number of sectors occupied by one FAT.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.FatBiosParameterBlock.SectorsPerTrack">
+            <summary>Gets the number of sectors per track (used for INT 13h geometry).</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.FatBiosParameterBlock.NumberOfHeads">
+            <summary>Gets the number of heads (sides) on the disk.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.FatBiosParameterBlock.HiddenSectors">
+            <summary>Gets the number of hidden sectors preceding the partition.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.FatBiosParameterBlock.TotalSectors32">
+            <summary>Gets the total sector count for volumes with 65536 or more sectors; 0 otherwise.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.FatBiosParameterBlock.VolumeLabel">
+            <summary>Gets the volume label from the extended BPB (may be empty if not present).</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.FatBiosParameterBlock.SectorsPerFat32">
+            <summary>Gets the number of sectors occupied by one FAT on FAT32 volumes (0 for FAT12/FAT16).</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.FatBiosParameterBlock.RootCluster">
+            <summary>Gets the first cluster of the root directory on FAT32 volumes (0 for FAT12/FAT16).</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.FatBiosParameterBlock.SectorsPerFatEffective">
+            <summary>
+            Gets the effective sectors-per-FAT value, preferring <see cref="P:Spice86.Shared.Emulator.Storage.FileSystem.FatBiosParameterBlock.SectorsPerFat32"/> when
+            <see cref="P:Spice86.Shared.Emulator.Storage.FileSystem.FatBiosParameterBlock.SectorsPerFat"/> is zero (FAT32 volumes).
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.FatBiosParameterBlock.TotalSectors">
+            <summary>Gets the total number of sectors on the volume.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.FatBiosParameterBlock.FatStartSector">
+            <summary>Gets the logical sector number of the first FAT.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.FatBiosParameterBlock.RootDirStartSector">
+            <summary>Gets the logical sector number of the root directory.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.FatBiosParameterBlock.DataStartSector">
+            <summary>Gets the logical sector number of the first data cluster (cluster 2).</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.FatBiosParameterBlock.BytesPerCluster">
+            <summary>Gets the size of one allocation cluster in bytes.</summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.FatBiosParameterBlock.Parse(System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Parses a BPB from the first 512 bytes of a FAT floppy boot sector.
+            </summary>
+            <param name="bootSector">The raw boot sector bytes (must be at least 62 bytes).</param>
+            <returns>The parsed <see cref="T:Spice86.Shared.Emulator.Storage.FileSystem.FatBiosParameterBlock"/>.</returns>
+            <exception cref="T:System.IO.InvalidDataException">Thrown when the sector is too short or has a zero bytes-per-sector value.</exception>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FileSystem.FatDirectoryEntry">
+            <summary>
+            Represents a 32-byte FAT directory entry (standard format for FAT12/FAT16/FAT32).
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.FileSystem.FatDirectoryEntry.EntrySize">
+            <summary>The size in bytes of a single directory entry on disk.</summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FileSystem.FatDirectoryEntry.EntryMarker">
+            <summary>Marker byte values used in the first byte of a FAT directory entry.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.FatDirectoryEntry.BaseName">
+            <summary>Gets the base name of the file (8 characters, space-padded).</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.FatDirectoryEntry.Extension">
+            <summary>Gets the file extension (3 characters, space-padded).</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.FatDirectoryEntry.Attributes">
+            <summary>Gets the DOS attribute byte.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.FatDirectoryEntry.FirstCluster">
+            <summary>Gets the first cluster of the file or directory data.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.FatDirectoryEntry.FileSize">
+            <summary>Gets the file size in bytes (0 for directories and volume labels).</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.FatDirectoryEntry.IsEndMarker">
+            <summary>Returns <see langword="true"/> if this entry marks the end of the directory table.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.FatDirectoryEntry.IsDeleted">
+            <summary>Returns <see langword="true"/> if this entry is for a deleted file.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.FatDirectoryEntry.IsDirectory">
+            <summary>Returns <see langword="true"/> if this entry is a subdirectory.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.FatDirectoryEntry.IsVolumeLabel">
+            <summary>Returns <see langword="true"/> if this entry is a volume label.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.FatDirectoryEntry.IsLfn">
+            <summary>Returns <see langword="true"/> if this is a long-file-name (LFN) entry.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.FatDirectoryEntry.DosName">
+            <summary>
+            Gets the 8.3 DOS filename (without leading space or dot notation).
+            Returns an empty string for volume labels and end-markers.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.FatDirectoryEntry.Parse(System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Parses a <see cref="T:Spice86.Shared.Emulator.Storage.FileSystem.FatDirectoryEntry"/> from a 32-byte span.
+            Only the first 32 bytes are used; larger spans are accepted.
+            </summary>
+            <param name="data">At least 32 bytes of raw directory-entry data.</param>
+            <returns>The parsed entry.</returns>
+            <exception cref="T:System.ArgumentException">Thrown when <paramref name="data"/> is shorter than 32 bytes.</exception>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FileSystem.FatFileSystem">
+            <summary>
+            Provides read-only access to a FAT12, FAT16, or FAT32 filesystem stored in a disk image.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.FatFileSystem.FatType">
+            <summary>Gets the type of FAT used in this volume.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.FatFileSystem.VolumeLabel">
+            <summary>Gets the volume label.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.FatFileSystem.Bpb">
+            <summary>Gets the BIOS Parameter Block parsed from the boot sector.</summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.FatFileSystem.#ctor(System.Byte[])">
+            <summary>
+            Opens a FAT filesystem image from raw bytes.
+            </summary>
+            <param name="imageData">The full contents of the disk image file.</param>
+            <exception cref="T:System.IO.InvalidDataException">Thrown when the image is not a valid FAT volume.</exception>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.FatFileSystem.FromFile(System.String)">
+            <summary>
+            Opens a FAT disk image from a file on disk.
+            </summary>
+            <param name="imagePath">Path to the image file.</param>
+            <returns>A new <see cref="T:Spice86.Shared.Emulator.Storage.FileSystem.FatFileSystem"/> backed by the file data.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.FatFileSystem.ListRootDirectory">
+            <summary>
+            Lists all non-deleted, non-LFN entries in the root directory.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.FatFileSystem.ListSubDirectory(System.UInt32)">
+            <summary>
+            Lists all non-deleted, non-LFN entries in a subdirectory identified by its first cluster.
+            </summary>
+            <param name="firstCluster">The first cluster of the subdirectory.</param>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.FatFileSystem.ListSubDirectory(System.UInt16)">
+            <summary>
+            Lists all non-deleted, non-LFN entries in a subdirectory identified by its first cluster.
+            </summary>
+            <param name="firstCluster">The first cluster (16-bit) of the subdirectory.</param>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.FatFileSystem.ReadFile(Spice86.Shared.Emulator.Storage.FileSystem.FatDirectoryEntry)">
+            <summary>
+            Reads the contents of a file by following its cluster chain.
+            </summary>
+            <param name="entry">The directory entry for the file.</param>
+            <returns>The raw bytes of the file, trimmed to <see cref="P:Spice86.Shared.Emulator.Storage.FileSystem.FatDirectoryEntry.FileSize"/>.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.FatFileSystem.TryGetEntry(System.String,Spice86.Shared.Emulator.Storage.FileSystem.FatDirectoryEntry@)">
+            <summary>
+            Resolves a DOS path within the FAT volume and returns the matching entry.
+            </summary>
+            <param name="dosPath">Case-insensitive DOS path relative to the drive root.</param>
+            <param name="entry">The matching entry when found.</param>
+            <returns><see langword="true"/> if the entry was found; otherwise <see langword="false"/>.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.FatFileSystem.Exists(System.String)">
+            <summary>
+            Returns <see langword="true"/> if a file or directory exists at <paramref name="dosPath"/>.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.FatFileSystem.GetClusterUsageBitmap(System.Int32)">
+            <summary>
+            Returns a snapshot of the cluster allocation states for visualisation.
+            Reserved entries (0 and 1) are omitted; the returned array is indexed from cluster 2 upwards.
+            The result is capped at <paramref name="maxClusters"/> entries, regardless of the actual cluster count.
+            </summary>
+            <param name="maxClusters">The maximum number of cluster entries to include in the result.</param>
+            <returns>An array of <see cref="T:Spice86.Shared.Emulator.Storage.DriveClusterState"/> values, one per cluster from index 2 onwards.</returns>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FileSystem.FatFileSystemWriter">
+            <summary>
+            Orchestrates serialization of a mutable FAT filesystem to disk image.
+            Ensures all FAT copies are identical and boot sector is valid.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.FatFileSystemWriter.Serialize(Spice86.Shared.Emulator.Storage.FileSystem.MutableFatFileSystem,System.Byte[])">
+            <summary>
+            Serializes a mutable FAT filesystem to a disk image.
+            Writes boot sector, all FAT copies (ensuring they are identical),
+            and directory sectors with all pending changes.
+            </summary>
+            <param name="fileSystem">Mutable FAT filesystem to serialize.</param>
+            <param name="diskImage">Target disk image buffer to write to.</param>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FileSystem.FatType">
+            <summary>Identifies the type of File Allocation Table used in a volume.</summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.FileSystem.FatType.Fat12">
+            <summary>FAT12, used on floppy disks up to 32 MB.</summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.FileSystem.FatType.Fat16">
+            <summary>FAT16, used on volumes up to 2 GB.</summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.FileSystem.FatType.Fat32">
+            <summary>FAT32, used on volumes up to 2 TB.</summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FileSystem.FileBackedFatImage">
+            <summary>
+            Couples a FAT image file on disk with an in-memory <see cref="T:Spice86.Shared.Emulator.Storage.FileSystem.MutableFatFileSystem"/>
+            and persists changes back to the file on demand.
+            </summary>
+            <remarks>
+            <para>
+            The on-pause / on-exit write-back strategy is the same as the one used by dosbox-staging
+            for FAT-backed mounted images (see <c>src/dos/drive_fat.cpp</c>): the
+            image bytes are loaded once, mutated through the FAT API, and serialized
+            back via <see cref="M:Spice86.Shared.Emulator.Storage.FileSystem.MutableFatFileSystem.CommitChanges(System.Byte[])"/>.
+            </para>
+            <para>
+            Disposing the instance automatically flushes if the underlying filesystem
+            is still dirty, so callers cannot accidentally lose pending changes.
+            </para>
+            </remarks>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.FileBackedFatImage.Path">
+            <summary>Gets the absolute path of the backing image file on disk.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.FileBackedFatImage.FileSystem">
+            <summary>Gets the live in-memory FAT filesystem mutated by callers.</summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.FileBackedFatImage.Open(System.String,Spice86.Shared.Emulator.Storage.FileSystem.FatType)">
+            <summary>
+            Opens an existing FAT image file from disk and parses it as the supplied
+            <paramref name="fatType"/>.
+            </summary>
+            <param name="path">Absolute path of the image file to open.</param>
+            <param name="fatType">Expected FAT variant (FAT12 / FAT16 / FAT32).</param>
+            <returns>A new <see cref="T:Spice86.Shared.Emulator.Storage.FileSystem.FileBackedFatImage"/> bound to the file.</returns>
+            <exception cref="T:System.IO.FileNotFoundException">The file does not exist on disk.</exception>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.FileBackedFatImage.Flush">
+            <summary>
+            Serializes any pending FAT mutations into the in-memory image buffer
+            (via <see cref="M:Spice86.Shared.Emulator.Storage.FileSystem.MutableFatFileSystem.CommitChanges(System.Byte[])"/>) and writes the
+            buffer back to the backing file on disk.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.FileBackedFatImage.Dispose">
+            <summary>
+            Flushes pending changes if the filesystem is dirty and marks this
+            instance disposed.
+            </summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FileSystem.MutableFatFileSystem">
+            <summary>
+            Mutable FAT filesystem supporting read and write of files and directories.
+            Performs real cluster allocation, real directory entry serialisation, and real
+            FAT chain persistence to the backing disk image. No in-memory shortcuts.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.MutableFatFileSystem.BootSector">
+            <summary>Gets the mutable boot sector (BPB).</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.MutableFatFileSystem.FatTable">
+            <summary>Gets the mutable FAT table.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.MutableFatFileSystem.FatType">
+            <summary>Gets the FAT variant (FAT12 / FAT16 / FAT32) this filesystem was parsed as.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.MutableFatFileSystem.IsDirty">
+            <summary>Gets whether there are uncommitted changes.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.MutableFatFileSystem.FreeClusterCount">
+            <summary>Gets the count of free clusters in the FAT.</summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.MutableFatFileSystem.#ctor(System.Byte[],Spice86.Shared.Emulator.Storage.FileSystem.FatType)">
+            <summary>
+            Initialises a mutable FAT filesystem by parsing the boot sector, FAT table, and
+            root directory entries from the supplied disk image.
+            </summary>
+            <param name="diskImage">Raw disk image bytes. Filesystem reads from and writes back to this buffer.</param>
+            <param name="fatType">FAT12, FAT16, or FAT32.</param>
+            <exception cref="T:System.ArgumentNullException">If <paramref name="diskImage"/> is null.</exception>
+            <exception cref="T:System.IO.InvalidDataException">If the boot sector is invalid.</exception>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.MutableFatFileSystem.CreateFile(System.String,System.Byte[])">
+            <summary>
+            Creates a new file with the specified content. Allocates cluster chain,
+            writes file data into the data area, and creates a directory entry.
+            </summary>
+            <param name="dosPath">DOS 8.3 path (root-relative, e.g. "FILE.TXT").</param>
+            <param name="content">File content bytes.</param>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.MutableFatFileSystem.DeleteFile(System.String)">
+            <summary>
+            Deletes a file and frees its cluster chain.
+            </summary>
+            <param name="dosPath">DOS file path.</param>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.MutableFatFileSystem.RenameEntry(System.String,System.String)">
+            <summary>
+            Renames an existing file or directory entry.
+            </summary>
+            <param name="oldPath">Current DOS path.</param>
+            <param name="newPath">New DOS path.</param>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.MutableFatFileSystem.TruncateFile(System.String,System.UInt32)">
+            <summary>
+            Truncates a file to the specified size, freeing excess clusters.
+            </summary>
+            <param name="dosPath">DOS file path.</param>
+            <param name="newSize">New file size in bytes.</param>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.MutableFatFileSystem.ReadFile(System.String)">
+            <summary>
+            Reads a file's content by walking its cluster chain.
+            </summary>
+            <param name="dosPath">DOS file path.</param>
+            <returns>File content bytes.</returns>
+            <exception cref="T:System.IO.FileNotFoundException">If the file does not exist.</exception>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.MutableFatFileSystem.WriteBootSector(System.Action{Spice86.Shared.Emulator.Storage.FileSystem.BootSector.MutableBiosParameterBlock})">
+            <summary>
+            Modifies the boot sector via a mutator delegate. Marks the filesystem dirty.
+            </summary>
+            <param name="mutator">Action that mutates BPB fields.</param>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.MutableFatFileSystem.CommitChanges(System.Byte[])">
+            <summary>
+            Commits all pending changes to the disk image: serialises the boot sector,
+            writes all FAT copies identically, and writes root directory entries.
+            Clears the dirty flag on success.
+            </summary>
+            <param name="diskImage">Target disk image buffer (must be the same buffer as construction).</param>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FileSystem.Partitions.FatDiskImage">
+            <summary>
+            Opens FAT disk images either as raw FAT volumes or MBR-partitioned disks.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.Partitions.FatDiskImage.Partitions">
+            <summary>
+            Partitioned FAT volumes discovered in the disk image.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Partitions.FatDiskImage.Open(System.Byte[])">
+            <summary>
+            Opens a disk image as FAT.
+            </summary>
+            <param name="diskImage">Disk image bytes.</param>
+            <returns>Opened FAT disk image model.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Partitions.FatDiskImage.GetBootableFilesystem">
+            <summary>
+            Returns the preferred filesystem for booting: active partition first, then first non-empty.
+            </summary>
+            <returns>Selected FAT filesystem.</returns>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FileSystem.Partitions.FatFileSystemWithPartition">
+            <summary>
+            FAT filesystem view bound to a specific MBR partition.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.Partitions.FatFileSystemWithPartition.Partition">
+            <summary>Partition metadata.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.Partitions.FatFileSystemWithPartition.FileSystem">
+            <summary>FAT filesystem opened from the partition extent.</summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Partitions.FatFileSystemWithPartition.#ctor(System.Byte[],Spice86.Shared.Emulator.Storage.FileSystem.Partitions.PartitionTableEntry)">
+            <summary>
+            Opens a FAT filesystem using partition LBA offset.
+            </summary>
+            <param name="diskImage">Full disk image bytes.</param>
+            <param name="partition">Partition descriptor.</param>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FileSystem.Partitions.MasterBootRecord">
+            <summary>
+            Represents a parsed Master Boot Record containing up to 4 partition entries.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.FileSystem.Partitions.MasterBootRecord.PartitionTableOffset">
+            <summary>
+            Offset of partition table in the MBR sector.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.FileSystem.Partitions.MasterBootRecord.SignatureOffset">
+            <summary>
+            Offset of MBR signature bytes.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.Partitions.MasterBootRecord.Partitions">
+            <summary>
+            Partition entries (always exactly 4 entries, with empty placeholders as needed).
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Partitions.MasterBootRecord.#ctor(System.Collections.Generic.IEnumerable{Spice86.Shared.Emulator.Storage.FileSystem.Partitions.PartitionTableEntry})">
+            <summary>
+            Creates an MBR from partition entries.
+            </summary>
+            <param name="partitions">Partition entries, up to 4.</param>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Partitions.MasterBootRecord.FindBootablePartition">
+            <summary>
+            Finds the first bootable partition.
+            </summary>
+            <returns>Bootable partition, or null when none exists.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Partitions.MasterBootRecord.FindFirstNonEmptyPartition">
+            <summary>
+            Finds the first non-empty partition.
+            </summary>
+            <returns>First non-empty partition, or null when none exists.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Partitions.MasterBootRecord.ValidateMagic(System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Returns true when signature bytes are valid in the supplied MBR sector.
+            </summary>
+            <param name="mbrSector">Raw sector bytes.</param>
+            <returns>True when signature is 0x55AA.</returns>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FileSystem.Partitions.MbrCodec">
+            <summary>
+            Parses and writes MBR sectors.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Partitions.MbrCodec.Parse(System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Parses an MBR sector.
+            </summary>
+            <param name="mbrSector">Raw MBR sector bytes.</param>
+            <returns>Parsed MBR model.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Partitions.MbrCodec.Parse(System.Byte[])">
+            <summary>
+            Parses an MBR sector from a byte array.
+            </summary>
+            <param name="mbrSector">Raw MBR sector bytes.</param>
+            <returns>Parsed MBR model.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Partitions.MbrCodec.Write(Spice86.Shared.Emulator.Storage.FileSystem.Partitions.MasterBootRecord,System.Span{System.Byte})">
+            <summary>
+            Writes an MBR sector.
+            </summary>
+            <param name="mbr">MBR model.</param>
+            <param name="destination">Destination sector bytes.</param>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FileSystem.Partitions.PartitionTableEntry">
+            <summary>
+            Represents one 16-byte partition table entry from an MBR sector.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.Partitions.PartitionTableEntry.BootIndicator">
+            <summary>Boot flag byte. 0x80 marks active partition.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.Partitions.PartitionTableEntry.PartitionType">
+            <summary>Partition type byte.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.Partitions.PartitionTableEntry.LbaStart">
+            <summary>Partition start LBA sector.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.Partitions.PartitionTableEntry.SectorCount">
+            <summary>Partition sector count.</summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Partitions.PartitionTableEntry.#ctor(System.Byte,System.Byte,System.UInt32,System.UInt32)">
+            <summary>
+            Creates a partition entry.
+            </summary>
+            <param name="bootIndicator">Boot flag (0x80 active, 0x00 inactive).</param>
+            <param name="partitionType">Partition type identifier.</param>
+            <param name="lbaStart">LBA start sector.</param>
+            <param name="sectorCount">Partition size in sectors.</param>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Partitions.PartitionTableEntry.IsNonEmpty">
+            <summary>
+            Returns true when the entry has non-zero type and non-zero size.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Partitions.PartitionTableEntry.IsBootable">
+            <summary>
+            Returns true when the entry is marked bootable.
+            </summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FileSystem.Partitions.PartitionTableValidator">
+            <summary>
+            Validates MBR partition tables.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Partitions.PartitionTableValidator.ValidatePartitions(Spice86.Shared.Emulator.Storage.FileSystem.Partitions.MasterBootRecord)">
+            <summary>
+            Validates partition entries.
+            </summary>
+            <param name="mbr">MBR model.</param>
+            <returns>Validation issues.</returns>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FileSystem.Partitions.PartitionValidationIssue">
+            <summary>
+            One partition validation diagnostic.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.Partitions.PartitionValidationIssue.Severity">
+            <summary>Diagnostic severity.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.FileSystem.Partitions.PartitionValidationIssue.Message">
+            <summary>Diagnostic message.</summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.Partitions.PartitionValidationIssue.#ctor(Spice86.Shared.Emulator.Storage.FileSystem.Partitions.PartitionValidationSeverity,System.String)">
+            <summary>
+            Creates a validation issue.
+            </summary>
+            <param name="severity">Issue severity.</param>
+            <param name="message">Issue message.</param>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FileSystem.Partitions.PartitionValidationSeverity">
+            <summary>
+            Validation severity for partition diagnostics.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.FileSystem.Partitions.PartitionValidationSeverity.Info">
+            <summary>Informational diagnostic.</summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.FileSystem.Partitions.PartitionValidationSeverity.Warning">
+            <summary>Potential issue that might still be readable.</summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.FileSystem.Partitions.PartitionValidationSeverity.Error">
+            <summary>Invalid state that should be treated as an error.</summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FileSystem.VirtualFloppyImage">
+            <summary>
+            Builds a FAT12 1.44 MB floppy disk image from a host directory.
+            Files in the root of the source directory are added to the image root.
+            Subdirectories are traversed recursively.
+            Files that do not fit in the remaining clusters are skipped with a warning.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.VirtualFloppyImage.#ctor(System.String,Microsoft.Extensions.Logging.ILogger)">
+            <summary>
+            Initialises a new <see cref="T:Spice86.Shared.Emulator.Storage.FileSystem.VirtualFloppyImage"/> that will read from <paramref name="sourceDirectory"/>.
+            </summary>
+            <param name="sourceDirectory">Path to the host directory whose contents will be written to the image.</param>
+            <param name="logger">Serilog logger used to emit warnings for files that do not fit.</param>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FileSystem.VirtualFloppyImage.Build">
+            <summary>
+            Builds the floppy disk image and returns it as a byte array of <c>1,474,560</c> bytes.
+            </summary>
+            <returns>Raw bytes of the 1.44 MB FAT12 floppy image.</returns>
+        </member>
+    </members>
+</doc>

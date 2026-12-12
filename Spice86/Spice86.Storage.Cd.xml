@@ -1,0 +1,861 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>Spice86.Storage.Cd</name>
+    </assembly>
+    <members>
+        <member name="T:Spice86.Shared.Emulator.Storage.CdRom.Audio.CompositeAudioCodecFactory">
+            <summary>
+            Chains a set of <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.Audio.IAudioCodecFactory"/> instances and dispatches to the
+            first one that reports it can handle the requested file. Throws
+            <see cref="T:System.NotSupportedException"/> when no factory accepts the file.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.Audio.CompositeAudioCodecFactory.#ctor(Spice86.Shared.Emulator.Storage.CdRom.Audio.IAudioCodecFactory[])">
+            <summary>Initializes a new composite over the supplied factories (order matters).</summary>
+            <param name="factories">Factories to try in order.</param>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.Audio.CompositeAudioCodecFactory.CanHandle(Spice86.Shared.Emulator.Storage.CdRom.CueFileType,System.String)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.Audio.CompositeAudioCodecFactory.Create">
+            <inheritdoc/>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.Audio.CompositeAudioCodecFactory.CreateFor(Spice86.Shared.Emulator.Storage.CdRom.CueFileType,System.String)">
+            <summary>Picks the first matching factory and returns a codec from it.</summary>
+            <param name="fileType">CUE file type to dispatch on.</param>
+            <param name="filePath">File path to dispatch on.</param>
+            <returns>A codec for the requested file.</returns>
+            <exception cref="T:System.NotSupportedException">No factory accepts the inputs.</exception>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.CdRom.Audio.DefaultAudioCodecFactory">
+            <summary>
+            Static helper that constructs the default <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.Audio.CompositeAudioCodecFactory"/>
+            used by <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.CueBinImage"/> when no factory is explicitly provided.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.Audio.DefaultAudioCodecFactory.Create">
+            <summary>
+            Creates a <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.Audio.CompositeAudioCodecFactory"/> composed of
+            <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.Audio.WavAudioCodecFactory"/> only. This matches dosbox-staging
+            parity: BINARY + raw audio + WAVE only, no compressed codecs.
+            </summary>
+            <returns>The default composite factory.</returns>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.CdRom.Audio.IAudioCodec">
+            <summary>
+            Opens an audio file and exposes its decoded contents as a raw CDDA-compatible
+            stream (44.1 kHz, 16-bit signed little-endian, stereo interleaved, 2352 bytes per sector).
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.Audio.IAudioCodec.OpenAsCdda(System.String)">
+            <summary>
+            Opens <paramref name="filePath"/> and returns an <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.IDataSource"/>
+            whose bytes are CDDA-compatible PCM samples in playback order.
+            </summary>
+            <param name="filePath">Path to the audio file on disk.</param>
+            <returns>An <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.IDataSource"/> over the decoded PCM data.</returns>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.CdRom.Audio.IAudioCodecFactory">
+            <summary>
+            Selects an <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.Audio.IAudioCodec"/> implementation that can decode a particular
+            CUE-referenced audio file.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.Audio.IAudioCodecFactory.CanHandle(Spice86.Shared.Emulator.Storage.CdRom.CueFileType,System.String)">
+            <summary>
+            Returns <see langword="true"/> when this factory can produce a codec for the
+            given <paramref name="fileType"/> and <paramref name="filePath"/>.
+            </summary>
+            <param name="fileType">CUE-declared file type (BINARY/WAVE/MP3/...).</param>
+            <param name="filePath">Path to the file referenced by the CUE entry.</param>
+            <returns><see langword="true"/> if <see cref="M:Spice86.Shared.Emulator.Storage.CdRom.Audio.IAudioCodecFactory.Create"/> can be invoked.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.Audio.IAudioCodecFactory.Create">
+            <summary>
+            Creates a fresh <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.Audio.IAudioCodec"/> instance.
+            </summary>
+            <returns>A new codec instance.</returns>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.CdRom.Audio.WavAudioCodec">
+            <summary>
+            <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.Audio.IAudioCodec"/> that decodes RIFF/WAVE files holding CDDA-compliant PCM
+            (44.1 kHz, 16-bit, stereo). Returns a <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.WindowedDataSource"/> pointing at
+            the raw <c>data</c> chunk of the WAV file.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.Audio.WavAudioCodec.OpenAsCdda(System.String)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.Audio.WavAudioCodec.Dispose">
+            <inheritdoc/>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.CdRom.Audio.WavAudioCodecFactory">
+            <summary>Factory that creates <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.Audio.WavAudioCodec"/> instances for WAVE-typed CUE entries.</summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.Audio.WavAudioCodecFactory.CanHandle(Spice86.Shared.Emulator.Storage.CdRom.CueFileType,System.String)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.Audio.WavAudioCodecFactory.Create">
+            <inheritdoc/>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.CdRom.CdRomImageFactory">
+            <summary>Creates an <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.ICdRomImage"/> from an image file path.</summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.CdRomImageFactory.Open(System.String)">
+            <summary>
+            Opens the disc image at <paramref name="imagePath"/>, choosing the implementation based on file
+            extension and content sniffing. Recognised extensions are <c>.cue</c>, <c>.mds</c>, <c>.iso</c>,
+            and raw dumps (<c>.bin</c>, <c>.img</c>, <c>.gog</c>). Raw dumps are accepted with or without a
+            sibling <c>.cue</c> file: when no sibling is present the file is
+            sniffed for an ISO 9660 signature, then its length is matched against a known sector size, and
+            finally MODE1/2352 is assumed as a permissive last resort. Any unknown extension is treated the
+            same way so the call never fails for a file that exists.
+            </summary>
+            <param name="imagePath">Path to the disc image.</param>
+            <returns>An <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.ICdRomImage"/> ready for reading.</returns>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.CdRom.CdSectorMode">
+            <summary>Describes the sector encoding mode of a CD-ROM track.</summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.CdRom.CdSectorMode.CookedData2048">
+            <summary>ISO 9660 cooked data, 2048 bytes per sector.</summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.CdRom.CdSectorMode.Raw2352">
+            <summary>Raw CD-ROM sector, 2352 bytes per sector.</summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.CdRom.CdSectorMode.Mode2Form1">
+            <summary>CD-ROM XA Mode 2 Form 1, 2048 usable bytes inside a 2352-byte raw sector.</summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.CdRom.CdSectorMode.Mode2Form2">
+            <summary>CD-ROM XA Mode 2 Form 2, 2336 usable bytes inside a 2352-byte raw sector.</summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.CdRom.CdSectorMode.AudioRaw2352">
+            <summary>Audio track stored as raw 2352-byte sectors.</summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.CdRom.CdTrack">
+            <summary>Describes a single track on a CD-ROM image.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CdTrack.Number">
+            <summary>Gets the track number (1–99).</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CdTrack.StartLba">
+            <summary>Gets the starting logical block address of this track.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CdTrack.LengthSectors">
+            <summary>Gets the number of sectors in this track.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CdTrack.SectorSize">
+            <summary>Gets the number of bytes per sector (2048 or 2352).</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CdTrack.Mode">
+            <summary>Gets the sector encoding mode of this track.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CdTrack.IsAudio">
+            <summary>Gets a value indicating whether this track contains audio data.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CdTrack.Pregap">
+            <summary>Gets the pregap length in sectors (usually 150 for the first track).</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CdTrack.Postgap">
+            <summary>Gets the postgap length in sectors.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CdTrack.Source">
+            <summary>Gets the data source that backs this track.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CdTrack.FileOffset">
+            <summary>Gets the byte offset into the source file where this track's data begins.</summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.CdTrack.#ctor(System.Int32,System.Int32,System.Int32,System.Int32,Spice86.Shared.Emulator.Storage.CdRom.CdSectorMode,System.Boolean,System.Int32,System.Int32,Spice86.Shared.Emulator.Storage.CdRom.IDataSource,System.Int64)">
+            <summary>Initialises a new <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.CdTrack"/> with all required attributes.</summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.CdRom.CueBinImage">
+            <summary>Reads a CUE/BIN disc image and exposes it as an <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.ICdRomImage"/>.</summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.CueBinImage.#ctor(System.String)">
+            <summary>Opens and parses a CUE/BIN disc image using the default audio codec factory.</summary>
+            <param name="cueFilePath">Path to the .cue file.</param>
+            <exception cref="T:System.IO.IOException">Thrown when a BIN file cannot be opened.</exception>
+            <exception cref="T:System.IO.InvalidDataException">Thrown when the CUE sheet is malformed.</exception>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.CueBinImage.#ctor(System.String,Spice86.Shared.Emulator.Storage.CdRom.Audio.CompositeAudioCodecFactory)">
+            <summary>Opens and parses a CUE/BIN disc image using the supplied audio codec factory.</summary>
+            <param name="cueFilePath">Path to the .cue file.</param>
+            <param name="codecFactory">Composite factory used to decode non-BINARY audio file references.</param>
+            <exception cref="T:System.IO.IOException">Thrown when a BIN file cannot be opened.</exception>
+            <exception cref="T:System.IO.InvalidDataException">Thrown when the CUE sheet is malformed.</exception>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.CueBinImage.#ctor(Spice86.Shared.Emulator.Storage.CdRom.CueSheet,System.String)">
+            <summary>
+            Constructs a CUE/BIN image from a pre-built <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.CueSheet"/> (e.g. synthesized for a raw
+            .bin file that has no companion .cue), using the default audio codec factory.
+            </summary>
+            <param name="sheet">In-memory CUE sheet with absolute file paths.</param>
+            <param name="imagePath">Path used to identify this image (typically the .bin path).</param>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.CueBinImage.#ctor(Spice86.Shared.Emulator.Storage.CdRom.CueSheet,System.String,Spice86.Shared.Emulator.Storage.CdRom.Audio.CompositeAudioCodecFactory)">
+            <summary>
+            Core constructor: builds the image from an already-parsed <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.CueSheet"/>.
+            All other constructors funnel through here.
+            </summary>
+            <param name="sheet">CUE sheet (parsed from disk or synthesized in memory).</param>
+            <param name="imagePath">Path used to identify this image (the .cue or the raw .bin path).</param>
+            <param name="codecFactory">Composite factory used to decode non-BINARY audio file references.</param>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CueBinImage.Tracks">
+            <inheritdoc/>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CueBinImage.TotalSectors">
+            <inheritdoc/>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CueBinImage.PrimaryVolume">
+            <inheritdoc/>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CueBinImage.UpcEan">
+            <inheritdoc/>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CueBinImage.ImagePath">
+            <inheritdoc/>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.CueBinImage.Read(System.Int32,System.Span{System.Byte},Spice86.Shared.Emulator.Storage.CdRom.CdSectorMode)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.CueBinImage.Dispose">
+            <inheritdoc/>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.CdRom.CueEntry">
+            <summary>Represents a single parsed directive from a CUE sheet file.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CueEntry.FileName">
+            <summary>Gets or sets the file name referenced by the FILE directive.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CueEntry.FileType">
+            <summary>
+            Gets or sets the file type token that follows the file name on the
+            <c>FILE</c> directive. Defaults to <see cref="F:Spice86.Shared.Emulator.Storage.CdRom.CueFileType.Binary"/>
+            for legacy CUE sheets that omit the explicit type.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CueEntry.TrackMode">
+            <summary>Gets or sets the track mode string (e.g. "MODE1/2048", "AUDIO").</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CueEntry.TrackNumber">
+            <summary>Gets or sets the track number (1–99).</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CueEntry.IndexNumber">
+            <summary>Gets or sets the index number within the track.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CueEntry.IndexMsf">
+            <summary>Gets or sets the index position expressed as absolute CD frames (minutes*60*75 + seconds*75 + frames).</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CueEntry.Pregap">
+            <summary>Gets or sets the pregap length in frames.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CueEntry.Postgap">
+            <summary>Gets or sets the postgap length in frames.</summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.CdRom.CueFileType">
+            <summary>
+            Standard file-type tokens that may appear after the file name in a CUE
+            sheet <c>FILE</c> directive (e.g. <c>FILE "track.wav" WAVE</c>).
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.CdRom.CueFileType.Binary">
+            <summary>Raw binary image (the default when no explicit type is supplied).</summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.CdRom.CueFileType.Motorola">
+            <summary>Big-endian raw binary image (Motorola byte order).</summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.CdRom.CueFileType.Wave">
+            <summary>Microsoft RIFF/WAVE PCM audio file.</summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.CdRom.CueFileType.Aiff">
+            <summary>Apple AIFF audio file.</summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.CdRom.CueFileType.Mp3">
+            <summary>MPEG-1 Layer III audio file.</summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.CdRom.CueFileType.Flac">
+            <summary>Free Lossless Audio Codec file.</summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.CdRom.CueFileType.Ogg">
+            <summary>Ogg Vorbis audio file.</summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.CdRom.CueFileType.Opus">
+            <summary>Opus audio file (Ogg container).</summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.CdRom.CueFrameMapper">
+            <summary>
+            Converts a parsed <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.CueSheet"/> into a list of resolved
+            <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.CueTrackLayout"/> entries, applying Red Book frame padding,
+            INDEX 00 (in-file pregap) accounting, and last-track length derivation
+            from the backing file size. Mirrors DOSBox Staging's <c>AddTrack</c>
+            "skip" semantics so that the previous track's TOC length terminates at
+            the next track's INDEX 00 when one is declared.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.CdRom.CueFrameMapper.RedbookPreGapFrames">
+            <summary>
+            Red Book pre-gap offset in frames (2 seconds * 75 frames/second).
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.CueFrameMapper.BuildLayout(Spice86.Shared.Emulator.Storage.CdRom.CueSheet,System.Func{System.String,System.Int64})">
+            <summary>
+            Builds a sector-accurate layout for every track in <paramref name="sheet"/>.
+            </summary>
+            <param name="sheet">Parsed CUE sheet whose entries will be grouped per track.</param>
+            <param name="fileLengthProvider">
+            Delegate returning the byte length of a given file path. Invoked only for
+            tracks whose length cannot be inferred from a following track in the same
+            file (typically the last track).
+            </param>
+            <returns>One <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.CueTrackLayout"/> per declared track, in CUE order.</returns>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.CdRom.CueSheet">
+            <summary>Holds the fully parsed contents of a CUE sheet file.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CueSheet.Entries">
+            <summary>Gets the list of parsed CUE entries (one per INDEX directive, carrying track/file context).</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CueSheet.Catalog">
+            <summary>Gets the CATALOG string from the CUE sheet, or empty when absent.</summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.CueSheet.#ctor(System.Collections.Generic.IReadOnlyList{Spice86.Shared.Emulator.Storage.CdRom.CueEntry},System.String)">
+            <summary>Initialises a new <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.CueSheet"/>.</summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.CdRom.CueSheetParser">
+            <summary>Parses CUE sheet files into a structured <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.CueSheet"/>.</summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.CueSheetParser.Parse(System.String)">
+            <summary>Reads and parses the CUE sheet at <paramref name="cueFilePath"/>.</summary>
+            <param name="cueFilePath">Path to the .cue file.</param>
+            <returns>A fully populated <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.CueSheet"/>.</returns>
+            <exception cref="T:System.IO.IOException">Thrown when the file cannot be read.</exception>
+            <exception cref="T:System.IO.InvalidDataException">Thrown when a time field is malformed.</exception>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.CdRom.CueTrackLayout">
+            <summary>
+            Immutable, file-format-agnostic resolved geometry for a single CUE track,
+            produced by <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.CueFrameMapper"/>. Captures both the absolute MSF
+            frame positions from the CUE sheet and the derived TOC values (logical LBA,
+            sector length, file byte offset) so callers do not need to repeat the
+            Red Book conversion arithmetic.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CueTrackLayout.TrackNumber">
+            <summary>Gets the 1-based CUE track number.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CueTrackLayout.FileName">
+            <summary>Gets the resolved path of the file backing this track.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CueTrackLayout.FileType">
+            <summary>Gets the CUE FILE type token (e.g. <see cref="F:Spice86.Shared.Emulator.Storage.CdRom.CueFileType.Binary"/>, <see cref="F:Spice86.Shared.Emulator.Storage.CdRom.CueFileType.Wave"/>).</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CueTrackLayout.TrackMode">
+            <summary>Gets the CUE TRACK mode token (e.g. <c>MODE1/2048</c>, <c>AUDIO</c>).</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CueTrackLayout.Index01Frames">
+            <summary>Gets the absolute INDEX 01 position in CUE frames (75 per second).</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CueTrackLayout.Index00Frames">
+            <summary>
+            Gets the absolute INDEX 00 (in-file pregap) position in CUE frames,
+            or <see langword="null"/> when the track does not declare INDEX 00.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CueTrackLayout.StartLba">
+            <summary>Gets the logical LBA at which this track's INDEX 01 maps (Red Book offset already subtracted).</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CueTrackLayout.LengthSectors">
+            <summary>Gets the number of sectors this track occupies in the TOC.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CueTrackLayout.FileByteOffset">
+            <summary>Gets the byte offset into the backing file where this track's INDEX 01 data begins.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CueTrackLayout.SectorSize">
+            <summary>Gets the sector size in bytes derived from <see cref="P:Spice86.Shared.Emulator.Storage.CdRom.CueTrackLayout.TrackMode"/>.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CueTrackLayout.PregapFrames">
+            <summary>Gets the implicit pregap length (from the <c>PREGAP</c> directive) in frames.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CueTrackLayout.PostgapFrames">
+            <summary>Gets the postgap length (from the <c>POSTGAP</c> directive) in frames.</summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.CueTrackLayout.#ctor(System.Int32,System.String,Spice86.Shared.Emulator.Storage.CdRom.CueFileType,System.String,System.Int32,System.Nullable{System.Int32},System.Int32,System.Int32,System.Int64,System.Int32,System.Int32,System.Int32)">
+            <summary>Initialises a new <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.CueTrackLayout"/> with all resolved values.</summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.CdRom.FileBackedDataSource">
+            <summary>Provides <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.IDataSource"/> access backed by a file on disk.</summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.FileBackedDataSource.#ctor(System.String)">
+            <summary>Opens <paramref name="filePath"/> for reading.</summary>
+            <param name="filePath">Absolute or relative path to the file.</param>
+            <exception cref="T:System.IO.IOException">Thrown when the file cannot be opened.</exception>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.FileBackedDataSource.LengthBytes">
+            <inheritdoc/>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.FileBackedDataSource.Read(System.Int64,System.Span{System.Byte})">
+            <inheritdoc/>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.FileBackedDataSource.Dispose">
+            <summary>Closes the underlying file stream.</summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.CdRom.ICdRomImage">
+            <summary>Represents a mountable CD-ROM image (ISO or CUE/BIN).</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.ICdRomImage.Tracks">
+            <summary>Gets the ordered list of tracks on the disc.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.ICdRomImage.TotalSectors">
+            <summary>Gets the total number of sectors on the disc.</summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.ICdRomImage.Read(System.Int32,System.Span{System.Byte},Spice86.Shared.Emulator.Storage.CdRom.CdSectorMode)">
+            <summary>Reads sector data from the disc at the given logical block address.</summary>
+            <param name="lba">Logical block address of the first sector to read.</param>
+            <param name="destination">Buffer that receives the sector data.</param>
+            <param name="mode">Requested sector encoding mode.</param>
+            <returns>Number of bytes written into <paramref name="destination"/>.</returns>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.ICdRomImage.PrimaryVolume">
+            <summary>Gets the parsed ISO 9660 Primary Volume Descriptor.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.ICdRomImage.UpcEan">
+            <summary>Gets the UPC/EAN catalogue number of the disc, or <see langword="null"/> if not present.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.ICdRomImage.ImagePath">
+            <summary>Gets the path to the image file on disk.</summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.CdRom.IDataSource">
+            <summary>Abstracts raw byte access to a backing data store (file, memory buffer, etc.).</summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.IDataSource.Read(System.Int64,System.Span{System.Byte})">
+            <summary>Reads bytes from the source starting at <paramref name="byteOffset"/>.</summary>
+            <param name="byteOffset">Zero-based byte position within the source.</param>
+            <param name="destination">Buffer that receives the data.</param>
+            <returns>Number of bytes actually read.</returns>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.IDataSource.LengthBytes">
+            <summary>Gets the total number of bytes available in this source.</summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.CdRom.IsoDirectoryRecord">
+            <summary>Represents a single entry in an ISO 9660 directory.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.IsoDirectoryRecord.Name">
+            <summary>Gets the file or directory name with version suffix stripped.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.IsoDirectoryRecord.ExtentLba">
+            <summary>Gets the logical block address of the file data.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.IsoDirectoryRecord.DataLength">
+            <summary>Gets the size of the file data in bytes.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.IsoDirectoryRecord.IsDirectory">
+            <summary>Gets a value indicating whether this record describes a directory.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.IsoDirectoryRecord.FileFlags">
+            <summary>Gets the raw ISO 9660 file flags byte.</summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.IsoDirectoryRecord.#ctor(System.String,System.Int32,System.Int32,System.Boolean,System.Byte)">
+            <summary>Initialises a new <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.IsoDirectoryRecord"/>.</summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.IsoDirectoryRecord.ParseNullable(System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Parses an ISO 9660 directory record from raw bytes.
+            Returns <see langword="null"/> when the record length byte is zero (end-of-directory sentinel).
+            </summary>
+            <param name="data">Raw bytes starting at the first byte of a directory record.</param>
+            <returns>A parsed record, or <see langword="null"/> if the record length is zero.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.IsoDirectoryRecord.Parse(System.ReadOnlySpan{System.Byte})">
+            <summary>Parses an ISO 9660 directory record from raw bytes.</summary>
+            <param name="data">Raw bytes starting at the first byte of a directory record.</param>
+            <returns>A parsed record.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.IsoDirectoryRecord.ParseJolietNullable(System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Parses an ISO 9660 directory record using Joliet (UCS-2 big-endian) name
+            decoding. Preserves case (Joliet is case-sensitive on disc) and strips
+            any <c>;N</c> version suffix. Returns <see langword="null"/> when the
+            record length byte is zero (end-of-directory sentinel).
+            </summary>
+            <param name="data">Raw bytes starting at the first byte of a directory record.</param>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.IsoDirectoryRecord.ParseJoliet(System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Parses an ISO 9660 directory record using Joliet (UCS-2 big-endian) name
+            decoding. Preserves case (Joliet is case-sensitive on disc) and strips
+            any <c>;N</c> version suffix.
+            </summary>
+            <param name="data">Raw bytes starting at the first byte of a directory record.</param>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.CdRom.IsoImage">
+            <summary>Reads and exposes a plain ISO 9660 image file as an <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.ICdRomImage"/>.</summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.IsoImage.#ctor(System.String)">
+            <summary>Opens an ISO image file and parses its Primary Volume Descriptor.</summary>
+            <param name="isoFilePath">Path to the .iso file.</param>
+            <exception cref="T:System.IO.InvalidDataException">Thrown when the file is not a valid ISO 9660 image.</exception>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.IsoImage.Tracks">
+            <inheritdoc/>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.IsoImage.TotalSectors">
+            <inheritdoc/>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.IsoImage.PrimaryVolume">
+            <inheritdoc/>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.IsoImage.JolietVolume">
+            <summary>
+            Joliet Supplementary Volume Descriptor when this image contains one, otherwise <c>null</c>.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.IsoImage.ReadJolietRootDirectory">
+            <summary>
+            Reads the Joliet root directory and returns its entries with UCS-2 BE
+            decoded names.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.IsoImage.UpcEan">
+            <inheritdoc/>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.IsoImage.ImagePath">
+            <inheritdoc/>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.IsoImage.Read(System.Int32,System.Span{System.Byte},Spice86.Shared.Emulator.Storage.CdRom.CdSectorMode)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.IsoImage.Dispose">
+            <inheritdoc/>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.CdRom.IsoSupplementaryVolumeDescriptor">
+            <summary>
+            Represents an ISO 9660 Supplementary Volume Descriptor, typically used to
+            expose the Joliet extension that stores filenames as UCS-2 big-endian and
+            supports identifiers up to 64 UCS-2 characters.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.IsoSupplementaryVolumeDescriptor.VolumeIdentifier">
+            <summary>Decoded volume identifier (UCS-2 BE decoded into a .NET string with trailing whitespace trimmed).</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.IsoSupplementaryVolumeDescriptor.RootDirectoryLba">
+            <summary>LBA of the root directory record described by this SVD.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.IsoSupplementaryVolumeDescriptor.RootDirectorySize">
+            <summary>Size in bytes of the root directory described by this SVD.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.IsoSupplementaryVolumeDescriptor.LogicalBlockSize">
+            <summary>Logical block size declared in the SVD.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.IsoSupplementaryVolumeDescriptor.VolumeSpaceSize">
+            <summary>Volume space size declared in the SVD (sectors).</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.IsoSupplementaryVolumeDescriptor.EscapeSequence">
+            <summary>Raw three-byte escape sequence from offset 88 of the SVD sector.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.IsoSupplementaryVolumeDescriptor.IsJoliet">
+            <summary>
+            True when <see cref="P:Spice86.Shared.Emulator.Storage.CdRom.IsoSupplementaryVolumeDescriptor.EscapeSequence"/> matches one of the standard Joliet
+            escape sequences (UCS-2 Level 1/2/3): <c>0x25 0x2F 0x40/0x43/0x45</c>.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.IsoSupplementaryVolumeDescriptor.#ctor(System.String,System.Int32,System.Int32,System.Int32,System.Int32,System.Collections.Generic.IReadOnlyList{System.Byte})">
+            <summary>Initializes a new <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.IsoSupplementaryVolumeDescriptor"/>.</summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.CdRom.IsoVolumeDescriptor">
+            <summary>Holds the fields from an ISO 9660 Primary Volume Descriptor relevant to DOS emulation.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.IsoVolumeDescriptor.VolumeIdentifier">
+            <summary>Gets the volume label (up to 32 characters, trimmed of trailing spaces).</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.IsoVolumeDescriptor.RootDirectoryLba">
+            <summary>Gets the logical block address of the root directory.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.IsoVolumeDescriptor.RootDirectorySize">
+            <summary>Gets the size of the root directory in bytes.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.IsoVolumeDescriptor.LogicalBlockSize">
+            <summary>Gets the logical block size in bytes (typically 2048).</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.IsoVolumeDescriptor.VolumeSpaceSize">
+            <summary>Gets the total number of logical blocks on the disc.</summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.IsoVolumeDescriptor.#ctor(System.String,System.Int32,System.Int32,System.Int32,System.Int32)">
+            <summary>Initialises a new <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.IsoVolumeDescriptor"/>.</summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.CdRom.MdsImage">
+            <summary>
+            Reads an Alcohol 120% MDS/MDF disc image and exposes it as an
+            <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.ICdRomImage"/>. Mirrors dosbox-staging's
+            <c>CDROM_Interface_Image::LoadMdsFile</c>: parses the MDS descriptor, opens
+            the referenced MDF data files, and exposes the resolved tracks plus a
+            synthetic lead-out entry at the end of the last track.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.MdsImage.#ctor(System.String)">
+            <summary>Opens and parses the MDS image at the given path.</summary>
+            <param name="mdsFilePath">Path to the .mds file.</param>
+            <exception cref="T:System.IO.InvalidDataException">Thrown when the MDS file is malformed.</exception>
+            <exception cref="T:System.IO.FileNotFoundException">Thrown when the MDF data file referenced by the descriptor cannot be opened.</exception>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.MdsImage.Tracks">
+            <inheritdoc/>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.MdsImage.TotalSectors">
+            <inheritdoc/>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.MdsImage.PrimaryVolume">
+            <inheritdoc/>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.MdsImage.UpcEan">
+            <inheritdoc/>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.MdsImage.ImagePath">
+            <inheritdoc/>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.MdsImage.Read(System.Int32,System.Span{System.Byte},Spice86.Shared.Emulator.Storage.CdRom.CdSectorMode)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.MdsImage.Dispose">
+            <inheritdoc/>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.CdRom.Mds.MdsDiscDescriptor">
+            <summary>
+            Immutable parsed representation of an MDS file (Alcohol 120% disc descriptor).
+            Contains exactly the tracks of the first session — multi-session discs are
+            truncated to the first session.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.Mds.MdsDiscDescriptor.#ctor(System.Collections.Generic.IReadOnlyList{Spice86.Shared.Emulator.Storage.CdRom.Mds.MdsTrack})">
+            <summary>Initialises a new <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.Mds.MdsDiscDescriptor"/>.</summary>
+            <param name="tracks">Tracks in disc order. Must be contiguous and non-empty.</param>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.Mds.MdsDiscDescriptor.Tracks">
+            <summary>Gets the parsed tracks in disc order.</summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.CdRom.Mds.MdsParser">
+            <summary>
+            Parses an MDS (Alcohol 120%) disc descriptor file.
+            </summary>
+            <remarks>
+            Layout: header (88 bytes) -> session block at <c>session_block_offset</c> ->
+            <c>num_all_blocks</c> consecutive track blocks (80 bytes each) starting at
+            <c>track_block_offset</c>. Each track block references an extra block (length)
+            and a footer (filename pointer). Non-track entries (point &lt; 1 or &gt; 99)
+            are skipped.
+            </remarks>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.CdRom.Mds.MdsParser.Signature">
+            <summary>ASCII signature bytes of a valid MDS header: <c>"MEDIA DESCRIPTOR"</c>.</summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.Mds.MdsParser.ParseFile(System.String)">
+            <summary>Parses the MDS file at the given path.</summary>
+            <param name="mdsFilePath">Path to the .mds file.</param>
+            <returns>The parsed disc descriptor.</returns>
+            <exception cref="T:System.ArgumentNullException">Thrown when the path is null.</exception>
+            <exception cref="T:System.IO.FileNotFoundException">Thrown when the path does not exist.</exception>
+            <exception cref="T:System.IO.InvalidDataException">Thrown when the file is not a valid MDS file.</exception>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.Mds.MdsParser.Parse(System.IO.Stream)">
+            <summary>Parses an MDS file from an open seekable stream.</summary>
+            <param name="stream">Seekable stream positioned anywhere; the parser seeks to absolute offsets.</param>
+            <returns>The parsed disc descriptor.</returns>
+            <exception cref="T:System.ArgumentNullException">Thrown when the stream is null.</exception>
+            <exception cref="T:System.IO.InvalidDataException">Thrown when the stream does not contain a valid MDS layout.</exception>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.CdRom.Mds.MdsTrack">
+            <summary>
+            Parsed descriptor for a single MDS track block. Immutable.
+            <c>LoadMdsFile</c> reads from each <c>MdsTrackBlock</c> + its associated extra block + footer.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.Mds.MdsTrack.#ctor(System.Int32,Spice86.Shared.Emulator.Storage.CdRom.Mds.MdsTrackMode,System.Int32,System.Int32,System.Int32,System.Int64,System.Int32,System.String)">
+            <summary>Initialises a new <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.Mds.MdsTrack"/>.</summary>
+            <param name="number">Track number (1..99) — the <c>point</c> field from the MDS track block.</param>
+            <param name="mode">Decoded high-level mode.</param>
+            <param name="sectorSize">Bytes per sector (typically 2048 for data, 2352 for audio).</param>
+            <param name="subchannelSize">Subchannel bytes appended to each sector (0 or 96).</param>
+            <param name="startSector">Absolute starting LBA of this track on the disc.</param>
+            <param name="skipBytes">Byte offset within the backing MDF file where this track's first sector resides.</param>
+            <param name="lengthSectors">Track length in sectors (from the associated extra block).</param>
+            <param name="mdfFilename">Filename of the MDF that contains this track's data (relative or fully qualified).</param>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.Mds.MdsTrack.Number">
+            <summary>Gets the track number (the MDS <c>point</c> field, 1..99).</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.Mds.MdsTrack.Mode">
+            <summary>Gets the decoded high-level mode.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.Mds.MdsTrack.SectorSize">
+            <summary>Gets the bytes per sector for this track.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.Mds.MdsTrack.SubchannelSize">
+            <summary>Gets the per-sector subchannel byte count (0 or 96).</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.Mds.MdsTrack.StartSector">
+            <summary>Gets the absolute starting LBA on the disc.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.Mds.MdsTrack.SkipBytes">
+            <summary>Gets the byte offset within the MDF where this track begins.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.Mds.MdsTrack.LengthSectors">
+            <summary>Gets the length of this track in sectors.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.Mds.MdsTrack.MdfFilename">
+            <summary>Gets the MDF filename referenced by this track's footer.</summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.CdRom.Mds.MdsTrackMode">
+            <summary>
+            High-level track mode parsed from an MDS track block.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.CdRom.Mds.MdsTrackMode.Audio">
+            <summary>Red Book audio track (raw 2352 bytes/sector, attribute 0x00).</summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.CdRom.Mds.MdsTrackMode.Mode1Data">
+            <summary>Mode 1 data track (attribute 0x40, mode2 = false).</summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.CdRom.Mds.MdsTrackMode.Mode2Data">
+            <summary>Mode 2 data track (attribute 0x40, mode2 = true).</summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.CdRom.MemoryDataSource">
+            <summary>Provides <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.IDataSource"/> access backed by an in-memory byte array.</summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.MemoryDataSource.#ctor(System.Byte[])">
+            <summary>Initialises a new <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.MemoryDataSource"/> wrapping <paramref name="data"/>.</summary>
+            <param name="data">The raw bytes to expose as a data source.</param>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.MemoryDataSource.LengthBytes">
+            <inheritdoc/>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.MemoryDataSource.Read(System.Int64,System.Span{System.Byte})">
+            <inheritdoc/>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.CdRom.SectorFraming">
+            <summary>Extracts user data from raw CD-ROM sector encodings.</summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.SectorFraming.CopySector(System.ReadOnlySpan{System.Byte},System.Span{System.Byte},Spice86.Shared.Emulator.Storage.CdRom.CdSectorMode,Spice86.Shared.Emulator.Storage.CdRom.CdSectorMode)">
+            <summary>
+            Copies or converts a source sector into the caller's requested encoding.
+            Returns 0 when the requested conversion is unsupported.
+            </summary>
+            <param name="sourceSector">The source sector bytes as stored by the track backend.</param>
+            <param name="destination">Buffer that receives the requested sector payload.</param>
+            <param name="storedMode">The on-disc encoding of <paramref name="sourceSector"/>.</param>
+            <param name="requestedMode">The sector encoding requested by the caller.</param>
+            <returns>The number of bytes written to <paramref name="destination"/>, or 0 when unsupported.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.SectorFraming.ExtractCookedFromRaw2352(System.ReadOnlySpan{System.Byte},System.Span{System.Byte})">
+            <summary>
+            Extracts the 2048 cooked data bytes from a 2352-byte raw Mode 1 sector.
+            The user data occupies bytes 16–2063.
+            </summary>
+            <param name="rawSector">The full 2352-byte raw sector.</param>
+            <param name="destination">Buffer that receives the 2048 extracted bytes.</param>
+            <returns>2048.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.SectorFraming.ExtractMode2Form1FromRaw2352(System.ReadOnlySpan{System.Byte},System.Span{System.Byte})">
+            <summary>
+            Extracts the 2048 user-data bytes from a 2352-byte raw Mode 2 Form 1 sector.
+            The user data occupies bytes 24–2071 (after the 24-byte sync+header+subheader).
+            </summary>
+            <param name="rawSector">The full 2352-byte raw sector.</param>
+            <param name="destination">Buffer that receives the 2048 extracted bytes.</param>
+            <returns>2048.</returns>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.CdRom.VirtualIsoImage">
+            <summary>
+            Builds an ISO 9660 CD-ROM image in memory from a host directory tree
+            (files and subdirectories, recursively) and exposes it as an <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.ICdRomImage"/>.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.VirtualIsoImage.#ctor(System.String,System.String)">
+            <summary>
+            Builds a virtual ISO image from <paramref name="sourceDirectory"/>, traversing
+            subdirectories recursively.
+            </summary>
+            <param name="sourceDirectory">Host directory whose contents (files and subdirectories) are added to the image.</param>
+            <param name="volumeLabel">Volume label written into the PVD (up to 32 characters).</param>
+            <exception cref="T:System.ArgumentException">Thrown when <paramref name="sourceDirectory"/> does not exist.</exception>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.VirtualIsoImage.Tracks">
+            <inheritdoc/>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.VirtualIsoImage.TotalSectors">
+            <inheritdoc/>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.VirtualIsoImage.PrimaryVolume">
+            <inheritdoc/>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.VirtualIsoImage.UpcEan">
+            <inheritdoc/>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.VirtualIsoImage.ImagePath">
+            <inheritdoc/>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.VirtualIsoImage.Read(System.Int32,System.Span{System.Byte},Spice86.Shared.Emulator.Storage.CdRom.CdSectorMode)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.VirtualIsoImage.Dispose">
+            <inheritdoc/>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.CdRom.WavAudioFile">
+            <summary>
+            Parses the RIFF/WAVE header of a PCM audio file referenced by a CUE
+            sheet and exposes the location of the PCM payload within the file.
+            Only CDDA-compliant streams (44.1 kHz, stereo, 16-bit PCM) are
+            supported; non-conforming files are rejected so callers can either
+            transcode or fall back to a different pipeline.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.WavAudioFile.#ctor(System.String)">
+            <summary>Opens the WAV file at <paramref name="filePath"/> and parses its header.</summary>
+            <param name="filePath">Path to a CDDA-compliant <c>.wav</c> file.</param>
+            <exception cref="T:System.IO.InvalidDataException">
+            Thrown when the file is not a valid RIFF/WAVE stream or is not
+            CDDA-compliant.
+            </exception>
+            <exception cref="T:System.IO.IOException">Thrown when the file cannot be opened.</exception>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.WavAudioFile.FilePath">
+            <summary>Gets the path to the WAV file.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.WavAudioFile.PcmDataOffset">
+            <summary>Gets the byte offset within the file where the PCM payload begins.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.WavAudioFile.PcmDataLength">
+            <summary>Gets the length of the PCM payload, in bytes.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.WavAudioFile.SampleRate">
+            <summary>Gets the sample rate (always 44100 for CDDA).</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.WavAudioFile.ChannelCount">
+            <summary>Gets the channel count (always 2 for CDDA).</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.WavAudioFile.BitsPerSample">
+            <summary>Gets the bits-per-sample (always 16 for CDDA).</summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.CdRom.WindowedDataSource">
+            <summary>
+            <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.IDataSource"/> adapter that exposes a contiguous byte window
+            inside a larger backing source. Used to expose the PCM payload of a
+            WAV file as if it were the entire data area of an audio track.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.WindowedDataSource.#ctor(Spice86.Shared.Emulator.Storage.CdRom.IDataSource,System.Int64,System.Int64)">
+            <summary>Creates a window over <paramref name="inner"/>.</summary>
+            <param name="inner">The backing source whose bytes are being windowed.</param>
+            <param name="windowStart">Absolute byte offset of the window start within <paramref name="inner"/>.</param>
+            <param name="windowLength">Number of bytes accessible through the window.</param>
+            <exception cref="T:System.ArgumentNullException">Thrown when <paramref name="inner"/> is null.</exception>
+            <exception cref="T:System.ArgumentOutOfRangeException">Thrown when offsets are negative or extend past <paramref name="inner"/>.</exception>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.CdRom.WindowedDataSource.LengthBytes">
+            <inheritdoc/>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.CdRom.WindowedDataSource.Read(System.Int64,System.Span{System.Byte})">
+            <inheritdoc/>
+        </member>
+    </members>
+</doc>

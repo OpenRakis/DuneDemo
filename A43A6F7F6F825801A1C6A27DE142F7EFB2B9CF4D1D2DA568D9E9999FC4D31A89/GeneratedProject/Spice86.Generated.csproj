@@ -1,0 +1,35 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<TargetFramework>net10.0</TargetFramework>
+		<AssemblyName>Spice86.Generated</AssemblyName>
+		<RootNamespace>Spice86.Generated</RootNamespace>
+		<Nullable>enable</Nullable>
+		<CheckForOverflowUnderflow>false</CheckForOverflowUnderflow>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+	</PropertyGroup>
+	<ItemGroup>
+		<Reference Include="Spice86">
+			<HintPath>..\..\Spice86\Spice86.dll</HintPath>
+		</Reference>
+		<Reference Include="Spice86.Core">
+			<HintPath>..\..\Spice86\Spice86.Core.dll</HintPath>
+		</Reference>
+		<Reference Include="Spice86.Logging">
+			<HintPath>..\..\Spice86\Spice86.Logging.dll</HintPath>
+		</Reference>
+		<Reference Include="Spice86.Shared">
+			<HintPath>..\..\Spice86\Spice86.Shared.dll</HintPath>
+		</Reference>
+		<Reference Include="Spice86.Storage.Cd">
+			<HintPath>..\..\Spice86\Spice86.Storage.Cd.dll</HintPath>
+		</Reference>
+		<Reference Include="Spice86.Storage.Fat">
+			<HintPath>..\..\Spice86\Spice86.Storage.Fat.dll</HintPath>
+		</Reference>
+	</ItemGroup>
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+	</ItemGroup>
+</Project>

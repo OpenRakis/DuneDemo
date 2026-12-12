@@ -1,0 +1,3038 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>Spice86.Shared</name>
+    </assembly>
+    <members>
+        <member name="T:Spice86.Shared.Collections.TimePriorityQueue`1">
+            <summary>
+            A min-heap priority queue using <see cref="T:System.Double"/> priorities.
+            Nodes must extend <see cref="T:Spice86.Shared.Collections.TimePriorityQueueNode"/>.
+            Provides O(1) <see cref="M:Spice86.Shared.Collections.TimePriorityQueue`1.Contains(`0)"/> and O(log n) <see cref="M:Spice86.Shared.Collections.TimePriorityQueue`1.Enqueue(`0,System.Double)"/>,
+            <see cref="M:Spice86.Shared.Collections.TimePriorityQueue`1.Dequeue"/>, <see cref="M:Spice86.Shared.Collections.TimePriorityQueue`1.UpdatePriority(`0,System.Double)"/>, and <see cref="M:Spice86.Shared.Collections.TimePriorityQueue`1.Remove(`0)"/> operations.
+            </summary>
+            <typeparam name="T">The node type. Must extend <see cref="T:Spice86.Shared.Collections.TimePriorityQueueNode"/>.</typeparam>
+        </member>
+        <member name="M:Spice86.Shared.Collections.TimePriorityQueue`1.#ctor(System.Int32)">
+            <summary>
+            Creates a new priority queue with the specified maximum capacity.
+            </summary>
+            <param name="maxNodes">The maximum number of nodes the queue can hold. Must be greater than zero.</param>
+        </member>
+        <member name="P:Spice86.Shared.Collections.TimePriorityQueue`1.Count">
+            <summary>
+            The number of nodes currently in the queue.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Collections.TimePriorityQueue`1.MaxSize">
+            <summary>
+            The maximum number of nodes the queue can hold before a resize is needed.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Collections.TimePriorityQueue`1.First">
+            <summary>
+            Returns the node with the lowest priority without removing it.
+            </summary>
+            <exception cref="T:System.InvalidOperationException">Thrown when the queue is empty.</exception>
+        </member>
+        <member name="M:Spice86.Shared.Collections.TimePriorityQueue`1.Enqueue(`0,System.Double)">
+            <summary>
+            Adds a node to the queue with the specified priority.
+            </summary>
+            <param name="node">The node to add.</param>
+            <param name="priority">The priority value. Lower values are dequeued first.</param>
+            <exception cref="T:System.ArgumentNullException">Thrown when <paramref name="node"/> is null.</exception>
+            <exception cref="T:System.InvalidOperationException">Thrown when the queue is full or the node is already enqueued.</exception>
+        </member>
+        <member name="M:Spice86.Shared.Collections.TimePriorityQueue`1.Dequeue">
+            <summary>
+            Removes and returns the node with the lowest priority.
+            </summary>
+            <returns>The node with the lowest priority.</returns>
+            <exception cref="T:System.InvalidOperationException">Thrown when the queue is empty.</exception>
+        </member>
+        <member name="M:Spice86.Shared.Collections.TimePriorityQueue`1.Clear">
+            <summary>
+            Removes all nodes from the queue.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Collections.TimePriorityQueue`1.Contains(`0)">
+            <summary>
+            Determines whether the specified node is currently in this queue. O(1).
+            </summary>
+            <param name="node">The node to check.</param>
+            <returns><c>true</c> if the node is in this queue; otherwise, <c>false</c>.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Collections.TimePriorityQueue`1.UpdatePriority(`0,System.Double)">
+            <summary>
+            Updates the priority of a node that is already in the queue.
+            </summary>
+            <param name="node">The node whose priority to update.</param>
+            <param name="priority">The new priority value.</param>
+            <exception cref="T:System.ArgumentNullException">Thrown when <paramref name="node"/> is null.</exception>
+            <exception cref="T:System.InvalidOperationException">Thrown when the node is not in this queue.</exception>
+        </member>
+        <member name="M:Spice86.Shared.Collections.TimePriorityQueue`1.Remove(`0)">
+            <summary>
+            Removes a specific node from the queue.
+            Attempts O(log n) removal using the node's stored index. Falls back to an O(n)
+            linear scan if the index is stale.
+            </summary>
+            <param name="node">The node to remove.</param>
+            <returns><c>true</c> if the node was found and removed; <c>false</c> otherwise.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Collections.TimePriorityQueue`1.NodeAt(System.Int32)">
+            <summary>
+            Returns the node at the given 1-based heap index. Useful for iterating over all nodes.
+            Index 1 is the root (minimum priority); indices 2 through <see cref="P:Spice86.Shared.Collections.TimePriorityQueue`1.Count"/> are the remaining nodes.
+            </summary>
+            <param name="index">A 1-based index into the internal heap array.</param>
+            <returns>The node at the specified index.</returns>
+            <exception cref="T:System.ArgumentOutOfRangeException">Thrown when <paramref name="index"/> is out of range.</exception>
+        </member>
+        <member name="M:Spice86.Shared.Collections.TimePriorityQueue`1.Resize(System.Int32)">
+            <summary>
+            Resizes the internal array to accommodate a new maximum number of nodes.
+            All currently enqueued nodes are preserved.
+            </summary>
+            <param name="maxNodes">The new maximum capacity. Must be at least as large as the current <see cref="P:Spice86.Shared.Collections.TimePriorityQueue`1.Count"/>.</param>
+            <exception cref="T:System.ArgumentOutOfRangeException">Thrown when <paramref name="maxNodes"/> is less than 1.</exception>
+            <exception cref="T:System.InvalidOperationException">Thrown when <paramref name="maxNodes"/> is smaller than the current count.</exception>
+        </member>
+        <member name="M:Spice86.Shared.Collections.TimePriorityQueue`1.RemoveAt(System.Int32)">
+            <summary>
+            Removes the node at the given 1-based heap index.
+            </summary>
+        </member>
+        <member name="T:Spice86.Shared.Collections.TimePriorityQueueNode">
+            <summary>
+            Base class for nodes stored in a <see cref="T:Spice86.Shared.Collections.TimePriorityQueue`1"/>.
+            Each node tracks its position in the heap and its priority value.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Collections.TimePriorityQueueNode.QueueIndex">
+            <summary>
+            The index of this node within the backing array of the queue.
+            A value of <c>-1</c> indicates the node is not currently in any queue.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Collections.TimePriorityQueueNode.Priority">
+            <summary>
+            The priority of this node. Lower values indicate higher priority.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Collections.TimePriorityQueueNode.QueueOwner">
+            <summary>
+            The queue instance that currently owns this node, or <c>null</c> if not enqueued.
+            Used internally for validation.
+            </summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Dos.ICurrentProcessNameProvider">
+            <summary>
+            Provides the file name of the DOS program currently executing.
+            Written on the emulator thread, read on the UI thread.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Dos.ICurrentProcessNameProvider.CurrentProgramName">
+            <summary>
+            Gets the file name (including extension) of the DOS program currently executing, or an empty string when at
+            the root COMMAND.COM shell or when no DOS program is running.
+            </summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Errors.UnrecoverableException">
+            <summary>
+            Exception thrown when an unrecoverable error occurs and the emulator cannot continue normal operation.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Errors.UnrecoverableException.#ctor">
+            <summary>
+            Initializes a new instance of the UnrecoverableException class.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Errors.UnrecoverableException.#ctor(System.String)">
+            <summary>
+            Initializes a new instance of the UnrecoverableException class with a specified error message.
+            </summary>
+            <param name="message">The error message that explains the reason for the exception.</param>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Errors.UnrecoverableException.#ctor(System.String,System.Exception)">
+            <summary>
+            Initializes a new instance of the UnrecoverableException class with a specified error message and a reference to the inner exception that is the cause of this exception.
+            </summary>
+            <param name="message">The error message that explains the reason for the exception.</param>
+            <param name="inner">The exception that is the cause of the current exception, or a null reference if no inner exception is specified.</param>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Keyboard.Key">
+            <summary>
+            Defines the keys available on a keyboard.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.None">
+            <summary>
+            No key pressed.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Cancel">
+            <summary>
+            The Cancel key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Back">
+            <summary>
+            The Back key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Tab">
+            <summary>
+            The Tab key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.LineFeed">
+            <summary>
+            The Linefeed key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Clear">
+            <summary>
+            The Clear key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Return">
+            <summary>
+            The Return key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Enter">
+            <summary>
+            The Enter key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Pause">
+            <summary>
+            The Pause key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.CapsLock">
+            <summary>
+            The Caps Lock key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Capital">
+            <summary>
+            The Caps Lock key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.HangulMode">
+            <summary>
+            The IME Hangul mode key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.KanaMode">
+            <summary>
+            The IME Kana mode key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.JunjaMode">
+            <summary>
+            The IME Junja mode key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.FinalMode">
+            <summary>
+            The IME Final mode key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.KanjiMode">
+            <summary>
+            The IME Kanji mode key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.HanjaMode">
+            <summary>
+            The IME Hanja mode key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Escape">
+            <summary>
+            The Escape key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.ImeConvert">
+            <summary>
+            The IME Convert key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.ImeNonConvert">
+            <summary>
+            The IME NonConvert key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.ImeAccept">
+            <summary>
+            The IME Accept key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.ImeModeChange">
+            <summary>
+            The IME Mode change key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Space">
+            <summary>
+            The space bar.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.PageUp">
+            <summary>
+            The Page Up key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Prior">
+            <summary>
+            The Page Up key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.PageDown">
+            <summary>
+            The Page Down key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Next">
+            <summary>
+            The Page Down key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.End">
+            <summary>
+            The End key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Home">
+            <summary>
+            The Home key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Left">
+            <summary>
+            The Left arrow key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Up">
+            <summary>
+            The Up arrow key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Right">
+            <summary>
+            The Right arrow key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Down">
+            <summary>
+            The Down arrow key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Select">
+            <summary>
+            The Select key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Print">
+            <summary>
+            The Print key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Execute">
+            <summary>
+            The Execute key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Snapshot">
+            <summary>
+            The Print Screen key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.PrintScreen">
+            <summary>
+            The Print Screen key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Insert">
+            <summary>
+            The Insert key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Delete">
+            <summary>
+            The Delete key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Help">
+            <summary>
+            The Help key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.D0">
+            <summary>
+            The 0 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.D1">
+            <summary>
+            The 1 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.D2">
+            <summary>
+            The 2 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.D3">
+            <summary>
+            The 3 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.D4">
+            <summary>
+            The 4 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.D5">
+            <summary>
+            The 5 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.D6">
+            <summary>
+            The 6 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.D7">
+            <summary>
+            The 7 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.D8">
+            <summary>
+            The 8 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.D9">
+            <summary>
+            The 9 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.A">
+            <summary>
+            The A key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.B">
+            <summary>
+            The B key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.C">
+            <summary>
+            The C key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.D">
+            <summary>
+            The D key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.E">
+            <summary>
+            The E key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.F">
+            <summary>
+            The F key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.G">
+            <summary>
+            The G key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.H">
+            <summary>
+            The H key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.I">
+            <summary>
+            The I key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.J">
+            <summary>
+            The J key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.K">
+            <summary>
+            The K key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.L">
+            <summary>
+            The L key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.M">
+            <summary>
+            The M key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.N">
+            <summary>
+            The N key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.O">
+            <summary>
+            The O key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.P">
+            <summary>
+            The P key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Q">
+            <summary>
+            The Q key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.R">
+            <summary>
+            The R key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.S">
+            <summary>
+            The S key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.T">
+            <summary>
+            The T key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.U">
+            <summary>
+            The U key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.V">
+            <summary>
+            The V key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.W">
+            <summary>
+            The W key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.X">
+            <summary>
+            The X key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Y">
+            <summary>
+            The Y key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Z">
+            <summary>
+            The Z key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.LWin">
+            <summary>
+            The left Windows key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.RWin">
+            <summary>
+            The right Windows key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Apps">
+            <summary>
+            The Application key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Sleep">
+            <summary>
+            The Sleep key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.NumPad0">
+            <summary>
+            The 0 key on the numeric keypad.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.NumPad1">
+            <summary>
+            The 1 key on the numeric keypad.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.NumPad2">
+            <summary>
+            The 2 key on the numeric keypad.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.NumPad3">
+            <summary>
+            The 3 key on the numeric keypad.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.NumPad4">
+            <summary>
+            The 4 key on the numeric keypad.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.NumPad5">
+            <summary>
+            The 5 key on the numeric keypad.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.NumPad6">
+            <summary>
+            The 6 key on the numeric keypad.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.NumPad7">
+            <summary>
+            The 7 key on the numeric keypad.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.NumPad8">
+            <summary>
+            The 8 key on the numeric keypad.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.NumPad9">
+            <summary>
+            The 9 key on the numeric keypad.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Multiply">
+            <summary>
+            The Multiply key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Add">
+            <summary>
+            The Add key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Separator">
+            <summary>
+            The Separator key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Subtract">
+            <summary>
+            The Subtract key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Decimal">
+            <summary>
+            The Decimal key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Divide">
+            <summary>
+            The Divide key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.F1">
+            <summary>
+            The F1 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.F2">
+            <summary>
+            The F2 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.F3">
+            <summary>
+            The F3 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.F4">
+            <summary>
+            The F4 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.F5">
+            <summary>
+            The F5 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.F6">
+            <summary>
+            The F6 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.F7">
+            <summary>
+            The F7 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.F8">
+            <summary>
+            The F8 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.F9">
+            <summary>
+            The F9 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.F10">
+            <summary>
+            The F10 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.F11">
+            <summary>
+            The F11 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.F12">
+            <summary>
+            The F12 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.F13">
+            <summary>
+            The F13 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.F14">
+            <summary>
+            The F14 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.F15">
+            <summary>
+            The F15 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.F16">
+            <summary>
+            The F16 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.F17">
+            <summary>
+            The F17 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.F18">
+            <summary>
+            The F18 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.F19">
+            <summary>
+            The F19 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.F20">
+            <summary>
+            The F20 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.F21">
+            <summary>
+            The F21 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.F22">
+            <summary>
+            The F22 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.F23">
+            <summary>
+            The F23 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.F24">
+            <summary>
+            The F24 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.NumLock">
+            <summary>
+            The Numlock key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Scroll">
+            <summary>
+            The Scroll key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.LeftShift">
+            <summary>
+            The left Shift key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.RightShift">
+            <summary>
+            The right Shift key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.LeftCtrl">
+            <summary>
+            The left Ctrl key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.RightCtrl">
+            <summary>
+            The right Ctrl key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.LeftAlt">
+            <summary>
+            The left Alt key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.RightAlt">
+            <summary>
+            The right Alt key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.BrowserBack">
+            <summary>
+            The browser Back key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.BrowserForward">
+            <summary>
+            The browser Forward key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.BrowserRefresh">
+            <summary>
+            The browser Refresh key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.BrowserStop">
+            <summary>
+            The browser Stop key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.BrowserSearch">
+            <summary>
+            The browser Search key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.BrowserFavorites">
+            <summary>
+            The browser Favorites key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.BrowserHome">
+            <summary>
+            The browser Home key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.VolumeMute">
+            <summary>
+            The Volume Mute key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.VolumeDown">
+            <summary>
+            The Volume Down key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.VolumeUp">
+            <summary>
+            The Volume Up key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.MediaNextTrack">
+            <summary>
+            The media Next Track key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.MediaPreviousTrack">
+            <summary>
+            The media Previous Track key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.MediaStop">
+            <summary>
+            The media Stop key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.MediaPlayPause">
+            <summary>
+            The media Play/Pause key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.LaunchMail">
+            <summary>
+            The Launch Mail key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.SelectMedia">
+            <summary>
+            The Select Media key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.LaunchApplication1">
+            <summary>
+            The Launch Application 1 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.LaunchApplication2">
+            <summary>
+            The Launch Application 2 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.OemSemicolon">
+            <summary>
+            The OEM Semicolon key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Oem1">
+            <summary>
+            The OEM 1 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.OemPlus">
+            <summary>
+            The OEM Plus key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.OemComma">
+            <summary>
+            The OEM Comma key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.OemMinus">
+            <summary>
+            The OEM Minus key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.OemPeriod">
+            <summary>
+            The OEM Period key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.OemQuestion">
+            <summary>
+            The OEM Question Mark key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Oem2">
+            <summary>
+            The OEM 2 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.OemTilde">
+            <summary>
+            The OEM Tilde key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Oem3">
+            <summary>
+            The OEM 3 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.AbntC1">
+            <summary>
+            The ABNT_C1 (Brazilian) key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.AbntC2">
+            <summary>
+            The ABNT_C2 (Brazilian) key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.OemOpenBrackets">
+            <summary>
+            The OEM Open Brackets key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Oem4">
+            <summary>
+            The OEM 4 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.OemPipe">
+            <summary>
+            The OEM Pipe key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Oem5">
+            <summary>
+            The OEM 5 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.OemCloseBrackets">
+            <summary>
+            The OEM Close Brackets key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Oem6">
+            <summary>
+            The OEM 6 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.OemQuotes">
+            <summary>
+            The OEM Quotes key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Oem7">
+            <summary>
+            The OEM 7 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Oem8">
+            <summary>
+            The OEM 8 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.OemBackslash">
+            <summary>
+            The OEM Backslash key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Oem102">
+            <summary>
+            The OEM 3 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.ImeProcessed">
+            <summary>
+            A special key masking the real key being processed by an IME.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.System">
+            <summary>
+            A special key masking the real key being processed as a system key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.OemAttn">
+            <summary>
+            The OEM ATTN key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.DbeAlphanumeric">
+            <summary>
+            The DBE_ALPHANUMERIC key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.OemFinish">
+            <summary>
+            The OEM Finish key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.DbeKatakana">
+            <summary>
+            The DBE_KATAKANA key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.DbeHiragana">
+            <summary>
+            The DBE_HIRAGANA key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.OemCopy">
+            <summary>
+            The OEM Copy key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.DbeSbcsChar">
+            <summary>
+            The DBE_SBCSCHAR key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.OemAuto">
+            <summary>
+            The OEM Auto key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.DbeDbcsChar">
+            <summary>
+            The DBE_DBCSCHAR key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.OemEnlw">
+            <summary>
+            The OEM ENLW key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.OemBackTab">
+            <summary>
+            The OEM BackTab key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.DbeRoman">
+            <summary>
+            The DBE_ROMAN key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.DbeNoRoman">
+            <summary>
+            The DBE_NOROMAN key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Attn">
+            <summary>
+            The ATTN key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.CrSel">
+            <summary>
+            The CRSEL key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.DbeEnterWordRegisterMode">
+            <summary>
+            The DBE_ENTERWORDREGISTERMODE key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.ExSel">
+            <summary>
+            The EXSEL key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.DbeEnterImeConfigureMode">
+            <summary>
+            The DBE_ENTERIMECONFIGMODE key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.EraseEof">
+            <summary>
+            The ERASE EOF Key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.DbeFlushString">
+            <summary>
+            The DBE_FLUSHSTRING key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Play">
+            <summary>
+            The Play key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.DbeCodeInput">
+            <summary>
+            The DBE_CODEINPUT key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.DbeNoCodeInput">
+            <summary>
+            The DBE_NOCODEINPUT key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Zoom">
+            <summary>
+            The Zoom key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.NoName">
+            <summary>
+            Reserved for future use.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.DbeDetermineString">
+            <summary>
+            The DBE_DETERMINESTRING key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.DbeEnterDialogConversionMode">
+            <summary>
+            The DBE_ENTERDLGCONVERSIONMODE key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.Pa1">
+            <summary>
+            The PA1 key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.OemClear">
+            <summary>
+            The OEM Clear key.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.DeadCharProcessed">
+            <summary>
+            The key is used with another key to create a single combined character.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.FnLeftArrow">
+            <summary>
+            OSX Platform-specific Fn+Left key
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.FnRightArrow">
+            <summary>
+            OSX Platform-specific Fn+Right key
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.FnUpArrow">
+            <summary>
+            OSX Platform-specific Fn+Up key
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Keyboard.Key.FnDownArrow">
+            <summary>
+            OSX Platform-specific Fn+Down key
+            </summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Keyboard.KeyboardEventArgs">
+            <summary>
+            EventArgs for when a keyboard key is down or up.
+            </summary>
+            <param name="Key">The Key pressed or released. Enum taken from Avalonia.</param>
+            <param name="IsPressed">Whether the key is up or down.</param>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Keyboard.KeyboardEventArgs.#ctor(Spice86.Shared.Emulator.Keyboard.PhysicalKey,System.Boolean)">
+            <summary>
+            EventArgs for when a keyboard key is down or up.
+            </summary>
+            <param name="Key">The Key pressed or released. Enum taken from Avalonia.</param>
+            <param name="IsPressed">Whether the key is up or down.</param>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Keyboard.KeyboardEventArgs.Key">
+            <summary>The Key pressed or released. Enum taken from Avalonia.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Keyboard.KeyboardEventArgs.IsPressed">
+            <summary>Whether the key is up or down.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Keyboard.KeyboardEventArgs.None">
+            <summary>
+            Static property representing an empty KeyboardEventArgs instance.
+            </summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Memory.BitWidthExtensions">
+            <summary>
+            Extension methods for <see cref="T:Spice86.Shared.Emulator.Memory.BitWidth"/>.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Memory.BitWidthExtensions.Double(Spice86.Shared.Emulator.Memory.BitWidth)">
+            <summary>
+            Returns the next wider BitWidth (e.g. BYTE_8 -> WORD_16).
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Memory.BitWidthExtensions.ToBytes(Spice86.Shared.Emulator.Memory.BitWidth)">
+            <summary>
+            Returns the size in bytes (e.g. WORD_16 -> 2).
+            </summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Memory.SegmentedAddress">
+            <summary>
+            An address that is represented with a real mode segment and an offset.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Memory.SegmentedAddress.#ctor(System.UInt16,System.UInt16)">
+            <summary>
+            Initializes a new instance of the SegmentedAddress class with the given segment and offset.
+            </summary>
+            <param name="segment">The segment value of the address.</param>
+            <param name="offset">The offset value of the address.</param>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Memory.SegmentedAddress.Offset">
+            <summary>
+            Gets the offset value of the address.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Memory.SegmentedAddress.Segment">
+            <summary>
+            Gets the segment value of the address.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Memory.SegmentedAddress.Linear">
+            <summary>
+            Gets the linear value of the address.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Memory.SegmentedAddress.CompareTo(Spice86.Shared.Emulator.Memory.SegmentedAddress)">
+            <summary>
+            Compares the current SegmentedAddress object with another SegmentedAddress object.
+            </summary>
+            <param name="other">The SegmentedAddress to compare with the current SegmentedAddress.</param>
+            <returns>A value that indicates the relative order of the objects being compared.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Memory.SegmentedAddress.CompareTo(System.Nullable{Spice86.Shared.Emulator.Memory.SegmentedAddress})">
+            <summary>
+            Compares the current SegmentedAddress object with another SegmentedAddress object.
+            </summary>
+            <param name="other">The SegmentedAddress to compare with the current SegmentedAddress.</param>
+            <returns>A value that indicates the relative order of the objects being compared.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Memory.SegmentedAddress.op_Addition(Spice86.Shared.Emulator.Memory.SegmentedAddress,System.UInt16)">
+            <summary>
+            Adds the offset to a new SegmentedAddress instance.
+            </summary>
+            <param name="address">The original SegmentedAddress.</param>
+            <param name="value">The value to add to the offset of the SegmentedAddress.</param>
+            <returns>A new SegmentedAddress instance that represents the result of the addition.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Memory.SegmentedAddress.op_Subtraction(Spice86.Shared.Emulator.Memory.SegmentedAddress,System.UInt16)">
+            <summary>
+            Subtracts the offset from a SegmentedAddress instance.
+            </summary>
+            <param name="address">The original SegmentedAddress</param>
+            <param name="value">The value to subtract from the offset of the SegmentedAddress</param>
+            <returns>A new SegmentedAddress instance that represents the result of the subtraction</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Memory.SegmentedAddress.op_GreaterThanOrEqual(Spice86.Shared.Emulator.Memory.SegmentedAddress,Spice86.Shared.Emulator.Memory.SegmentedAddress)">
+            <summary>
+            Compares the current SegmentedAddress object with another SegmentedAddress object.
+            </summary>
+            <param name="left"></param>
+            <param name="right"></param>
+            <returns>True if the current SegmentedAddress object is greater than or equal to the other SegmentedAddress object; otherwise, false.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Memory.SegmentedAddress.op_LessThanOrEqual(Spice86.Shared.Emulator.Memory.SegmentedAddress,Spice86.Shared.Emulator.Memory.SegmentedAddress)">
+            <summary>
+            Compares the current SegmentedAddress object with another SegmentedAddress object.
+            </summary>
+            <param name="left"></param>
+            <param name="right"></param>
+            <returns>True if the current SegmentedAddress object is less than or equal to the other SegmentedAddress object; otherwise, false.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Memory.SegmentedAddress.op_GreaterThan(Spice86.Shared.Emulator.Memory.SegmentedAddress,Spice86.Shared.Emulator.Memory.SegmentedAddress)">
+            <summary>
+            Compares the current SegmentedAddress object with another SegmentedAddress object.
+            </summary>
+            <param name="left"></param>
+            <param name="right"></param>
+            <returns>True if the current SegmentedAddress object is greater than the other SegmentedAddress object; otherwise, false.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Memory.SegmentedAddress.op_LessThan(Spice86.Shared.Emulator.Memory.SegmentedAddress,Spice86.Shared.Emulator.Memory.SegmentedAddress)">
+            <summary>
+            Compares the current SegmentedAddress object with another SegmentedAddress object.
+            </summary>
+            <param name="left"></param>
+            <param name="right"></param>
+            <returns>True if the current SegmentedAddress object is less than the other SegmentedAddress object; otherwise, false.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Memory.SegmentedAddress.op_Implicit(System.ValueTuple{System.UInt16,System.UInt16})~Spice86.Shared.Emulator.Memory.SegmentedAddress">
+            <summary>
+            Implicitly converts a tuple of segment and offset to a SegmentedAddress object.
+            </summary>
+            <param name="segmentOffset">The tuple of segment and offset to convert.</param>
+            <returns>A new SegmentedAddress object.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Memory.SegmentedAddress.ToString">
+            <summary>
+            Converts the SegmentedAddress object to a string in segment:offset/hex-physical format.
+            </summary>
+            <returns>A string representation of the SegmentedAddress object.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Memory.SegmentedAddress.ToString(System.Nullable{Spice86.Shared.Emulator.Memory.SegmentedAddress})">
+            <summary>
+            Converts the SegmentedAddress object to a string in segment:offset/hex-physical format.
+            </summary>
+            <returns>A string representation of the SegmentedAddress object, or "null" if input was <c>null</c>.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Memory.SegmentedAddress.Deconstruct(System.UInt16@,System.UInt16@)">
+            <summary>
+            Deconstructs the SegmentedAddress into two ushort values, the Segment and Offset
+            </summary>
+            <param name="segment">The segment part of the segmented address.</param>
+            <param name="offset">The offset part of the segmented address.</param>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Memory.SegmentedAddress.TryParse(System.String,System.Nullable{Spice86.Shared.Emulator.Memory.SegmentedAddress}@)">
+            <summary>
+            Tries to parse a hexadecimal string in the format of segment:offset into a SegmentedAddress object.
+            </summary>
+            <param name="s">a hex string in the format of segment:offset</param>
+            <param name="segmentedAddress"></param>
+            <returns>true if s was converted successfully; otherwise, false.</returns>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Memory.SegmentedAddress32">
+            <summary>
+            An address represented with a real-mode segment and a 32-bit offset.
+            Used for x86 32-bit far pointers (segment:offset32, 6 bytes: 4-byte EIP + 2-byte CS).
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Memory.SegmentedAddress32.#ctor(System.UInt16,System.UInt32)">
+            <summary>
+            Initializes a new instance of the <see cref="T:Spice86.Shared.Emulator.Memory.SegmentedAddress32"/> struct.
+            </summary>
+            <param name="segment">The segment value of the address.</param>
+            <param name="offset">The 32-bit offset value of the address.</param>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Memory.SegmentedAddress32.Segment">
+            <summary>
+            Gets the segment value of the address.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Memory.SegmentedAddress32.Offset">
+            <summary>
+            Gets the 32-bit offset value of the address.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Memory.SegmentedAddress32.ToSegmentedAddress">
+            <summary>
+            Converts this 32-bit segmented address to a 16-bit <see cref="T:Spice86.Shared.Emulator.Memory.SegmentedAddress"/> by truncating the offset.
+            Only lossless when the offset fits in 16 bits (0x0000–0xFFFF).
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Memory.SegmentedAddress32.ToString">
+            <inheritdoc/>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Mouse.MouseButton">
+            <summary>
+            Identify each mouse button
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Mouse.MouseButton.None">
+            <summary>
+            No mouse button
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Mouse.MouseButton.Left">
+            <summary>
+            The left mouse button
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Mouse.MouseButton.Right">
+            <summary>
+            The right mouse button
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Mouse.MouseButton.Middle">
+            <summary>
+            The middle mouse button
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Mouse.MouseButton.XButton1">
+            <summary>
+            Extra button 1
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Mouse.MouseButton.XButton2">
+            <summary>
+            Extra button 2
+            </summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Mouse.MouseButtonEventArgs">
+            <summary>
+            Contains the details of the mouse event.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Mouse.MouseButtonEventArgs.#ctor(Spice86.Shared.Emulator.Mouse.MouseButton,System.Boolean)">
+            <summary>
+            Instantiates a new instance of <see cref="T:Spice86.Shared.Emulator.Mouse.MouseButtonEventArgs"/>.
+            </summary>
+            <param name="button">Which, if any, button triggered the event</param>
+            <param name="buttonDown">True if that button is pressed</param>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Mouse.MouseButtonEventArgs.ButtonDown">
+            <summary>
+            Whether the button is pressed.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Mouse.MouseButtonEventArgs.Button">
+            <summary>
+            Which button triggered the event.
+            </summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Mouse.MouseMoveEventArgs">
+            <summary>
+            Contains the details of a mouse movement event.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Mouse.MouseMoveEventArgs.#ctor(System.Double,System.Double)">
+            <summary>
+            Instantiates a new instance of <see cref="T:Spice86.Shared.Emulator.Mouse.MouseMoveEventArgs"/>.
+            </summary>
+            <param name="x">The horizontal mouse position on a scale from 0 to 1</param>
+            <param name="y">The vertical mouse position on a scale from 0 to 1</param>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Mouse.MouseMoveEventArgs.X">
+            <summary>
+            The horizontal mouse position on a scale from 0 to 1.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Mouse.MouseMoveEventArgs.Y">
+            <summary>
+            The vertical mouse position on a scale from 0 to 1.
+            </summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.DosVirtualDriveStatus">
+            <summary>
+            Immutable snapshot of a single DOS drive's status, suitable for polling by the UI.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.DosVirtualDriveStatus.DriveLetter">
+            <summary>Gets the DOS drive letter (e.g. 'A', 'C', 'D').</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.DosVirtualDriveStatus.DriveType">
+            <summary>Gets the type of media attached to this drive.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.DosVirtualDriveStatus.HasMedia">
+            <summary>Gets whether removable media is currently inserted in the drive.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.DosVirtualDriveStatus.VolumeLabel">
+            <summary>Gets the volume label of the mounted media, or an empty string if no media or label.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.DosVirtualDriveStatus.CurrentImagePath">
+            <summary>
+            Gets the file-system path of the currently active disc image, or an empty string when the drive
+            is backed by a host folder or has no media.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.DosVirtualDriveStatus.ImageCount">
+            <summary>
+            Gets the total number of disc images registered for this drive.
+            A value greater than 1 means Ctrl-F4 disc switching is available.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.DosVirtualDriveStatus.AllImagePaths">
+            <summary>Gets all image paths registered for this drive, in order.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.DosVirtualDriveStatus.CurrentImageFileName">
+            <summary>
+            Gets the file name (without directory path) of the currently active disc image,
+            or an empty string when the drive is backed by a host folder or has no media.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.DosVirtualDriveStatus.HasMultipleImages">
+            <summary>
+            Gets <see langword="true"/> when the drive has more than one registered image,
+            meaning that Ctrl-F4 disc switching is available.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.DosVirtualDriveStatus.#ctor(System.Char,Spice86.Shared.Emulator.Storage.DosVirtualDriveType,System.Boolean,System.String,System.String,System.Int32,System.Collections.Generic.IReadOnlyList{System.String})">
+            <summary>Initialises a new snapshot for a drive.</summary>
+            <param name="driveLetter">The drive letter.</param>
+            <param name="driveType">The drive media type.</param>
+            <param name="hasMedia">Whether media is inserted.</param>
+            <param name="volumeLabel">The volume label (may be empty).</param>
+            <param name="currentImagePath">The path of the active disc image (empty for folder-backed drives).</param>
+            <param name="imageCount">Total number of disc images registered for this drive.</param>
+            <param name="allImagePaths">All image paths registered for this drive, in order.</param>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.DosVirtualDriveType">
+            <summary>
+            The type of media or drive attached to a DOS drive letter.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.DosVirtualDriveType.Fixed">
+            <summary>Fixed hard disk drive.</summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.DosVirtualDriveType.Floppy">
+            <summary>Floppy disk drive (A: or B:).</summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.DosVirtualDriveType.CdRom">
+            <summary>CD-ROM drive (read-only optical media).</summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.DosVirtualDriveType.Memory">
+            <summary>In-memory virtual drive (e.g. Z:).</summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.DriveCdTrackInfo">
+            <summary>
+            Read-only snapshot of a single track on a CD-ROM drive.
+            </summary>
+            <param name="Number">The track number (1-based).</param>
+            <param name="StartLba">The starting Logical Block Address of the track.</param>
+            <param name="LengthSectors">The length of the track in sectors.</param>
+            <param name="IsAudio"><see langword="true"/> if the track contains audio, <see langword="false"/> for data.</param>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.DriveCdTrackInfo.#ctor(System.Int32,System.UInt32,System.UInt32,System.Boolean)">
+            <summary>
+            Read-only snapshot of a single track on a CD-ROM drive.
+            </summary>
+            <param name="Number">The track number (1-based).</param>
+            <param name="StartLba">The starting Logical Block Address of the track.</param>
+            <param name="LengthSectors">The length of the track in sectors.</param>
+            <param name="IsAudio"><see langword="true"/> if the track contains audio, <see langword="false"/> for data.</param>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.DriveCdTrackInfo.Number">
+            <summary>The track number (1-based).</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.DriveCdTrackInfo.StartLba">
+            <summary>The starting Logical Block Address of the track.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.DriveCdTrackInfo.LengthSectors">
+            <summary>The length of the track in sectors.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.DriveCdTrackInfo.IsAudio">
+            <summary><see langword="true"/> if the track contains audio, <see langword="false"/> for data.</summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.DriveClusterInfo">
+            <summary>
+            Read-only snapshot of one cluster's state on a FAT-formatted drive.
+            </summary>
+            <param name="Index">Zero-based cluster index in the bitmap.</param>
+            <param name="State">The cluster's allocation state.</param>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.DriveClusterInfo.#ctor(System.Int32,Spice86.Shared.Emulator.Storage.DriveClusterState)">
+            <summary>
+            Read-only snapshot of one cluster's state on a FAT-formatted drive.
+            </summary>
+            <param name="Index">Zero-based cluster index in the bitmap.</param>
+            <param name="State">The cluster's allocation state.</param>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.DriveClusterInfo.Index">
+            <summary>Zero-based cluster index in the bitmap.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.DriveClusterInfo.State">
+            <summary>The cluster's allocation state.</summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.DriveClusterState">
+            <summary>
+            State of a cluster in a FAT-formatted volume, used for content visualisation.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.DriveClusterState.Free">
+            <summary>The cluster is free.</summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.DriveClusterState.Used">
+            <summary>The cluster is allocated to a file or directory.</summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.DriveClusterState.Bad">
+            <summary>The cluster is marked as bad in the FAT.</summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.Storage.DriveClusterState.Reserved">
+            <summary>The cluster is reserved by the file system.</summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.DriveContentMap">
+            <summary>
+            Snapshot describing the on-disk layout of a mounted drive, suitable for UI visualisation.
+            Either <see cref="P:Spice86.Shared.Emulator.Storage.DriveContentMap.Tracks"/> (for CD-ROM drives) or <see cref="P:Spice86.Shared.Emulator.Storage.DriveContentMap.Clusters"/> (for FAT drives) is populated.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.DriveContentMap.ForCdRom(System.Char,System.UInt32,System.Collections.Generic.IReadOnlyList{Spice86.Shared.Emulator.Storage.DriveCdTrackInfo})">
+            <summary>
+            Initialises a new <see cref="T:Spice86.Shared.Emulator.Storage.DriveContentMap"/> for a CD-ROM drive.
+            </summary>
+            <param name="driveLetter">The DOS drive letter (uppercase).</param>
+            <param name="totalSectors">The total number of sectors on the medium.</param>
+            <param name="tracks">The tracks defined on the medium.</param>
+            <returns>A populated <see cref="T:Spice86.Shared.Emulator.Storage.DriveContentMap"/>.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.DriveContentMap.ForFat(System.Char,System.Collections.Generic.IReadOnlyList{Spice86.Shared.Emulator.Storage.DriveClusterInfo},System.Int32)">
+            <summary>
+            Initialises a new <see cref="T:Spice86.Shared.Emulator.Storage.DriveContentMap"/> for a FAT-formatted hard or image drive.
+            </summary>
+            <param name="driveLetter">The DOS drive letter (uppercase).</param>
+            <param name="clusters">The cluster bitmap (capped to a reasonable display size).</param>
+            <param name="totalClusters">The actual total number of clusters in the file system.</param>
+            <returns>A populated <see cref="T:Spice86.Shared.Emulator.Storage.DriveContentMap"/>.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.DriveContentMap.ForFat(System.Char,System.Collections.Generic.IReadOnlyList{Spice86.Shared.Emulator.Storage.DriveClusterInfo},System.Int32,System.String)">
+            <summary>
+            Initialises a new <see cref="T:Spice86.Shared.Emulator.Storage.DriveContentMap"/> for a FAT-formatted hard or image drive with a known file-system label.
+            </summary>
+            <param name="driveLetter">The DOS drive letter (uppercase).</param>
+            <param name="clusters">The cluster bitmap (capped to a reasonable display size).</param>
+            <param name="totalClusters">The actual total number of clusters in the file system.</param>
+            <param name="fileSystemLabel">Human-readable file-system label (e.g., "FAT12").</param>
+            <returns>A populated <see cref="T:Spice86.Shared.Emulator.Storage.DriveContentMap"/>.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.DriveContentMap.ForFloppy(System.Char,System.Collections.Generic.IReadOnlyList{Spice86.Shared.Emulator.Storage.DriveClusterInfo},System.Int32)">
+            <summary>
+            Initialises a new <see cref="T:Spice86.Shared.Emulator.Storage.DriveContentMap"/> for a FAT-formatted floppy drive.
+            </summary>
+            <param name="driveLetter">The DOS drive letter (uppercase).</param>
+            <param name="clusters">The cluster bitmap (capped to a reasonable display size).</param>
+            <param name="totalClusters">The actual total number of clusters in the file system.</param>
+            <returns>A populated <see cref="T:Spice86.Shared.Emulator.Storage.DriveContentMap"/>.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.DriveContentMap.ForFloppy(System.Char,System.Collections.Generic.IReadOnlyList{Spice86.Shared.Emulator.Storage.DriveClusterInfo},System.Int32,System.String)">
+            <summary>
+            Initialises a new <see cref="T:Spice86.Shared.Emulator.Storage.DriveContentMap"/> for a FAT-formatted floppy drive with a known file-system label.
+            </summary>
+            <param name="driveLetter">The DOS drive letter (uppercase).</param>
+            <param name="clusters">The cluster bitmap (capped to a reasonable display size).</param>
+            <param name="totalClusters">The actual total number of clusters in the file system.</param>
+            <param name="fileSystemLabel">Human-readable file-system label (e.g., "FAT12").</param>
+            <returns>A populated <see cref="T:Spice86.Shared.Emulator.Storage.DriveContentMap"/>.</returns>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.DriveContentMap.DriveLetter">
+            <summary>Gets the uppercase DOS drive letter.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.DriveContentMap.TotalSectors">
+            <summary>Gets the total CD-ROM sector count, or zero for FAT drives.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.DriveContentMap.Tracks">
+            <summary>Gets the CD-ROM track list, or <see langword="null"/> for FAT drives.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.DriveContentMap.Clusters">
+            <summary>Gets the FAT cluster bitmap, or <see langword="null"/> for CD-ROM drives.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.DriveContentMap.TotalClusters">
+            <summary>Gets the actual total cluster count of the FAT file system (may exceed <see cref="P:Spice86.Shared.Emulator.Storage.DriveContentMap.Clusters"/> count when truncated).</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.DriveContentMap.IsCdRom">
+            <summary>Gets a value indicating whether this map describes a CD-ROM.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.DriveContentMap.IsFat">
+            <summary>Gets a value indicating whether this map describes a FAT volume.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.DriveContentMap.IsFloppy">
+            <summary>Gets a value indicating whether this FAT volume represents a floppy disk.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.DriveContentMap.FileSystemLabel">
+            <summary>Gets a human-readable file-system label (e.g., "FAT12"), or an empty string when unknown.</summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.DriveFileEntry">
+            <summary>
+            Represents a single file or directory entry as seen by DOS in a mounted drive.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.DriveFileEntry.Name">
+            <summary>Gets the DOS 8.3 filename or directory name.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.DriveFileEntry.Size">
+            <summary>Gets the file size in bytes, or zero for directories.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.DriveFileEntry.Attributes">
+            <summary>Gets the DOS attribute flags as a string (e.g. "Directory, ReadOnly").</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.DriveFileEntry.IsDirectory">
+            <summary>Gets a value indicating whether this entry is a directory.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Storage.DriveFileEntry.Children">
+            <summary>Gets the child entries for directories, or an empty list for files.</summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.DriveFileEntry.#ctor(System.String,System.Int64,System.String,System.Boolean,System.Collections.Generic.IReadOnlyList{Spice86.Shared.Emulator.Storage.DriveFileEntry})">
+            <summary>Initialises a new file entry.</summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FloppyAccessStatus">
+            <summary>
+            Represents floppy-access operation status.
+            </summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FloppyGeometry">
+            <summary>
+            Geometry of an image-backed floppy drive.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FloppyGeometry.#ctor(System.Int32,System.Int32,System.Int32,System.Int32)">
+            <summary>
+            Geometry of an image-backed floppy drive.
+            </summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FloppyGeometryResult">
+            <summary>
+            Result object for floppy-geometry resolution.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FloppyGeometryResult.#ctor(Spice86.Shared.Emulator.Storage.FloppyAccessStatus,Spice86.Shared.Emulator.Storage.FloppyGeometry)">
+            <summary>
+            Result object for floppy-geometry resolution.
+            </summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.FloppyTransferResult">
+            <summary>
+            Result object for floppy image read/write operations.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.FloppyTransferResult.#ctor(Spice86.Shared.Emulator.Storage.FloppyAccessStatus,System.Int32)">
+            <summary>
+            Result object for floppy image read/write operations.
+            </summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Storage.IFloppyDriveAccess">
+            <summary>
+            Provides low-level sector access to emulated floppy drives.
+            Used by the BIOS INT 13h handler to read and write sectors without any
+            dependency on the DOS layer.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.IFloppyDriveAccess.GetGeometry(System.Byte)">
+            <summary>
+            Gets the geometry of the specified drive.
+            </summary>
+            <param name="driveNumber">BIOS drive number (0 = A:, 1 = B:).</param>
+            <returns>The geometry result object.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.IFloppyDriveAccess.ReadFromImage(System.Byte,System.Int32,System.Byte[],System.Int32,System.Int32)">
+            <summary>
+            Reads bytes from a floppy image into a caller-supplied buffer.
+            </summary>
+            <param name="driveNumber">BIOS drive number (0 = A:, 1 = B:).</param>
+            <param name="imageByteOffset">Byte offset within the flat floppy image to start reading from.</param>
+            <param name="destination">Buffer to receive the data.</param>
+            <param name="destOffset">Offset within <paramref name="destination"/> to start writing.</param>
+            <param name="byteCount">Number of bytes to read.</param>
+            <returns>The transfer result object.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Storage.IFloppyDriveAccess.WriteToImage(System.Byte,System.Int32,System.Byte[],System.Int32,System.Int32)">
+            <summary>
+            Writes bytes from a caller-supplied buffer into a floppy image.
+            </summary>
+            <param name="driveNumber">BIOS drive number (0 = A:, 1 = B:).</param>
+            <param name="imageByteOffset">Byte offset within the flat floppy image to start writing to.</param>
+            <param name="source">Buffer containing the data to write.</param>
+            <param name="srcOffset">Offset within <paramref name="source"/> to start reading from.</param>
+            <param name="byteCount">Number of bytes to write.</param>
+            <returns>The transfer result object.</returns>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Video.Rgb">
+            <summary>
+            RGB representation of a color.
+            </summary>
+            <param name="R">Red channel</param>
+            <param name="G">Green channel</param>
+            <param name="B">Blue channel</param>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Video.Rgb.#ctor(System.Byte,System.Byte,System.Byte)">
+            <summary>
+            RGB representation of a color.
+            </summary>
+            <param name="R">Red channel</param>
+            <param name="G">Green channel</param>
+            <param name="B">Blue channel</param>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Video.Rgb.R">
+            <summary>Red channel</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Video.Rgb.G">
+            <summary>Green channel</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Video.Rgb.B">
+            <summary>Blue channel</summary>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Video.Rgb.FromUint(System.UInt32)">
+            <summary>
+            Creates a new Rgb instance from a 32-bit unsigned integer value representing a color in the format 0xRRGGBB.
+            </summary>
+            <param name="value">The 32-bit unsigned integer value representing a color in the format 0xRRGGBB.</param>
+            <returns>A new Rgb instance representing the color.</returns>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.Video.UIRenderEventArgs">
+            <summary>
+            Event Args that pass the WriteableBitmap buffer pointer to the video card for rendering.
+            </summary>
+            <param name="Address">The pointer to the start of the video buffer</param>
+            <param name="Length">The length of the video buffer, in pixels</param>
+            <param name="Width">Logical framebuffer width.</param>
+            <param name="Height">Logical framebuffer height.</param>
+            <param name="RowStride">Destination row stride in pixels, including padding.</param>
+        </member>
+        <member name="M:Spice86.Shared.Emulator.Video.UIRenderEventArgs.#ctor(System.IntPtr,System.Int32,System.Int32,System.Int32,System.Int32)">
+            <summary>
+            Event Args that pass the WriteableBitmap buffer pointer to the video card for rendering.
+            </summary>
+            <param name="Address">The pointer to the start of the video buffer</param>
+            <param name="Length">The length of the video buffer, in pixels</param>
+            <param name="Width">Logical framebuffer width.</param>
+            <param name="Height">Logical framebuffer height.</param>
+            <param name="RowStride">Destination row stride in pixels, including padding.</param>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Video.UIRenderEventArgs.Address">
+            <summary>The pointer to the start of the video buffer</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Video.UIRenderEventArgs.Length">
+            <summary>The length of the video buffer, in pixels</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Video.UIRenderEventArgs.Width">
+            <summary>Logical framebuffer width.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Video.UIRenderEventArgs.Height">
+            <summary>Logical framebuffer height.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.Video.UIRenderEventArgs.RowStride">
+            <summary>Destination row stride in pixels, including padding.</summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.VM.Breakpoint.BreakPointType">
+            <summary>
+            Types of breakpoints available
+            </summary>
+            <remarks>Entries are explicitly numbered, because this class is serialized as JSON when saving breakpoints.<br/>
+            New entries should use different numbers from old entries, and old entries should not change,<br/>
+            to ensure serialization compatibility over time.</remarks>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.VM.Breakpoint.BreakPointType.CPU_EXECUTION_ADDRESS">
+            <summary>
+            CPU breakpoint triggered when address of instruction to be executed matches the address
+            specified in the breakpoint.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.VM.Breakpoint.BreakPointType.CPU_INTERRUPT">
+            <summary>
+            CPU breakpoint triggered when an interrupt is executed.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.VM.Breakpoint.BreakPointType.CPU_CYCLES">
+            <summary>
+            CPU breakpoint triggered when the number of cycles executed by the CPU reach the number
+            specified in the breakpoint.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.VM.Breakpoint.BreakPointType.MEMORY_READ">
+            <summary>
+            Memory breakpoint triggered when memory is read at the address specified in the breakpoint.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.VM.Breakpoint.BreakPointType.MEMORY_WRITE">
+            <summary>
+            Memory breakpoint triggered when memory is written at the address specified in the breakpoint.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.VM.Breakpoint.BreakPointType.MEMORY_ACCESS">
+            <summary>
+            Memory breakpoint triggered when memory is read or written at the address specified in the breakpoint.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.VM.Breakpoint.BreakPointType.IO_READ">
+            <summary>
+            IO breakpoint triggered when a port is read at the address specified in the breakpoint.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.VM.Breakpoint.BreakPointType.IO_WRITE">
+            <summary>
+            IO breakpoint triggered when a port is written at the address specified in the breakpoint.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.VM.Breakpoint.BreakPointType.IO_ACCESS">
+            <summary>
+            IO breakpoint triggered when a port is read or written at the address specified in the breakpoint.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.VM.Breakpoint.BreakPointType.MACHINE_START">
+            <summary> Breakpoint is triggered when the machine starts. </summary>
+        </member>
+        <member name="F:Spice86.Shared.Emulator.VM.Breakpoint.BreakPointType.MACHINE_STOP">
+            <summary> Breakpoint is triggered when the machine stops. </summary>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.VM.Breakpoint.Serializable.SerializableUserBreakpoint">
+            <summary>
+            Base class for serializable breakpoint data created by the user in the internal Spice86 debugger.
+            </summary>
+            <remarks>Not everything is serialized, this is why this is a different set of classes.</remarks>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.VM.Breakpoint.Serializable.SerializableUserBreakpoint.Trigger">
+            <summary>
+            Gets the trigger value for the breakpoint.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.VM.Breakpoint.Serializable.SerializableUserBreakpoint.EndTrigger">
+            <summary>
+            Gets the end trigger value for the range breakpoint.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.VM.Breakpoint.Serializable.SerializableUserBreakpoint.Type">
+            <summary>
+            Gets the type of the breakpoint.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.VM.Breakpoint.Serializable.SerializableUserBreakpoint.IsEnabled">
+            <summary>
+            Gets a value indicating whether the breakpoint is enabled.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.VM.Breakpoint.Serializable.SerializableUserBreakpoint.ConditionExpression">
+            <summary>
+            Gets the condition expression string for conditional breakpoints.
+            </summary>
+            <remarks>When null or empty, the breakpoint is unconditional.</remarks>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.VM.Breakpoint.Serializable.SerializableUserBreakpoint.IsWildcard">
+            <summary>
+            Gets a value indicating whether this is a wildcard (unconditional) breakpoint
+            that fires on every event of the given <see cref="P:Spice86.Shared.Emulator.VM.Breakpoint.Serializable.SerializableUserBreakpoint.Type"/> regardless of address.
+            </summary>
+            <remarks>When true, <see cref="P:Spice86.Shared.Emulator.VM.Breakpoint.Serializable.SerializableUserBreakpoint.Trigger"/> and <see cref="P:Spice86.Shared.Emulator.VM.Breakpoint.Serializable.SerializableUserBreakpoint.EndTrigger"/> are not
+            meaningful and the breakpoint is restored as a single unconditional breakpoint.</remarks>
+        </member>
+        <member name="T:Spice86.Shared.Emulator.VM.Breakpoint.Serializable.SerializableUserBreakpointCollection">
+            <summary>
+            Container class for a collection of user created serializable breakpoints, for the internal Spice86 debugger.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Emulator.VM.Breakpoint.Serializable.SerializableUserBreakpointCollection.Breakpoints">
+            <summary>
+            Gets the collection of serialized breakpoints.
+            </summary>
+        </member>
+        <member name="T:Spice86.Shared.Interfaces.DriveActivityEventArgs">
+            <summary>Event payload carrying the drive letter that emitted activity.</summary>
+        </member>
+        <member name="P:Spice86.Shared.Interfaces.DriveActivityEventArgs.DriveLetter">
+            <summary>Gets the upper-case drive letter that emitted the activity.</summary>
+        </member>
+        <member name="M:Spice86.Shared.Interfaces.DriveActivityEventArgs.#ctor(System.Char)">
+            <summary>Initialises a new <see cref="T:Spice86.Shared.Interfaces.DriveActivityEventArgs"/>.</summary>
+            <param name="driveLetter">The drive letter that emitted the activity (case-insensitive).</param>
+        </member>
+        <member name="T:Spice86.Shared.Interfaces.DriveActivityNotifier">
+            <summary>Default <see cref="T:Spice86.Shared.Interfaces.IDriveActivityNotifier"/>: simple thread-safe event broadcaster.</summary>
+        </member>
+        <member name="E:Spice86.Shared.Interfaces.DriveActivityNotifier.Read">
+            <inheritdoc />
+        </member>
+        <member name="E:Spice86.Shared.Interfaces.DriveActivityNotifier.Write">
+            <inheritdoc />
+        </member>
+        <member name="M:Spice86.Shared.Interfaces.DriveActivityNotifier.NotifyRead(System.Char)">
+            <inheritdoc />
+        </member>
+        <member name="M:Spice86.Shared.Interfaces.DriveActivityNotifier.NotifyWrite(System.Char)">
+            <inheritdoc />
+        </member>
+        <member name="T:Spice86.Shared.Interfaces.IDiscSwapper">
+            <summary>
+            Allows the UI or keyboard hotkeys to advance every mounted drive with multiple disc images
+            to the next image in its list (cycling). This is the Ctrl-F4 "swap disc" feature.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Interfaces.IDiscSwapper.SwapDiscImages">
+            <summary>
+            Advances every mounted drive that has more than one image registered to the next image in its list,
+            cycling back to the first image after the last one has been played.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Interfaces.IDiscSwapper.SwapToImageIndex(System.Char,System.Int32)">
+            <summary>
+            Advances the specified drive to the image at the given zero-based index.
+            Has no effect if the drive is not found or the index is out of range.
+            </summary>
+            <param name="driveLetter">The drive letter to target.</param>
+            <param name="imageIndex">The zero-based index of the image to switch to.</param>
+        </member>
+        <member name="T:Spice86.Shared.Interfaces.IDriveActivityNotifier">
+            <summary>Pushes per-drive read/write activity events to UI subscribers.</summary>
+        </member>
+        <member name="E:Spice86.Shared.Interfaces.IDriveActivityNotifier.Read">
+            <summary>Raised when a read operation hits a DOS drive.</summary>
+        </member>
+        <member name="E:Spice86.Shared.Interfaces.IDriveActivityNotifier.Write">
+            <summary>Raised when a write operation hits a DOS drive.</summary>
+        </member>
+        <member name="M:Spice86.Shared.Interfaces.IDriveActivityNotifier.NotifyRead(System.Char)">
+            <summary>Records a read on the given drive letter.</summary>
+        </member>
+        <member name="M:Spice86.Shared.Interfaces.IDriveActivityNotifier.NotifyWrite(System.Char)">
+            <summary>Records a write on the given drive letter.</summary>
+        </member>
+        <member name="T:Spice86.Shared.Interfaces.IDriveContentMapProvider">
+            <summary>
+            Provides on-demand snapshots of the content layout of a mounted DOS drive
+            for visual representation in the UI.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Interfaces.IDriveContentMapProvider.GetContentMap(System.Char)">
+            <summary>
+            Gets a content map for the specified drive letter.
+            </summary>
+            <param name="driveLetter">The DOS drive letter (case-insensitive).</param>
+            <returns>
+            The content map for the drive. For empty/unmounted drives, returns an empty map.
+            </returns>
+        </member>
+        <member name="T:Spice86.Shared.Interfaces.IDriveFileListProvider">
+            <summary>
+            Provides the DOS-visible file and directory listing for a mounted drive,
+            for display in the drive info window.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Interfaces.IDriveFileListProvider.GetFileList(System.Char)">
+            <summary>
+            Gets the top-level file and directory entries for the specified drive letter,
+            as they appear to DOS programs.
+            </summary>
+            <param name="driveLetter">The DOS drive letter (case-insensitive).</param>
+            <returns>The root-level entries with children populated for directories.</returns>
+            <exception cref="T:System.InvalidOperationException">Thrown when the specified drive does not expose a DOS-visible file list.</exception>
+        </member>
+        <member name="T:Spice86.Shared.Interfaces.IDriveMountService">
+            <summary>
+            Provides methods to mount drives (floppy and CD-ROM) from the UI layer.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Interfaces.IDriveMountService.MountFolderAsFloppy(System.Char,System.String)">
+            <summary>Mounts a host folder as a floppy drive.</summary>
+            <param name="driveLetter">The drive letter (A or B).</param>
+            <param name="hostPath">The host folder path.</param>
+            <exception cref="T:System.IO.DirectoryNotFoundException">Thrown when the host folder does not exist.</exception>
+        </member>
+        <member name="M:Spice86.Shared.Interfaces.IDriveMountService.MountImageAsFloppy(System.Char,System.String)">
+            <summary>Mounts an image file as a floppy drive.</summary>
+            <param name="driveLetter">The drive letter (A or B).</param>
+            <param name="imagePath">The path to the disk image file.</param>
+            <exception cref="T:System.IO.FileNotFoundException">Thrown when the image file does not exist.</exception>
+        </member>
+        <member name="M:Spice86.Shared.Interfaces.IDriveMountService.MountFolderAsCdRom(System.Char,System.String)">
+            <summary>Mounts a host folder as a CD-ROM drive.</summary>
+            <param name="driveLetter">The drive letter.</param>
+            <param name="hostPath">The host folder path.</param>
+            <exception cref="T:System.IO.DirectoryNotFoundException">Thrown when the host folder does not exist.</exception>
+        </member>
+        <member name="M:Spice86.Shared.Interfaces.IDriveMountService.MountImageAsCdRom(System.Char,System.String)">
+            <summary>Mounts an image file as a CD-ROM drive.</summary>
+            <param name="driveLetter">The drive letter.</param>
+            <param name="imagePath">The path to the ISO/CUE image file.</param>
+            <exception cref="T:System.IO.FileNotFoundException">Thrown when the image file does not exist.</exception>
+        </member>
+        <member name="T:Spice86.Shared.Interfaces.IDriveStatusProvider">
+            <summary>
+            Provides a snapshot of all DOS drive statuses for polling by the UI.
+            </summary>
+            <remarks>
+            The UI should call <see cref="M:Spice86.Shared.Interfaces.IDriveStatusProvider.GetDriveStatuses"/> on a timer rather than
+            subscribing to events; the emulator is free to change drives at any time.
+            </remarks>
+        </member>
+        <member name="M:Spice86.Shared.Interfaces.IDriveStatusProvider.GetDriveStatuses">
+            <summary>
+            Returns the current status of every mounted DOS drive.
+            </summary>
+            <returns>
+            A read-only list of <see cref="T:Spice86.Shared.Emulator.Storage.DosVirtualDriveStatus"/> snapshots, one per drive.
+            The list is ordered by drive letter (A, B, C, …).
+            </returns>
+        </member>
+        <member name="T:Spice86.Shared.Interfaces.IEmulatorLoggerState">
+            <summary>
+            Mutable runtime logging state shared between emulator components and Serilog enrichment.
+            </summary>
+        </member>
+        <member name="T:Spice86.Shared.Interfaces.IGuiKeyboardEvents">
+            <summary>
+            Events fired by the emulator UI when a keyboard key is pressed or released.
+            </summary>
+        </member>
+        <member name="E:Spice86.Shared.Interfaces.IGuiKeyboardEvents.KeyUp">
+            <summary>
+            Fired when a keyboard key is released.
+            </summary>
+        </member>
+        <member name="E:Spice86.Shared.Interfaces.IGuiKeyboardEvents.KeyDown">
+            <summary>
+            Fired when a keyboard key is pressed.
+            </summary>
+        </member>
+        <member name="T:Spice86.Shared.Interfaces.IGuiMouseEvents">
+            <summary>
+            Defines events and methods for the emulator to interact with the UI layer's mouse.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Interfaces.IGuiMouseEvents.ShowMouseCursor">
+            <summary>
+            Shows the UI mouse cursor
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Interfaces.IGuiMouseEvents.HideMouseCursor">
+            <summary>
+            Hides the UI mouse cursor
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Interfaces.IGuiMouseEvents.MouseX">
+            <summary>
+            X coordinates of the mouse cursor, in pixels.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Interfaces.IGuiMouseEvents.MouseY">
+            <summary>
+            Y coordinates of the mouse cursor, in pixels.
+            </summary>
+        </member>
+        <member name="E:Spice86.Shared.Interfaces.IGuiMouseEvents.MouseMoved">
+            <summary>
+            Fired when the mouse has moved.
+            </summary>
+        </member>
+        <member name="E:Spice86.Shared.Interfaces.IGuiMouseEvents.MouseButtonDown">
+            <summary>
+            Fired when a mouse button has been pressed.
+            </summary>
+        </member>
+        <member name="E:Spice86.Shared.Interfaces.IGuiMouseEvents.MouseButtonUp">
+            <summary>
+            Fired when a mouse button has been released.
+            </summary>
+        </member>
+        <member name="T:Spice86.Shared.Interfaces.IGuiVideoPresentation">
+            <summary>
+            Displays the output of the emulated graphics card <br/>
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Interfaces.IGuiVideoPresentation.Width">
+            <summary>
+            Width of the video source for the GUI to display.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Interfaces.IGuiVideoPresentation.Height">
+            <summary>
+            Height of the video source for the GUI to display.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Interfaces.IGuiVideoPresentation.UpdateResolution(System.Int32,System.Int32,System.Double)">
+            <summary>
+            On video mode change: update the video source resolution for the GUI.
+            </summary>
+            <param name="videoWidth">The width in pixels</param>
+            <param name="videoHeight">The height in pixels</param>
+            <param name="aspectRatioCorrectionFactor">Vertical presentation scale for the logical framebuffer.</param>
+        </member>
+        <member name="E:Spice86.Shared.Interfaces.IGuiVideoPresentation.RenderScreen">
+            <summary>
+            Invoked when the GUI asks the VideoCard to render the screen contents in the WriteableBitmap's buffer pointer.
+            </summary>
+        </member>
+        <member name="T:Spice86.Shared.Interfaces.IInputEvent">
+            <summary>
+            Marker interface for items queued through the input event hub and applied on the emulation thread.
+            </summary>
+        </member>
+        <member name="T:Spice86.Shared.Interfaces.ISerializableBreakpointsSource">
+            <summary>
+            This interface defines a method for generating a serializable object that encapsulates all breakpoints of the internal debugger
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Interfaces.ISerializableBreakpointsSource.CreateSerializableBreakpoints">
+            <summary>
+            Creates a serializable representation of all breakpoints in the class
+            </summary>
+            <returns>A SerializedBreakpoints object containing all the internal debugger breakpoints.</returns>
+        </member>
+        <member name="T:Spice86.Shared.Interfaces.IShutdownCoordinator">
+            <summary>
+            Coordinates shutdown work after the emulator loop stops.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Interfaces.IShutdownCoordinator.Shutdown">
+            <summary>
+            Performs shutdown work after emulation completes.
+            </summary>
+        </member>
+        <member name="T:Spice86.Shared.Interfaces.ITimeMultiplier">
+            <summary>
+            Interface from the PIT available to the GUI.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Interfaces.ITimeMultiplier.SetTimeMultiplier(System.Double)">
+            <summary>
+            Makes time go faster, or at a normal speed (value: 1)
+            </summary>
+            <param name="value">The value by which time will be multiplied</param>
+        </member>
+        <member name="T:Spice86.Shared.Interfaces.ITimeProvider">
+            <summary>
+            Provides current time.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Interfaces.ITimeProvider.Now">
+            <summary>
+            Gets the current date and time.
+            </summary>
+        </member>
+        <member name="T:Spice86.Shared.Interfaces.SystemTimeProvider">
+            <summary>
+            System implementation of <see cref="T:Spice86.Shared.Interfaces.ITimeProvider"/>.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Interfaces.SystemTimeProvider.Now">
+            <inheritdoc />
+        </member>
+        <member name="T:Spice86.Shared.UI.AdditionalWindow">
+            <summary>
+            The static class for additional windows that can be added to the UI by user code.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.UI.AdditionalWindow.Show(Avalonia.Controls.WindowBase)">
+            <summary>
+            Brings the window to the forefront.
+            </summary>
+        </member>
+        <member name="T:Spice86.Shared.Utils.BcdConverter">
+            <summary>
+            Utility class for converting between Binary Coded Decimal (BCD) and binary formats.
+            BCD encoding stores each decimal digit in a nibble (4 bits), allowing values 0-99 to be
+            represented in a single byte (e.g., decimal 47 becomes BCD 0x47 = binary 0100_0111, where 0100=4 and 0111=7).
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Utils.BcdConverter.ToBcd(System.Byte)">
+            <summary>
+            Converts a binary value (0-99) to BCD format.
+            </summary>
+            <param name="binary">The binary value to convert (must be 0-99).</param>
+            <returns>The BCD-encoded value.</returns>
+            <exception cref="T:System.ArgumentOutOfRangeException">Thrown when the value is greater than 99.</exception>
+        </member>
+        <member name="M:Spice86.Shared.Utils.BcdConverter.FromBcd(System.Byte)">
+            <summary>
+            Converts a BCD-encoded value to binary format (0-99).
+            </summary>
+            <param name="bcd">The BCD value to convert.</param>
+            <returns>The binary value (0-99).</returns>
+            <exception cref="T:System.ArgumentOutOfRangeException">Thrown when the BCD value is invalid (nibbles > 9).</exception>
+        </member>
+        <member name="T:Spice86.Shared.Utils.ConvertUtils">
+            <summary>
+            Provides utilities for converting between different data types and formats.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.Uint8b(System.Byte)">
+            <summary>
+            Returns the lower 8 bits of the given byte value as a signed byte.
+            </summary>
+            <param name="value">The value to convert.</param>
+            <returns>The lower 8 bits of the given byte value as a signed byte.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.Uint16(System.UInt16)">
+            <summary>
+            Returns the lower 16 bits of the given ushort value.
+            </summary>
+            <param name="value">The value to convert.</param>
+            <returns>The lower 16 bits of the given ushort value.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.Uint32(System.Int64)">
+            <summary>
+            Returns the lower 32 bits of the given long value.
+            </summary>
+            <param name="value">The value to convert.</param>
+            <returns>The lower 32 bits of the given long value.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.Uint32i(System.Int64)">
+            <summary>
+            Returns the lower 32 bits of the given long value as an int.
+            </summary>
+            <param name="value">The value to convert.</param>
+            <returns>The lower 32 bits of the given long value as an int.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.Uint8(System.Byte)">
+            <summary>
+            Returns the lower 8 bits of the given byte value.
+            </summary>
+            <param name="value">The value to convert.</param>
+            <returns>The lower 8 bits of the given byte value.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.SignExtend(System.UInt64,System.Int32)">
+            <summary>
+            Sign‑extends an unsigned integer where the sign bit is at the given index.
+            
+            Example: if signBit = 5, bit 5 is treated as the sign.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.ReadLsb16(System.UInt32)">
+            <summary>
+            Returns the least significant byte of a 32-bit unsigned integer.
+            </summary>
+            <param name="value">The input 32-bit unsigned integer.</param>
+            <returns>The least significant byte of the input value.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.ByteArrayToHexString(System.Byte[])">
+            <summary>
+            Converts a byte array to a hexadecimal string.
+            </summary>
+            <param name="value">The byte array to convert.</param>
+            <returns>The hexadecimal representation of the byte array.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.BytesToInt32(System.Byte[],System.Int32)">
+            <summary>
+            Converts a byte array to a 32-bit integer.
+            </summary>
+            <param name="data">The byte array to convert.</param>
+            <param name="start">The index of the first byte to use in the conversion.</param>
+            <returns>The converted 32-bit integer.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.HexToByteArray(System.String)">
+            <summary>
+            Converts a hexadecimal string to a byte array.
+            </summary>
+            <param name="valueString">The hexadecimal string to convert.</param>
+            <returns>The byte array representation of the hexadecimal string.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.TryParseHexToByteArray(System.String,System.Byte[]@)">
+            <summary>
+            Tries to convert a hexadecimal string to a byte array.
+            </summary>
+            <param name="valueString">The hexadecimal string to convert.</param>
+            <param name="bytes">The byte array representation of the hexadecimal string.</param>
+            <returns><c>False</c> if the conversion fails, <c>True</c> otherwise</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.Int16(System.UInt16)">
+            <summary> Sign extend value considering it is a 16 bit value </summary>
+            <param name="value"> </param>
+            <returns> the value sign extended </returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.Int8(System.Byte)">
+            <summary> Sign extend value considering it is a 8 bit value </summary>
+            <param name="value"> </param>
+            <returns> the value sign extended </returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.ParseHex32(System.String)">
+            <summary>Parses a hex string as uint </summary>
+            <param name="value"> </param>
+            <returns>the value as a uint</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.ParseHex16(System.String)">
+            <summary>Parses a hex string as ushort </summary>
+            <param name="value"> </param>
+            <returns>the value as a ushort</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.Replace0xWithBlank(System.String)">
+            <summary>
+            Removes any hexadecimal value starting with "0x" from the input string and returns the modified string.
+            </summary>
+            <param name="value">The input string to modify.</param>
+            <returns>The modified string with any hexadecimal values removed.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.ReadLsb(System.UInt16)">
+            <summary>
+            Returns the least significant byte of a 16-bit unsigned integer.
+            </summary>
+            <param name="value">The input 16-bit unsigned integer.</param>
+            <returns>The least significant byte of the input value.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.ReadMsb(System.UInt16)">
+            <summary>
+            Returns the most significant byte of a 16-bit unsigned integer.
+            </summary>
+            <param name="value">The input 16-bit unsigned integer.</param>
+            <returns>The most significant byte of the input value.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.ReadMsb16(System.UInt32)">
+            <summary>
+            Returns the bits 8...15 of a 32-bit unsigned integer.
+            </summary>
+            <param name="value">The input 32-bit unsigned integer.</param>
+            <returns>The bits 8...15 of the input value.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.Swap32(System.UInt32)">
+            <summary>
+            Swaps the byte order of a 32-bit unsigned integer and returns the result.
+            </summary>
+            <param name="value">The input 32-bit unsigned integer.</param>
+            <returns>The input value with the byte order swapped.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.ToAbsoluteOffset(System.UInt32)">
+            <summary>
+            Calculates the absolute offset of a physical address in a memory segment and returns the result as a 16-bit unsigned integer.
+            </summary>
+            <param name="physicalAddress">The input physical address.</param>
+            <returns>The absolute offset of the input physical address as a 16-bit unsigned integer.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.ToAbsoluteSegment(System.UInt32)">
+            <summary>
+            Calculates the absolute segment of a physical address in a memory segment and returns the result as a 16-bit unsigned integer.
+            </summary>
+            <param name="physicalAddress">The input physical address.</param>
+            <returns>The absolute segment of the input physical address as a 16-bit unsigned integer.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.ToAbsoluteSegmentedAddress(System.UInt16,System.UInt16)">
+            <summary>
+            Converts a segmented address (consisting of a segment and an offset) to a segmented address string representation.
+            </summary>
+            <param name="segment">The input segment of the segmented address.</param>
+            <param name="offset">The input offset of the segmented address.</param>
+            <returns>A string representation of the segmented address in the format "0x0000:0x0000".</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.ToBin16(System.UInt16)">
+            <summary>
+            Converts a 16-bit unsigned integer to a binary string representation.
+            </summary>
+            <param name="value">The input 16-bit unsigned integer.</param>
+            <returns>A binary string representation of the input value.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.ToBin8(System.Byte)">
+            <summary>
+            Converts an 8-bit unsigned integer to a binary string representation.
+            </summary>
+            <param name="value">The input 8-bit unsigned integer.</param>
+            <returns>A binary string representation of the input value.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.ToChar(System.Byte)">
+            <summary>
+            Converts an 8-bit unsigned integer to an ASCII character.
+            </summary>
+            <param name="value">The input 8-bit unsigned integer.</param>
+            <returns>An ASCII character represented by the input value.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.ToCSharpString(Spice86.Shared.Emulator.Memory.SegmentedAddress)">
+            <summary>
+            Converts a SegmentedAddress object to a C# formatted string.
+            </summary>
+            <param name="address">The SegmentedAddress object to convert.</param>
+            <returns>A C# formatted string representing the SegmentedAddress object.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.ToCSharpStringWithPhysical(Spice86.Shared.Emulator.Memory.SegmentedAddress)">
+            <summary>
+            Converts a SegmentedAddress object to a C# formatted string with physical address included.
+            </summary>
+            <param name="address">The SegmentedAddress object to convert.</param>
+            <returns>A C# formatted string representing the SegmentedAddress object with physical address.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.ToHex(System.Byte)">
+            <summary>
+            Returns a hexadecimal string representation of the given byte value.
+            </summary>
+            <param name="value">The byte value to represent in hexadecimal form.</param>
+            <returns>A string representing the byte value in hexadecimal form.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.ToHex(System.Int16)">
+            <summary>
+            Returns a hexadecimal string representation of the given short value.
+            </summary>
+            <param name="value">The short value to represent in hexadecimal form.</param>
+            <returns>A string representing the short value in hexadecimal form.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.ToHex(System.UInt32)">
+            <summary>
+            Returns a hexadecimal string representation of the given uint value.
+            </summary>
+            <param name="value">The uint value to represent in hexadecimal form.</param>
+            <returns>A string representing the uint value in hexadecimal form.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.ToHex32(System.UInt32)">
+            <summary>
+            Returns a hexadecimal string representation of the given uint value.
+            </summary>
+            <param name="value">The uint value to represent in hexadecimal form.</param>
+            <returns>A string representing the uint value in hexadecimal form.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.ToHex16(System.UInt16)">
+            <summary>
+            Returns a hexadecimal string representation of the given ushort value.
+            </summary>
+            <param name="value">The ushort value to represent in hexadecimal form.</param>
+            <returns>A string representing the ushort value in hexadecimal form.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.ToHex16WithoutX(System.UInt16)">
+            <summary>
+            Returns a string representation of the given ushort value in hexadecimal form without the "0x" prefix.
+            </summary>
+            <param name="value">The ushort value to represent in hexadecimal form.</param>
+            <returns>A string representing the ushort value in hexadecimal form without the "0x" prefix.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.ToHex32WithoutX(System.UInt32)">
+            <summary>
+            Returns a string representation of the given uint value in hexadecimal form without the "0x" prefix.
+            </summary>
+            <param name="value">The uint value to represent in hexadecimal form.</param>
+            <returns>A string representing the uint value in hexadecimal form without the "0x" prefix.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.ToHex8(System.Byte)">
+            <summary>
+            Returns a hexadecimal string representation of the given byte value.
+            </summary>
+            <param name="value">The byte value to represent in hexadecimal form.</param>
+            <returns>A string representing the byte value in hexadecimal form.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.ToSegmentedAddressRepresentation(System.UInt16,System.UInt16)">
+            <summary>
+            Returns a segmented address representation of the given segment and offset values.
+            </summary>
+            <param name="segment">The segment value.</param>
+            <param name="offset">The offset value.</param>
+            <returns>A string representing the segmented address in the format "segment:offset".</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.ToString(System.Byte[])">
+            <summary>
+            Returns a string representation of the given byte array in ASCII format.
+            </summary>
+            <param name="value">The byte array to convert to a string.</param>
+            <returns>A string representation of the byte array in ASCII format.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.ToString(System.Span{System.Byte})">
+            <summary>
+            Returns a string representation of the given byte span in ASCII format.
+            </summary>
+            <param name="value">The byte span to convert to a string.</param>
+            <returns>A string representation of the byte span in ASCII format.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.WriteLsb(System.UInt16,System.Byte)">
+            <summary>
+            Returns a new ushort value with the lower 8 bits replaced with the given byte value.
+            </summary>
+            <param name="value">The original ushort value.</param>
+            <param name="lsb">The value to replace the lower 8 bits with.</param>
+            <returns>A new ushort value with the lower 8 bits replaced with the given byte value.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.WriteLsb(System.UInt32,System.Byte)">
+            <summary>
+            Returns a new uint value with the lower 8 bits replaced with the given byte value.
+            </summary>
+            <param name="value">The original ushort value.</param>
+            <param name="lsb">The value to replace the lower 8 bits with.</param>
+            <returns>A new uint value with the lower 8 bits replaced with the given byte value.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.WriteMsb16(System.UInt16,System.Byte)">
+            <summary>
+            Returns a new ushort value with the higher 8 bits replaced with the given byte value.
+            </summary>
+            <param name="value">The original ushort value.</param>
+            <param name="msb">The value to replace the higher 8 bits with.</param>
+            <returns>A new ushort value with the higher 8 bits replaced with the given byte value.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.WriteMsb16(System.UInt32,System.Byte)">
+            <summary>
+            Returns a new uint value with the bits 8...15 replaced with the given byte value.
+            </summary>
+            <param name="value">The original uint value.</param>
+            <param name="msb">The value to replace the higher 8 bits with.</param>
+            <returns>A new uint value with the bits 8...15 replaced with the given byte value.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.ToSlashPath(System.String)">
+            <summary>
+            Replaces all occurrences of backslashes with forward slashes in the given path string.
+            </summary>
+            <param name="path">The path string to modify.</param>
+            <returns>A new string with all backslashes replaced with forward slashes.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.ToSlashFolderPath(System.String)">
+            <summary>
+            Replaces all occurrences of backslashes with forward slashes in the given folder path string
+            and ensures that the resulting string ends with a forward slash.
+            </summary>
+            <param name="path">The folder path string to modify.</param>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.ToBackSlashPath(System.String)">
+            <summary>
+            Replaces all occurrences of slashes with back slashes in the given path string.
+            </summary>
+            <param name="path">The folder path string to modify.</param>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ConvertUtils.SourceGeneratedReged">
+            <remarks>
+            Pattern:<br/>
+            <code>0x</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match the string "0x".<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="T:Spice86.Shared.Utils.DictionaryUtils">
+            <summary>
+            A collection of utility methods for working with dictionaries.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Utils.DictionaryUtils.AddAll``2(System.Collections.Generic.IDictionary{``0,``1},System.Collections.Generic.IDictionary{``0,``1})">
+            <summary>
+            Adds all key-value pairs from dictionary2 to dictionary1, overwriting any existing keys.
+            </summary>
+            <typeparam name="K">The type of keys in the dictionaries.</typeparam>
+            <typeparam name="V">The type of values in the dictionaries.</typeparam>
+            <param name="dictionary1">The destination dictionary to add the key-value pairs to.</param>
+            <param name="dictionary2">The source dictionary to copy the key-value pairs from.</param>
+        </member>
+        <member name="M:Spice86.Shared.Utils.DictionaryUtils.GetOrAddList``2(System.Collections.Generic.Dictionary{``0,System.Collections.Generic.List{``1}},``0)">
+            <summary>
+            Returns the list for <paramref name="key"/>, creating and inserting an empty list if absent.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Utils.DictionaryUtils.RemoveFromCollection``3(System.Collections.Generic.IDictionary{``0,``2},``0,``1)">
+            <summary>
+            Removes <paramref name="value"/> from the collection stored at <paramref name="key"/> and drops
+            the key entirely when that collection becomes empty. No-op when the key is absent or the value
+            was not present.
+            </summary>
+            <returns><c>true</c> when the value was removed, <c>false</c> otherwise.</returns>
+        </member>
+        <member name="T:Spice86.Shared.Utils.HighResolutionWaiter">
+            <summary>
+                Provides high-resolution waiting helpers that avoid coarse-grained sleeps while preventing busy looping.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Utils.HighResolutionWaiter.WaitHandle">
+            <summary>
+                Shared wait handle used to block without resorting to <see cref="M:System.Threading.Thread.Sleep(System.Int32)" />.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Utils.HighResolutionWaiter.WaitUntil(System.Diagnostics.Stopwatch,System.Int64)">
+            <summary>
+                Blocks until <paramref name="stopwatch" /> reports an elapsed tick count at or beyond
+                <paramref name="targetTicks" />, spinning for very short waits and yielding for longer ones.
+            </summary>
+            <param name="stopwatch">Stopwatch providing the current tick count.</param>
+            <param name="targetTicks">
+                Absolute tick value to reach, expressed in stopwatch ticks (see <see cref="F:System.Diagnostics.Stopwatch.Frequency" />).
+            </param>
+            <returns>
+                True if the call actually waited, or false if the stopwatch had already advanced beyond
+                <paramref name="targetTicks" />.
+            </returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.HighResolutionWaiter.Wait(System.TimeSpan)">
+            <summary>
+                Blocks for the requested duration by waiting on a reusable <see cref="T:System.Threading.ManualResetEventSlim" /> rather than
+                calling <see cref="M:System.Threading.Thread.Sleep(System.Int32)" />.
+            </summary>
+            <param name="duration">Duration to wait.</param>
+            <remarks>Returns immediately when the requested duration is non-positive.</remarks>
+        </member>
+        <member name="M:Spice86.Shared.Utils.HighResolutionWaiter.WaitMilliseconds(System.Double)">
+            <summary>
+                Blocks for the requested millisecond duration with high-resolution semantics by delegating to
+                <see cref="M:Spice86.Shared.Utils.HighResolutionWaiter.Wait(System.TimeSpan)" />.
+            </summary>
+            <param name="milliseconds">Duration in milliseconds.</param>
+        </member>
+        <member name="M:Spice86.Shared.Utils.IListExtension.CopyTo``1(System.Collections.Generic.IList{``0},System.Collections.Generic.IList{``0})">
+            <summary>
+            Performs a shallow copy of elements from the <paramref name="source"/> list to the <paramref name="destination"/> list.
+            </summary>
+            <typeparam name="T">The type of elements in the lists.</typeparam>
+            <param name="source">The list containing the elements to copy.</param>
+            <param name="destination">
+            The list that will receive the copied elements. Must be at least as long as <paramref name="source"/>.
+            </param>
+            <exception cref="T:System.ArgumentException">
+            Thrown when <paramref name="destination"/> has fewer elements than <paramref name="source"/>.
+            </exception>
+        </member>
+        <member name="M:Spice86.Shared.Utils.IListExtension.TryCopyTo``1(System.Collections.Generic.IList{``0},System.Collections.Generic.IList{``0})">
+            <summary>Attempts to copy the current <see cref="T:IList" /> to a destination <see cref="T:IList" /> and returns a value that indicates whether the copy operation succeeded.</summary>
+            <param name="source">The list containing the elements to copy.</param>
+            <param name="destination">The target of the copy operation.</param>
+            <returns>
+            <see langword="true" /> if the copy operation succeeded; otherwise, <see langword="false" />.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.IListExtension.GetSlice``1(System.Collections.Generic.IList{``0},System.Int32,System.Int32)">
+            <summary>
+            Returns a view (and not a copy!) of the <paramref name="source"/> list,
+            starting at the specified <paramref name="offset"/> and containing up to <paramref name="count"/> elements.
+            
+            </summary>
+            <typeparam name="T">The type of elements in the list.</typeparam>
+            <param name="source">The original list to slice.</param>
+            <param name="offset">The zero-based index at which the slice begins.</param>
+            <param name="count">The number of elements to include in the slice.</param>
+            <returns>
+            An <see cref="T:System.Collections.Generic.IList`1"/> representing the specified slice of the original list.
+            </returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.IListExtension.GetSlice``1(System.Collections.Generic.IList{``0},System.Range)">
+            <summary>
+            Creates a non-copying slice of the list using the range operator.
+            </summary>
+            <typeparam name="T">Type of elements in the list.</typeparam>
+            <param name="list">The source list to slice.</param>
+            <param name="range">The range specifying the slice (e.g., 2..5).</param>
+            <returns>A <see cref="T:Spice86.Shared.Utils.ListView`1"/> representing the specified window.</returns>
+            <exception cref="T:System.ArgumentOutOfRangeException">Thrown if the range is invalid.</exception>
+        </member>
+        <member name="T:Spice86.Shared.Utils.ListView`1">
+            <summary>
+            Represents a windowed view into an existing <see cref="T:System.Collections.Generic.IList`1"/> without copying data.
+            </summary>
+            <typeparam name="T">The type of elements in the list.</typeparam>
+        </member>
+        <member name="M:Spice86.Shared.Utils.ListView`1.#ctor(System.Collections.Generic.IList{`0},System.Int32,System.Int32)">
+            <summary>
+            Initializes a new instance of the <see cref="T:Spice86.Shared.Utils.ListView`1"/> class.
+            </summary>
+            <param name="source">The source list to wrap.</param>
+            <param name="offset">The starting index of the slice within the source list.</param>
+            <param name="count">The number of elements in the slice.</param>
+            <exception cref="T:System.ArgumentNullException">Thrown if <paramref name="source"/> is null.</exception>
+            <exception cref="T:System.ArgumentOutOfRangeException">
+            Thrown if <paramref name="offset"/> or <paramref name="count"/> is negative,
+            or if <paramref name="offset"/> + <paramref name="count"/> exceeds the source list's count.
+            </exception>
+        </member>
+        <member name="P:Spice86.Shared.Utils.ListView`1.Count">
+            <inheritdoc />
+        </member>
+        <member name="P:Spice86.Shared.Utils.ListView`1.Item(System.Int32)">
+            <inheritdoc />
+        </member>
+        <member name="P:Spice86.Shared.Utils.ListView`1.IsReadOnly">
+            <inheritdoc />
+        </member>
+        <member name="M:Spice86.Shared.Utils.ListView`1.Add(`0)">
+            <summary>
+            Not supported. A slice has a fixed size and cannot be extended.
+            </summary>
+            <inheritdoc />
+        </member>
+        <member name="M:Spice86.Shared.Utils.ListView`1.Clear">
+            <summary>
+            Not supported. A slice cannot be cleared independently of its source.
+            </summary>
+            <inheritdoc />
+        </member>
+        <member name="M:Spice86.Shared.Utils.ListView`1.Contains(`0)">
+            <inheritdoc />
+        </member>
+        <member name="M:Spice86.Shared.Utils.ListView`1.CopyTo(`0[],System.Int32)">
+            <inheritdoc />
+        </member>
+        <member name="M:Spice86.Shared.Utils.ListView`1.GetEnumerator">
+            <inheritdoc />
+        </member>
+        <member name="M:Spice86.Shared.Utils.ListView`1.IndexOf(`0)">
+            <inheritdoc />
+        </member>
+        <member name="M:Spice86.Shared.Utils.ListView`1.Insert(System.Int32,`0)">
+            <summary>
+            Not supported. A slice has a fixed size and cannot be extended.
+            </summary>
+            <inheritdoc />
+        </member>
+        <member name="M:Spice86.Shared.Utils.ListView`1.Remove(`0)">
+            <summary>
+            Not supported. A slice has a fixed size and cannot remove elements.
+            </summary>
+            <inheritdoc />
+        </member>
+        <member name="M:Spice86.Shared.Utils.ListView`1.RemoveAt(System.Int32)">
+            <summary>
+            Not supported. A slice has a fixed size and cannot remove elements.
+            </summary>
+            <inheritdoc />
+        </member>
+        <member name="M:Spice86.Shared.Utils.ListView`1.System#Collections#IEnumerable#GetEnumerator">
+            <inheritdoc />
+        </member>
+        <member name="T:Spice86.Shared.Utils.MemoryUtils">
+            <summary>
+            Utils to get and set values in an array. Words and DWords are considered to be stored
+            little-endian.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Utils.MemoryUtils.ToPhysicalAddress(System.UInt16,System.UInt16)">
+            <summary>
+            Converts a segment and an offset into a physical address.
+            </summary>
+            <param name="segment">The segment value.</param>
+            <param name="offset">The offset value.</param>
+            <returns>The physical address that corresponds to the specified segment and offset.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.MemoryUtils.ToSegment(System.UInt32)">
+            <summary>
+            Converts a physical address to its corresponding segment.
+            </summary>
+            <param name="physicalAddress">The physical address to convert.</param>
+            <returns>The segment corresponding to the physical address.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.MemoryUtils.GetHighWord(System.UInt32)">
+            <summary>
+            Extracts the high 16-bit word from a 32-bit address.
+            </summary>
+            <param name="address">The 32-bit address.</param>
+            <returns>The high 16 bits of the address.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.MemoryUtils.GetLowWord(System.UInt32)">
+            <summary>
+            Extracts the low 16-bit word from a 32-bit address.
+            </summary>
+            <param name="address">The 32-bit address.</param>
+            <returns>The low 16 bits of the address.</returns>
+        </member>
+        <member name="M:Spice86.Shared.Utils.MemoryUtils.To32BitAddress(System.UInt16,System.UInt16)">
+            <summary>
+            Combines high and low 16-bit words into a single 32-bit address.
+            </summary>
+            <param name="highWord">The high 16 bits.</param>
+            <param name="lowWord">The low 16 bits.</param>
+            <returns>The combined 32-bit address.</returns>
+        </member>
+        <member name="T:Spice86.Shared.Utils.SequentialIdAllocator">
+            <summary>
+            Thread-safe, instance-scoped sequential ID counter.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Utils.SequentialIdAllocator.#ctor">
+            <summary>
+            Initializes a new allocator with IDs starting at 0.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Utils.SequentialIdAllocator.#ctor(System.Int32)">
+            <summary>
+            Initializes a new allocator with IDs starting at <paramref name="startId"/>.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Utils.SequentialIdAllocator.FixedId">
+            <summary>
+            When set, <see cref="M:Spice86.Shared.Utils.SequentialIdAllocator.AllocateId"/> always returns this value instead of incrementing.
+            Set to <see langword="null"/> to resume normal sequential allocation.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Utils.SequentialIdAllocator.AllocateId">
+            <summary>
+            Allocates and returns the next available ID.
+            When <see cref="P:Spice86.Shared.Utils.SequentialIdAllocator.FixedId"/> is set, that value is returned without advancing the counter.
+            </summary>
+        </member>
+        <member name="P:Spice86.Shared.Utils.SequentialIdAllocator.NextId">
+            <summary>
+            Sets the next ID to be allocated. Used to resume allocation beyond a known ID.
+            </summary>
+        </member>
+        <member name="T:Spice86.Shared.Utils.SimdConversions">
+            <summary>
+                Provides helpers for converting and scaling sample buffers with SIMD intrinsics when available.
+            </summary>
+        </member>
+        <member name="M:Spice86.Shared.Utils.SimdConversions.ConvertInt16ToScaledFloat(System.ReadOnlySpan{System.Int16},System.Span{System.Single},System.Single)">
+            <summary>
+                Converts signed 16-bit samples to single-precision floating point values scaled by the provided factor.
+            </summary>
+            <param name="src">Source span containing the signed 16-bit samples to convert.</param>
+            <param name="dst">Destination span that receives the scaled floating point samples.</param>
+            <param name="scale">Scale factor applied to each converted sample.</param>
+            <exception cref="T:System.ArgumentException">Thrown when <paramref name="dst" /> is shorter than <paramref name="src" />.</exception>
+            <remarks>
+                When <paramref name="scale" /> is zero the destination span is cleared for the length of the source.
+                SIMD acceleration is used if supported by the current runtime; otherwise a scalar fallback is executed.
+            </remarks>
+        </member>
+        <member name="M:Spice86.Shared.Utils.SimdConversions.ConvertInt16ToScaledFloat_Scalar(System.ReadOnlySpan{System.Int16},System.Span{System.Single},System.Single)">
+            <summary>
+                Converts signed 16-bit samples to scaled single-precision floats using scalar operations.
+            </summary>
+            <param name="src">Source span containing the signed 16-bit samples to convert.</param>
+            <param name="dst">Destination span that receives the scaled floating point samples.</param>
+            <param name="scale">Scale factor applied to each converted sample.</param>
+        </member>
+        <member name="M:Spice86.Shared.Utils.SimdConversions.ConvertInt16ToScaledFloatForTesting(System.ReadOnlySpan{System.Int16},System.Span{System.Single},System.Single,Spice86.Shared.Utils.SimdConversions.IntrinsicBackend)">
+            <summary>
+                Converts signed 16-bit samples to scaled single-precision floats using the specified intrinsic backend.
+            </summary>
+            <param name="src">Source span containing the signed 16-bit samples to convert.</param>
+            <param name="dst">Destination span that receives the scaled floating point samples.</param>
+            <param name="scale">Scale factor applied to each converted sample.</param>
+            <param name="backend">Intrinsic backend to force for testing purposes.</param>
+            <exception cref="T:System.ArgumentOutOfRangeException">Thrown when <paramref name="backend" /> is not supported.</exception>
+        </member>
+        <member name="M:Spice86.Shared.Utils.SimdConversions.ConvertInt16ToScaledFloat_Vector(System.ReadOnlySpan{System.Int16},System.Span{System.Single},System.Single)">
+            <summary>
+                Converts signed 16-bit samples to scaled single-precision floats using SIMD vector instructions when available.
+            </summary>
+            <param name="src">Source span containing the signed 16-bit samples to convert.</param>
+            <param name="dst">Destination span that receives the scaled floating point samples.</param>
+            <param name="scale">Scale factor applied to each converted sample.</param>
+        </member>
+        <member name="M:Spice86.Shared.Utils.SimdConversions.ConvertUInt8ToScaledFloat(System.ReadOnlySpan{System.Byte},System.Span{System.Single},System.Single)">
+            <summary>
+                Converts unsigned 8-bit samples to single-precision floating point values scaled by the provided factor.
+            </summary>
+            <param name="src">Source span containing the unsigned 8-bit samples to convert.</param>
+            <param name="dst">Destination span that receives the scaled floating point samples.</param>
+            <param name="scale">Scale factor applied after the unsigned samples are centered around zero.</param>
+            <exception cref="T:System.ArgumentException">Thrown when <paramref name="dst" /> is shorter than <paramref name="src" />.</exception>
+            <remarks>
+                Input samples are first converted to a signed representation by subtracting 127, then multiplied by
+                <paramref name="scale" /> / 128. SIMD acceleration is used if supported; otherwise a scalar fallback is executed.
+            </remarks>
+        </member>
+        <member name="M:Spice86.Shared.Utils.SimdConversions.ConvertUInt8ToScaledFloat_Scalar(System.ReadOnlySpan{System.Byte},System.Span{System.Single},System.Single)">
+            <summary>
+                Converts unsigned 8-bit samples to scaled single-precision floats using scalar operations.
+            </summary>
+            <param name="src">Source span containing the unsigned 8-bit samples to convert.</param>
+            <param name="dst">Destination span that receives the scaled floating point samples.</param>
+            <param name="scale">Scale factor applied to each converted sample after centering.</param>
+        </member>
+        <member name="M:Spice86.Shared.Utils.SimdConversions.ConvertUInt8ToScaledFloatForTesting(System.ReadOnlySpan{System.Byte},System.Span{System.Single},System.Single,Spice86.Shared.Utils.SimdConversions.IntrinsicBackend)">
+            <summary>
+                Converts unsigned 8-bit samples to scaled single-precision floats using the specified intrinsic backend.
+            </summary>
+            <param name="src">Source span containing the unsigned 8-bit samples to convert.</param>
+            <param name="dst">Destination span that receives the scaled floating point samples.</param>
+            <param name="scale">Scale factor applied to each converted sample after centering.</param>
+            <param name="backend">Intrinsic backend to force for testing purposes.</param>
+            <exception cref="T:System.ArgumentOutOfRangeException">Thrown when <paramref name="backend" /> is not supported.</exception>
+        </member>
+        <member name="M:Spice86.Shared.Utils.SimdConversions.ConvertUInt8ToScaledFloat_Vector(System.ReadOnlySpan{System.Byte},System.Span{System.Single},System.Single)">
+            <summary>
+                Converts unsigned 8-bit samples to scaled single-precision floats using SIMD vector instructions when available.
+            </summary>
+            <param name="src">Source span containing the unsigned 8-bit samples to convert.</param>
+            <param name="dst">Destination span that receives the scaled floating point samples.</param>
+            <param name="scale">Scale factor applied to each converted sample after centering.</param>
+        </member>
+        <member name="M:Spice86.Shared.Utils.SimdConversions.ScaleInPlace(System.Span{System.Single},System.Single)">
+            <summary>
+                Scales the contents of the provided span by the supplied factor in place.
+            </summary>
+            <param name="data">Span containing the floating point values to scale.</param>
+            <param name="scale">Scale factor applied to each element of <paramref name="data" />.</param>
+            <remarks>
+                When <paramref name="scale" /> equals 1 the method returns immediately.
+                SIMD acceleration is used if supported by the current runtime; otherwise a scalar fallback is executed.
+            </remarks>
+        </member>
+        <member name="M:Spice86.Shared.Utils.SimdConversions.ScaleInPlaceForTesting(System.Span{System.Single},System.Single,Spice86.Shared.Utils.SimdConversions.IntrinsicBackend)">
+            <summary>
+                Scales the contents of the provided span in place using the specified intrinsic backend.
+            </summary>
+            <param name="data">Span containing the floating point values to scale.</param>
+            <param name="scale">Scale factor applied to each element of <paramref name="data" />.</param>
+            <param name="backend">Intrinsic backend to force for testing purposes.</param>
+            <exception cref="T:System.ArgumentOutOfRangeException">Thrown when <paramref name="backend" /> is not supported.</exception>
+        </member>
+        <member name="M:Spice86.Shared.Utils.SimdConversions.ScaleInPlace_Scalar(System.Span{System.Single},System.Single)">
+            <summary>
+                Scales the contents of the provided span by the supplied factor using scalar operations.
+            </summary>
+            <param name="data">Span containing the floating point values to scale.</param>
+            <param name="scale">Scale factor applied to each element of <paramref name="data" />.</param>
+        </member>
+        <member name="M:Spice86.Shared.Utils.SimdConversions.ScaleInPlace_Vector(System.Span{System.Single},System.Single)">
+            <summary>
+                Scales the contents of the provided span by the supplied factor using SIMD vector instructions when available.
+            </summary>
+            <param name="data">Span containing the floating point values to scale.</param>
+            <param name="scale">Scale factor applied to each element of <paramref name="data" />.</param>
+        </member>
+        <member name="F:Spice86.Shared.Utils.SimdConversions.IntrinsicBackend.Scalar">
+            <summary>
+                Use the scalar implementation without SIMD acceleration.
+            </summary>
+        </member>
+        <member name="F:Spice86.Shared.Utils.SimdConversions.IntrinsicBackend.Vector">
+            <summary>
+                Use the SIMD vectorized implementation when supported by the runtime.
+            </summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.SourceGeneratedReged_0">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the SourceGeneratedReged method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.SourceGeneratedReged_0.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.SourceGeneratedReged_0.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.SourceGeneratedReged_0.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.SourceGeneratedReged_0.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.SourceGeneratedReged_0.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.SourceGeneratedReged_0.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.SourceGeneratedReged_0.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.Utilities">
+            <summary>Helper methods used by generated <see cref="T:System.Text.RegularExpressions.Regex"/>-derived implementations.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_defaultTimeout">
+            <summary>Default timeout value set in <see cref="T:System.AppContext"/>, or <see cref="F:System.Text.RegularExpressions.Regex.InfiniteMatchTimeout"/> if none was set.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_hasTimeout">
+            <summary>Whether <see cref="F:System.Text.RegularExpressions.Generated.Utilities.s_defaultTimeout"/> is non-infinite.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_indexOfString_0x_Ordinal">
+            <summary>Supports searching for the string "0x".</summary>
+        </member>
+    </members>
+</doc>

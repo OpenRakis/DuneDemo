@@ -1,0 +1,105 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>Spice86.Logging</name>
+    </assembly>
+    <members>
+        <member name="T:Spice86.Logging.LoggerService">
+            <summary>
+            Stateful Serilog-based logger wrapper used by Spice86 while runtime log control remains mutable.
+            </summary>
+        </member>
+        <member name="M:Spice86.Logging.LoggerService.#ctor">
+            <summary>
+                Initializes a new instance of the <see cref="T:Spice86.Logging.LoggerService" /> class.
+            </summary>
+        </member>
+        <member name="M:Spice86.Logging.LoggerService.#ctor(Spice86.Logging.Spice86LoggerState)">
+            <summary>
+            Initializes a new instance of the <see cref="T:Spice86.Logging.LoggerService" /> class.
+            </summary>
+            <param name="state">The shared mutable logging state.</param>
+        </member>
+        <member name="M:Spice86.Logging.LoggerService.#ctor(Spice86.Logging.Spice86LoggerState,System.Func{Spice86.Logging.Spice86LoggerState,Serilog.LoggerConfiguration})">
+            <summary>
+            Initializes a new instance of the <see cref="T:Spice86.Logging.LoggerService" /> class.
+            </summary>
+            <param name="state">The shared mutable logging state.</param>
+            <param name="configurationFactory">Builds a logger configuration for the supplied state.</param>
+        </member>
+        <member name="P:Spice86.Logging.LoggerService.LoggerState">
+            <summary>
+            Gets the shared mutable logger state backing this logger instance.
+            </summary>
+        </member>
+        <member name="M:Spice86.Logging.LoggerService.Debug(System.String,System.Object[])">
+            <inheritdoc />
+        </member>
+        <member name="M:Spice86.Logging.LoggerService.Information(System.String,System.Object[])">
+            <inheritdoc />
+        </member>
+        <member name="M:Spice86.Logging.LoggerService.Warning(System.String)">
+            <inheritdoc />
+        </member>
+        <member name="M:Spice86.Logging.LoggerService.Warning(System.Exception,System.String,System.Object[])">
+            <inheritdoc />
+        </member>
+        <member name="M:Spice86.Logging.LoggerService.Error(System.Exception,System.String,System.Object[])">
+            <inheritdoc />
+        </member>
+        <member name="M:Spice86.Logging.LoggerService.Fatal(System.Exception,System.String,System.Object[])">
+            <inheritdoc />
+        </member>
+        <member name="M:Spice86.Logging.LoggerService.Warning(System.String,System.Object[])">
+            <inheritdoc />
+        </member>
+        <member name="M:Spice86.Logging.LoggerService.Error(System.String,System.Object[])">
+            <inheritdoc />
+        </member>
+        <member name="M:Spice86.Logging.LoggerService.Fatal(System.String,System.Object[])">
+            <inheritdoc />
+        </member>
+        <member name="T:Spice86.Logging.Spice86LoggerConfigurationFactory">
+            <summary>
+            Creates the shared Serilog configuration used by Spice86.
+            </summary>
+        </member>
+        <member name="F:Spice86.Logging.Spice86LoggerConfigurationFactory.LogFormat">
+            <summary>
+            The shared output template used by Spice86 log sinks.
+            </summary>
+        </member>
+        <member name="M:Spice86.Logging.Spice86LoggerConfigurationFactory.Create(Spice86.Logging.Spice86LoggerState)">
+            <summary>
+            Creates a logger configuration bound to the supplied runtime state.
+            </summary>
+            <param name="state">The mutable runtime logging state.</param>
+            <returns>A Serilog configuration with Spice86 filters and enrichers applied.</returns>
+        </member>
+        <member name="T:Spice86.Logging.Spice86LoggerState">
+            <summary>
+            Mutable runtime logging state shared by Spice86 logger consumers.
+            </summary>
+        </member>
+        <member name="P:Spice86.Logging.Spice86LoggerState.LogLevelSwitch">
+            <summary>
+            Gets the dynamic minimum log level switch.
+            </summary>
+        </member>
+        <member name="P:Spice86.Logging.Spice86LoggerState.AreLogsSilenced">
+            <summary>
+            Gets or sets a value indicating whether all log output is suppressed.
+            </summary>
+        </member>
+        <member name="P:Spice86.Logging.Spice86LoggerState.CsIp">
+            <summary>
+            Gets or sets the current instruction address to enrich log events with.
+            </summary>
+        </member>
+        <member name="P:Spice86.Logging.Spice86LoggerState.ContextIndex">
+            <summary>
+            Gets or sets the current execution-context depth.
+            </summary>
+        </member>
+    </members>
+</doc>
