@@ -3,11 +3,11 @@ setlocal enabledelayedexpansion
 cd /d "%~dp0"
 
 rem ============================================================
-rem  Build DUNEDEM.EXE from asm\zone_NN.asm with NASM.
+rem  Build DUNEDEM.EXE from asm-re\zone_NN.asm with NASM.
 rem
 rem  Usage:
 rem    build.bat          assemble + link + verify
-rem    build.bat regen    regenerate asm\zone_NN.asm (python tools\nasmgen.py) first
+rem    build.bat regen    regenerate asm-re\zone_NN.asm (python tools\nasmgen.py) first
 rem
 rem  Requires: nasm on PATH (and python for "regen").
 rem  Verifies the result byte-for-byte against build\unpacked.exe.
@@ -24,8 +24,8 @@ if /i "%~1"=="regen" (
     if errorlevel 1 exit /b 1
 )
 
-if not exist "asm\zone_00.asm" (
-    echo error: asm\zone_00.asm not found - run "build.bat regen" first
+if not exist "asm-re\zone_00.asm" (
+    echo error: asm-re\zone_00.asm not found - run "build.bat regen" first
     exit /b 1
 )
 if not exist build mkdir build
@@ -33,7 +33,7 @@ del /q build\zone_*.bin 2>nul
 
 rem --- assemble each zone (flat binary, fixed ORG inside each .asm)
 set "FAIL="
-for %%f in (asm\zone_*.asm) do (
+for %%f in (asm-re\zone_*.asm) do (
     nasm -f bin "%%~f" -o "build\%%~nf.bin"
     if errorlevel 1 set "FAIL=1"
 )

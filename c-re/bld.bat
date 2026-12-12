@@ -1,0 +1,21 @@
+@echo off
+C:
+set WATCOM=C:\TOOLS\WATCOM
+set PATH=%WATCOM%\BINW;%PATH%
+set INCLUDE=%WATCOM%\H
+set EDPATH=%WATCOM%\EDDAT
+set WIPFC=%WATCOM%\WIPFC
+if not exist C:\BLDOUT mkdir C:\BLDOUT
+del C:\C-RE\SRC\*.obj 2>nul
+del C:\BLDOUT\LOG.TXT 2>nul
+cd C:\C-RE\SRC
+echo === compile === > C:\BLDOUT\LOG.TXT
+wcc unity.c > C:\BLDOUT\WCCOUT.TXT
+if exist C:\C-RE\SRC\UNITY.OBJ echo COMPILE: OK>>C:\BLDOUT\LOG.TXT
+if not exist C:\C-RE\SRC\UNITY.OBJ echo COMPILE: FAIL>>C:\BLDOUT\LOG.TXT
+echo === link === >> C:\BLDOUT\LOG.TXT
+del C:\BLDOUT\DUNEDEM_WLINK.EXE 2>nul
+wlink system dos name C:\BLDOUT\DUNEDEM_WLINK.EXE file C:\C-RE\SRC\UNITY.OBJ library C:\TOOLS\WATCOM\LIB286\DOS\CLIBS.LIB > C:\BLDOUT\WL.TXT
+if exist C:\BLDOUT\DUNEDEM_WLINK.EXE echo LINK: OK>>C:\BLDOUT\LOG.TXT
+if not exist C:\BLDOUT\DUNEDEM_WLINK.EXE echo LINK: FAIL>>C:\BLDOUT\LOG.TXT
+echo === done === >> C:\BLDOUT\LOG.TXT

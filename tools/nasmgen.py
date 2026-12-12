@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate zone asm sources (asm\\zone_NN.asm) that reproduce build\\unpacked.exe
+"""Generate zone asm sources (asm-re\\zone_NN.asm) that reproduce build\\unpacked.exe
 byte-for-byte when assembled with NASM and concatenated.
 
 Classification: file offsets reachable by recursive descent from the entry (0x200)
@@ -16,7 +16,7 @@ from capstone import *
 from capstone.x86 import X86_OP_IMM
 
 EXE = os.path.join('build', 'unpacked.exe')
-ASM_DIR = 'asm'
+ASM_DIR = 'asm-re'
 PINS = os.path.join('build', 'pins.json')
 IMAGE_START = 0x200
 ZONE_SIZE = 0x1000

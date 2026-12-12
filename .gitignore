@@ -424,3 +424,15 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+# --- DuneDemo reconstruction: local toolchain + build/session clutter ---
+tools/
+bldout/
+session-state/
+c-re/exp/
+c-re/scratch/
+
+# c-re DOS build artifacts (linker/exe outputs that land in src/; not source)
+c-re/src/*.EXE
+c-re/src/*.LIB
+c-re/src/&1

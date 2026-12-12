@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble asm\\zone_NN.asm with NASM, concatenate, compare vs build\\unpacked.exe.
+"""Assemble asm-re\\zone_NN.asm with NASM, concatenate, compare vs build\\unpacked.exe.
 
 Usage: python tools\\build.py
 Writes build\\DUNEDEM.EXE on success; build\\mismatches.json lists differing
@@ -12,7 +12,7 @@ import os
 import subprocess
 import sys
 
-ASM_DIR = 'asm'
+ASM_DIR = 'asm-re'
 TARGET = os.path.join('build', 'unpacked.exe')
 OUT = os.path.join('build', 'DUNEDEM.EXE')
 ZONE_SIZE = 0x1000
