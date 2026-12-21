@@ -14,7 +14,7 @@ over the demo's RAM (explained in SPICE86.md) — the bytes behind them are the 
 
 ## 1. The demo at a glance
 
-- **What it is.** The demo of the 1992 original *Dune* (Westwood — the RTS prequel to
+- **What it is.** The demo of the 1992 original *Dune* (Cryo — the RTS prequel to
   Dune II, not Dune II itself): a 66,404-byte 16-bit real-mode DOS `.EXE`, SHA256
   `5acf35ec9ca478783f7e3a8278140082cb2060d83473dba2b3810ea922e50293`.
   Non-interactive: Esc resets the demo loop, Ctrl-C exits.

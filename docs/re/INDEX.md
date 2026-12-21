@@ -2,7 +2,7 @@
 
 Complete per-function documentation of the original Dune demo (`dunedemo\DUNEDEM.EXE`,
 66,404 bytes, SHA256 `5acf35ec9ca478783f7e3a8278140082cb2060d83473dba2b3810ea922e50293`),
-a 16-bit real-mode DOS executable from Westwood, the 1992 original *Dune* (not Dune II).
+a 16-bit real-mode DOS executable from Cryo, the 1992 original *Dune* (not Dune II).
 
 **Status: every function is documented.** 392/392 CFG-discovered functions have full
 entries, plus the 172 `_Asm` calling-convention wrappers (one-liners) and the demo's

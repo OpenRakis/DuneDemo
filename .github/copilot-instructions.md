@@ -1,6 +1,6 @@
 # DuneDemo
 
-Reverse-engineering workspace for the original *Dune* demo (1992, published by Westwood —
+Reverse-engineering workspace for the original *Dune* demo (1992, published by Cryo —
 the real-time-strategy prequel to Dune II, not Dune II itself). Goal: a bit-for-bit exact
 replica of the target `DUNEDEM.EXE` (SHA256 `5acf35ec9ca478783f7e3a8278140082cb2060d83473dba2b3810ea922e50293`, 66,404 bytes), reproduced from hand-annotated NASM sources.
 

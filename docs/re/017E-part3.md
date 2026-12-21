@@ -5,7 +5,7 @@ Source: `A43A6F7F...\spice86dumpCfgGeneratedOverrides\CfgGeneratedOverrides.017E
 
 ## Segment role
 
-Segment 017E is Westwood's **engine code segment** for the Dune demo: game
+Segment 017E is Cryo's **engine code segment** for the Dune demo: game
 initialization, the timer/interrupt plumbing, the EMS memory manager, the RLE
 resource loader, and the scene/script dispatch helpers. This particular file
 (part 3) contains **92 `public virtual` declarations**: **63 real functions**,
@@ -45,7 +45,7 @@ were generic; the proposed names below are new and marked with confidence.
 ### unknown_017E_AE8A_0C66A — candidate name: `StackPopEpilogueTrampoline`
 - Address: 017E:AE8A (linear 0x0C66A).
 - What it is: A stack-surgery trampoline. It pops the top word off the 8086 stack into AX, writes that value into the emulated stack frame slot at SS:[entrySP+0x0E] (the frame's "Arg12" word), restores BP/DI/SI/DX/CX/BX from the machine stack, and returns.
-- Purpose / why it exists: Pairs with the late-binding trampoline at 017E:AE77 (file 017E.2), whose body is `push bx..push bp; AX = ReturnIp` — i.e. it rewrites the *top of the real stack* so the CPU pops back to a chosen address. AE8A is the mirror-image helper that parks the popped value into the frame's argument word. Westwood used these as hand-rolled "computed call / caller-IP retrieval" idioms; the CFG generator models them as distinct virtual functions.
+- Purpose / why it exists: Pairs with the late-binding trampoline at 017E:AE77 (file 017E.2), whose body is `push bx..push bp; AX = ReturnIp` — i.e. it rewrites the *top of the real stack* so the CPU pops back to a chosen address. AE8A is the mirror-image helper that parks the popped value into the frame's argument word. Cryo used these as hand-rolled "computed call / caller-IP retrieval" idioms; the CFG generator models them as distinct virtual functions.
 - How it works: 1) `AX = Stack.Pop16()` (consumes the entry point AE77 or a caller pushed). 2) `Memory.Write16(SS, entrySP+0x0E, AX)` (the frame's 12th word). 3) `Restore6()` reloads BP,DI,SI,DX,CX,BX from the emulator's shadow stack. 4) `NearReturn()`.
 - Inputs/outputs: consumes one stack word; clobbers AX..BX/flags per x86 call convention.
 - Callers/callees: called from 017E:A90D (this file) and 017E:B47A (this file). Callees: Restore6/Stack.Pop16 (Support primitives).
@@ -85,7 +85,7 @@ were generic; the proposed names below are new and marked with confidence.
 ### unknown_017E_AFF2_0C7D2 — candidate name: `Random5E45`
 - Address: 017E:AFF2 (linear 0x0C7D2). Boilerplate wrapper: `unknown_017E_AFF2_0C7D2_Asm` — boilerplate adapter, no logic.
 - What it is: Random-number generator #2: LCG on seed `DsGlobals.Word5E45`, `seed = seed * 0xCBD1 + 1`, returns the raw word (no mask, no byte swap).
-- Purpose / why it exists: A second independent random stream — Westwood kept several seeds so unrelated subsystems wouldn't visibly correlate.
+- Purpose / why it exists: A second independent random stream — Cryo kept several seeds so unrelated subsystems wouldn't visibly correlate.
 - How it works: Load `Word5E45`, multiply by 0xCBD1, add 1, store back, return AX.
 - Inputs/outputs: no register inputs required; AX = random out.
 - Callers/callees: 017E.1 @0x0E67, 017E.2 @0xA8CA.
@@ -245,7 +245,7 @@ were generic; the proposed names below are new and marked with confidence.
 ### unknown_017E_B5C1_0CDA1 — candidate name: `InvokeCopyDispatchB43B`
 - Address: 017E:B5C1 (linear 0x0CDA1). No _Asm wrapper in this file.
 - What it is: A late-bound function-pointer dispatch: requires `CsGlobals.WordB43B == 0xB7BA` (otherwise FailAsUntested), then performs `NearCall` to `unknown_017E_B7BA_0CF9A` (CopyBlocksFromEms), and `DI += CX` preserving flags.
-- Purpose / why it exists: Westwood stored the EMS copy function addresses in WordB439/WordB43B (bound during SetupEmsPages) and called through them as data; the generator only knows the one target value seen, hence the guard.
+- Purpose / why it exists: Cryo stored the EMS copy function addresses in WordB439/WordB43B (bound during SetupEmsPages) and called through them as data; the generator only knows the one target value seen, hence the guard.
 - How it works: BX--; verify WordB43B==0xB7BA; NearCall B7BA; DI+=CX.
 - Inputs/outputs: DI/CX adjusted by callee.
 - Callers/callees: called from B55D_0CD3D. Callee: B7BA_0CF9A.
@@ -411,7 +411,7 @@ were generic; the proposed names below are new and marked with confidence.
 ### unknown_017E_BB32_0D312 — candidate name: `HeapLimitEscalation`
 - Address: 017E:BB32 (linear 0x0D312). No _Asm wrapper in this file.
 - What it is: Tail-calls `unknown_017E_93F0_0ABD0` (017E.2), then throws FailAsUntested on the return path. 93F0 is a stack-shuffling helper: `push Word5FEE; ... pop; Word5FF0 = popped` — it rotates the memory-pointer chain globals (Word5FEE/5FF0/5FF2...).
-- Purpose / why it exists: Reached when GrowAllocationArea exceeds the heap limit; 93F0's pointer rotation suggests Westwood's stack/heap frame relocation idiom (moving the "current block" pointer chain). Exact semantics unknown.
+- Purpose / why it exists: Reached when GrowAllocationArea exceeds the heap limit; 93F0's pointer rotation suggests Cryo's stack/heap frame relocation idiom (moving the "current block" pointer chain). Exact semantics unknown.
 - Confidence: low.
 
 ### unknown_017E_BB58_0D338 — candidate name: `ReadFileRetry`
