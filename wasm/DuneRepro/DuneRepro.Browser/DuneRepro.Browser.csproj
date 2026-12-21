@@ -13,4 +13,15 @@
   <ItemGroup>
     <ProjectReference Include="..\DuneRepro\DuneRepro.csproj" />
   </ItemGroup>
+
+  <!-- Demo data assets served as static web assets under assets/. Copied
+       (not modified) from the read-only repo dunedemo\ folder at build time;
+       wwwroot\assets\ is generated and gitignored. -->
+  <Target Name="CopyDemoAssets" BeforeTargets="BeforeBuild;GenerateStaticWebAssetsManifest">
+    <ItemGroup>
+      <_DemoAsset Include="..\..\..\dunedemo\*.SQZ;..\..\..\dunedemo\*.DAT;..\..\..\dunedemo\*.HIF;..\..\..\dunedemo\*.SAL;..\..\..\dunedemo\*.BIN" />
+    </ItemGroup>
+    <Copy DestinationFolder="wwwroot\assets" SkipUnchangedFiles="true"
+          SourceFiles="@(_DemoAsset)" />
+  </Target>
 </Project>

@@ -1,0 +1,98 @@
+// Demo data assets: the 32 .SQZ containers plus the raw .DAT/.HIF/.SAL/.BIN
+// files the original DUNEDEM.EXE reads from disk. In the browser they are
+// static web assets under assets/ fetched over HTTP; on a desktop run they are
+// read from the repo's dunedemo\ folder. The demo's own loader (RLE resource
+// loader/heap, docs\re\017E-part3.md) consumes these after unpacking.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace DuneRepro.Engine.Resources;
+
+public static class AssetStore
+{
+    // The demo's complete data set (dunedemo\). Names are the original
+    // uppercase file names; the server may serve them case-insensitively.
+    public static readonly string[] SqzNames =
+    {
+        "ATTACK", "BACK", "BALCON", "BARO", "CHAN", "CHANKISS", "CRYO",
+        "DUNE386", "DUNEADL", "DUNECHAR", "DUNEPCS", "DUNES", "DUNEVGA",
+        "FEYD", "INTDS", "JESS", "KYNE", "LETO", "MAP", "MAP2", "ORNY",
+        "ORNYTK", "PAUL", "PERS", "SHAI", "SHAI2", "SIET1", "SKY", "STARS",
+        "STIL", "SUNRS", "WORMINTR",
+    };
+
+    public static readonly string[] RawNames =
+    {
+        "CONDIT.DAT", "DIALOGUE.DAT", "PHRASES.DAT", "ICONES.HIF",
+        "PALACE.SAL", "SIET.SAL", "SIET0.HIF", "TABLAT.BIN", "VER.BIN",
+    };
+
+    // The browser runtime requires an absolute BaseAddress even for relative
+    // request URIs. main.js passes globalThis.location.href as the first app
+    // argument (see wwwroot\main.js), so derive the origin from there.
+    static readonly Lazy<HttpClient> Http = new(() => new HttpClient
+    {
+        BaseAddress = ResolveBaseAddress(),
+    });
+
+    static Uri ResolveBaseAddress()
+    {
+        if (!IsBrowser) return new Uri("file:///");
+        foreach (var arg in Environment.GetCommandLineArgs())
+            if (Uri.TryCreate(arg, UriKind.Absolute, out var u) &&
+                (u.Scheme is "http" or "https"))
+                return u;
+        return new Uri("http://localhost/");
+    }
+
+    static Dictionary<string, byte[]>? _raw;
+    static Dictionary<string, byte[]>? _decoded;
+
+    /// <summary>True when running on browser-WASM (fetch-backed assets).</summary>
+    public static bool IsBrowser => OperatingSystem.IsBrowser();
+
+    /// <summary>All asset files, raw bytes keyed by original name.</summary>
+    public static IReadOnlyDictionary<string, byte[]> Raw =>
+        _raw ?? throw new InvalidOperationException("LoadAsync not called");
+
+    /// <summary>.SQZ assets after SqzDecoder.Decode, keyed by base name.</summary>
+    public static IReadOnlyDictionary<string, byte[]> Decoded =>
+        _decoded ?? throw new InvalidOperationException("LoadAsync not called");
+
+    public static async Task LoadAsync(CancellationToken ct = default)
+    {
+        var raw = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
+        foreach (var name in SqzNames) raw.Add(name + ".SQZ", await LoadOneAsync(name + ".SQZ", ct).ConfigureAwait(false));
+        foreach (var name in RawNames) raw.Add(name, await LoadOneAsync(name, ct).ConfigureAwait(false));
+
+        var decoded = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
+        foreach (var name in SqzNames)
+            decoded.Add(name, SqzDecoder.Decode(raw[name + ".SQZ"]));
+
+        _raw = raw;
+        _decoded = decoded;
+    }
+
+    static async Task<byte[]> LoadOneAsync(string fileName, CancellationToken ct)
+    {
+        if (IsBrowser)
+        {
+            using var resp = await Http.Value.GetAsync($"assets/{fileName}", ct).ConfigureAwait(false);
+            resp.EnsureSuccessStatusCode();
+            return await resp.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
+        }
+
+        // Desktop fallback: walk up from the binary to the repo root and read
+        // dunedemo\ (the read-only reference data set).
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "dunedemo", fileName)))
+            dir = dir.Parent;
+        if (dir is null)
+            throw new FileNotFoundException($"cannot locate dunedemo\\{fileName} from {AppContext.BaseDirectory}");
+        return await File.ReadAllBytesAsync(Path.Combine(dir.FullName, "dunedemo", fileName), ct).ConfigureAwait(false);
+    }
+}

@@ -452,3 +452,6 @@ $RECYCLE.BIN/
 !.vscode/tasks.json
 !.vscode/launch.json
 !.vscode/extensions.json
+
+# Generated demo data assets (copied from dunedemo\ at build time)
+DuneRepro.Browser/wwwroot/assets/
