@@ -1,0 +1,9 @@
+{
+  "name": "dune-wasm-capture",
+  "private": true,
+  "type": "module",
+  "description": "Headless capture harness: screenshots / frame dumps of the Dune demo WASM repro",
+  "dependencies": {
+    "playwright-core": "*"
+  }
+}

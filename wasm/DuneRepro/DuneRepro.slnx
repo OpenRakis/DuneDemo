@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="DuneRepro.Browser/DuneRepro.Browser.csproj" />
+  <Project Path="DuneRepro/DuneRepro.csproj" />
+</Solution>
