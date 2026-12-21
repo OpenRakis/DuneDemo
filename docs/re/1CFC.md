@@ -2,7 +2,7 @@
 
 Documentation of every function declared in `CfgGeneratedOverrides.1CFC.1.cs` and
 `CfgGeneratedOverrides.1CFC.2.cs` (Spice86 CFG-generated pseudocode of real-mode code
-segment 1CFC from `dunedemo\DUNEDEM.EXE`, the 1995 Westwood Dune II demo).
+segment 1CFC from `dunedemo\DUNEDEM.EXE`, the 1992 Westwood-published original *Dune* demo).
 
 ## Segment role
 

@@ -5,7 +5,7 @@ Source: `A43A6F7F...\spice86dumpCfgGeneratedOverrides\CfgGeneratedOverrides.017E
 
 ## Segment role
 
-Segment 017E is Westwood's **engine code segment** for the Dune II demo: game
+Segment 017E is Westwood's **engine code segment** for the Dune demo: game
 initialization, the timer/interrupt plumbing, the EMS memory manager, the RLE
 resource loader, and the scene/script dispatch helpers. This particular file
 (part 3) contains **92 `public virtual` declarations**: **63 real functions**,
@@ -205,7 +205,7 @@ were generic; the proposed names below are new and marked with confidence.
 ### unknown_017E_B43D_0CC1D — candidate name: `ApplyMemoryModeFlags`
 - Address: 017E:B43D (linear 0x0CC1D). No _Asm wrapper in this file.
 - What it is: Chooses the memory mode at startup based on `DsGlobals.Byte3EC0` (the machine-capability byte) and sizes/zeroes the DMA/EMS buffer pair `Word54B4:Word54B2`.
-- Purpose / why it exists: Dune II demo supported EMS-equipped and plain-VGA machines; this reads the capability flags and either sets up EMS pages (B6C7), recomputes the conventional-memory buffer size (via BA52), or takes an untested path (B814).
+- Purpose / why it exists: the Dune demo supported EMS-equipped and plain-VGA machines; this reads the capability flags and either sets up EMS pages (B6C7), recomputes the conventional-memory buffer size (via BA52), or takes an untested path (B814).
 - How it works: 1) Read `Byte3EC0`. 2) If bit 7 clear: if `(flags & 0x48)` → call `unknown_017E_B6C7_0CEA7` (EMS page setup). If `(flags & 0xE8)` → recompute `Word54B6` size from `WordB435*2 + 0x4E` etc. via BA52 and zero-fill the buffer at Word54B4:Word54B2. 3) If bit 7 set → call B814_0CFF4, but the generator only recorded `FailAsUntested("Untested return from call at 017E:B444")` — the entire bit-7-set branch beyond the call is untested.
 - Inputs/outputs: reads/writes Byte3EC0, WordB435/B436, heap globals.
 - Callers/callees: called from B15F_0C93F. Callees: B6C7_0CEA7, BA52, B814_0CFF4.

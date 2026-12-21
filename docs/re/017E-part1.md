@@ -183,7 +183,7 @@ Address convention: 017E:XXXX, linear 0x17E0+XXXX.
 ### unknown_017E_0915_020F5 — candidate name: `ProjectionMath`
 - Address: 017E:0915 (linear 0x20F5).
 - What it is: The pseudo-3D projection/scaling math for the demo's title animation (name from funcs.h).
-- Purpose: Computes the perspective parameters used when drawing the Dune II logo/scene elements.
+- Purpose: Computes the perspective parameters used when drawing the Dune logo/scene elements.
 - How it works: 94A7(0x2C); 509A (external); 93E7 (external); 9796 (external); AX = (AL²)>>1; DX = -AX; sets up via 9665/966D; DX<<1 twice then += 0x45; 96A5(AX=0x24, BX=0x4E); DX += 0x3E2 or `word1*4 + 0xF2` variant; 96A5(AX=word1>>2+0x25, BX=0x67); 96A5(DX=(-word2>>4)+0x80); tail 9836 (external — presumably the actual draw/blit).
 - Inputs/outputs: parameter registers set; draws via 9836.
 - Callers/callees: reached via 0913 and AFA0(BP=0915) from 08D3; calls 94A7, 509A, 93E7, 9796, 9665, 966D, 96A5, 9836.

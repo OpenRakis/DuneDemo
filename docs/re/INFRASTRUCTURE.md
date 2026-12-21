@@ -1,6 +1,6 @@
 # Dune Demo (DUNEDEM.EXE) — Support Infrastructure & Memory Map
 
-This document explains the *support* code that Spice86 generated for the Dune II demo:
+This document explains the *support* code that Spice86 generated for the Dune demo:
 how the emulator hands control to the game, what the "guard" and "stub" files do, and what
 every memory-mapped global variable means. It is written for readers who are new to 16-bit
 DOS reverse engineering; every concept is explained before it is used.
@@ -42,7 +42,7 @@ dunedem FRA VGA ADL EMS 386
 ```
 
 i.e. language = French, graphics = VGA, sound = ADL (AdLib), memory = EMS, and the `386`
-switch (the real Dune II used a 386-mode extender; the demo binary is 16-bit real mode and
+switch (the full game used a 386-mode extender; the demo binary is 16-bit real mode and
 Spice86 runs it entirely in real-mode emulation).
 
 Spice86 loads `DUNEDEM.EXE` (66,404 bytes) the way DOS would: PSP first, then the program.
