@@ -443,3 +443,9 @@ build/part_*.bin
 build/listing_*.json
 build/reloc_report.txt
 build.bat.old
+
+# RE inventory artifacts (regenerate with tools\build_re_inventory.py)
+tools/re_inventory.db
+
+# machine-local MCP server config
+.mcp.json

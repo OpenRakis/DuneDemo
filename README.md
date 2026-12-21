@@ -68,6 +68,15 @@ region banners, address-based entry labels); semantic enrichment proceeds zone
 by zone as ground truth (Spice86 traces, the C port, the original game data)
 confirms each name. Byte-exactness is verified on every build.
 
+## Function documentation (`docs\re\`) — complete, machine-verified
+
+Every function of DUNEDEM.EXE has a plain-language entry (candidate semantic name,
+purpose, how/why, inputs/outputs, callers/callees, untested paths, confidence):
+start at [docs\re\INDEX.md](docs\re\INDEX.md). Coverage (392/392 functions + wrappers
++ the INT 1Ch handler) is proven by `tools\verify_re_docs.py`; the inventory DB is
+built by `tools\build_re_inventory.py` and the merged name table by
+`tools\build_glossary.py`.
+
 ## Locations (SHA256)
 
 | Location | SHA256 | Description |
