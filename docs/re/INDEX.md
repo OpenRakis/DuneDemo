@@ -18,7 +18,8 @@ self-installed INT 1Ch timer handler. Coverage is machine-checked by
 | [017E-part3.md](017E-part3.md) | 017E tail: RNG trio, keyword parser, `DemoMainInit`, PIT/IRQ timer chain, mouse init, EMS block manager, RLE resource loader/heap | 92 decls + INT 1Ch handler |
 | [1CFC.md](1CFC.md) | Segment 1CFC: the VGA graphics engine / blitter library (RLE + nibble decode, 2x/4x/8x scaling, row/frame blits, DAC palette, vsync pacing) | 69 unique + 39 wrappers |
 | [209E.md](209E.md) | Segment 209E: the 9-voice AdLib (OPL2) FM music driver (module player, semitone tables, per-voice state) | 25 real + 9 wrappers |
-| [INFRASTRUCTURE.md](INFRASTRUCTURE.md) | Startup wiring, guard/stub machinery, memory map, globals dictionary, data assets | — |
+| [INFRASTRUCTURE.md](INFRASTRUCTURE.md) | The demo itself: startup sequence, command-line keyword parsing, memory layout, inter-segment calling conventions, globals dictionary, data assets | — |
+| [SPICE86.md](SPICE86.md) | Emulator plumbing: real-mode primer, Spice86 wiring, guard/stub machinery, provided BIOS handlers, generated globals views, manifest schema | — |
 | [GLOSSARY.md](GLOSSARY.md) | All 526 proposed semantic names in one table (generated from `_namemap-*.csv`) | 488 distinct names |
 
 ## Architecture in one paragraph
@@ -30,7 +31,8 @@ sorted far-pointer veneer at 1CFC:0100–017B, and **209E**, a 9-voice AdLib/OPL
 player reached through four far pointers at 209E:0100–010C. The F000-segment interrupt
 handlers (INT 8/9/10/21h/33h/67h …) are *provided by the Spice86 emulator*, not part of
 the demo binary; the demo installs its own INT 1Ch hook (`TimerIrqHandler`, 017E:B300).
-See [INFRASTRUCTURE.md](INFRASTRUCTURE.md) §3 for the full memory map.
+See [INFRASTRUCTURE.md](INFRASTRUCTURE.md) §3 for the demo's memory layout and
+[SPICE86.md](SPICE86.md) for the emulator-provided environment.
 
 ## Method & tooling
 
