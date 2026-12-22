@@ -146,6 +146,7 @@ public sealed class Machine16
 
     /// <summary>SS:BP-based stack access used by frame locals (SsUInt16[BP]).</summary>
     public ushort SsRd16(int bpOffset) => Rd16(SS, bpOffset);
+    public void SsWr16(int bpOffset, ushort value) => Wr16(SS, bpOffset, value);
 
     public void Push16(ushort value)
     {
@@ -268,18 +269,23 @@ public sealed class Machine16
         return (ushort)r;
     }
 
-    /// <summary>PUSHa — pushes AX, DI, SI, BP, DX, BX, CX (8086 order).</summary>
+    /// <summary>PUSH A — pushes AX, CX, DX, BX, SP, BP, SI, DI (8086 order).</summary>
     public void PushA()
     {
-        Push16(R.AX); Push16(R.DI); Push16(R.SI); Push16(R.BP);
-        Push16(R.DX); Push16(R.BX); Push16(R.CX);
+        // Real 8086 PUSH A order: AX, CX, DX, BX, SP, BP, SI, DI.
+        // The SP slot stores the SP value as of just before that slot's push
+        // (8086 pushes the pre-push SP; unobservable here — nothing reads it).
+        Push16(R.AX); Push16(R.CX); Push16(R.DX); Push16(R.BX);
+        Push16(R.SP); Push16(R.BP); Push16(R.SI); Push16(R.DI);
     }
 
-    /// <summary>POPa — restores CX, BX, DX, BP, SI, DI, AX (reverse of PUSHa).</summary>
+    /// <summary>POPa — 8086: DI, SI, BP, (SP slot popped and DISCARDED —
+    /// 8086 POPA does not load SP), BX, DX, CX, AX.</summary>
     public void PopA()
     {
-        R.CX = Pop16(); R.BX = Pop16(); R.DX = Pop16(); R.BP = Pop16();
-        R.SI = Pop16(); R.DI = Pop16(); R.AX = Pop16();
+        R.DI = Pop16(); R.SI = Pop16(); R.BP = Pop16();
+        Pop16(); // SP slot: discarded on 8086 (SP round-trips via PushA)
+        R.BX = Pop16(); R.DX = Pop16(); R.CX = Pop16(); R.AX = Pop16();
     }
 
     /// <summary>AND word: ZF/SF/PF set, CF/OF cleared.</summary>
@@ -326,6 +332,20 @@ public sealed class Machine16
         SignFlag = (r & 0x8000) != 0;
         ZeroFlag = r == 0;
         ParityFlag = Parity((byte)r);
+        return r;
+    }
+
+    /// <summary>ROL word: CF = last bit rotated out (bit 16-count of a);
+    /// for count==1, OF = CF xor new MSB (8086 sign-change definition);
+    /// for other counts OF is undefined on real hardware — left unchanged.
+    /// SF/ZF/PF unaffected (rotates never touch them).</summary>
+    public ushort Rol16(ushort a, int count)
+    {
+        int c = count & 15;
+        if (c == 0) return a;
+        ushort r = (ushort)(((uint)a << c) | (a >> (16 - c)));
+        CarryFlag = ((a >> (16 - c)) & 1) != 0;
+        if (c == 1) OverflowFlag = CarryFlag != ((r & 0x8000) != 0);
         return r;
     }
 
