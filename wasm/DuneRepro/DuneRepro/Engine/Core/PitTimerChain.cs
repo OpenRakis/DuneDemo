@@ -20,9 +20,10 @@
 //   * Handler 017E:B8DF, per interrupt:
 //       - pause gate: `cmp byte [54BA],0; jg B91E` — while the gate byte
 //         (DS:0x54BA) is positive, the engine-clock section is skipped. The
-//         INT 09 handler increments it on the '.' key (017E:B9E6) and no
-//         code anywhere in the graph ever decrements it, so in the target
-//         the first '.' press pauses the engine clock permanently; mirrored
+//         INT 09 handler increments it on Ctrl+C (scancode 0x2E with the
+//         Ctrl-held table slot DS:0x54E1 set, 017E:B9E6) and no code
+//         anywhere in the graph ever decrements it, so in the target the
+//         first Ctrl+C press pauses the engine clock permanently; mirrored
 //         exactly (see IncrementPauseGate).
 //       - engine clock: 32-bit counter, low word DS:0x54BF, high word
 //         DS:0x54C1, `inc word [54BF]; jne; inc word [54C1]`. ~20 functions
@@ -40,11 +41,13 @@
 //         into the 9-voice module player. Return values land in DS:0x5FE3
 //         (AL), DS:0x5FE4 (BX), DS:0x5FE6 (CX).
 //       - loop countdown: signed byte DS:0x54B7, decremented every tick
-//         (even while paused); on going negative it is reloaded with 1 and
-//         the handler chains to the displaced original INT 8 handler
-//         (017E:B947). In the target that original handler is the emulated
-//         machine's timer tick; nothing the demo reads depends on it, so the
-//         chain collapses in the port.
+//         (even while paused); on going negative it is reloaded with 10
+//         (0x0A — the EXE-image immediate at 017E:B94B) and the handler
+//         chains to the displaced original INT 8 handler (017E:B947). In
+//         the target that original handler is the emulated machine's timer
+//         tick; nothing the demo reads depends on it (the slot is
+//         write-only in the whole graph), so the chain collapses in the
+//         port. The countdown therefore fires its tail every 11 ticks.
 //       - EOI (`out 0x20`) and the register pops collapse: the port has no
 //         PIC and no interrupt frame.
 using System;
@@ -87,7 +90,7 @@ public sealed class PitTimerChain
     // --- DS workspace slots owned by the chain ---------------------------
     private ushort _engineClockLow;  // DS:0x54BF — master clock, low word
     private ushort _engineClockHigh; // DS:0x54C1 — master clock, high word
-    private sbyte _pauseGate;        // DS:0x54BA — '.'-key pause gate
+    private sbyte _pauseGate;        // DS:0x54BA — Ctrl+C pause gate
     private ushort _beatCountdown;   // DS:0x51E4 — beat countdown (dead path)
     private ushort _beatReload;      // DS:0x143E — beat reload interval
     private ushort _beatCounter;     // DS:0x00CF — beat counter
@@ -126,7 +129,7 @@ public sealed class PitTimerChain
     public uint EngineClock => (uint)(_engineClockLow | (_engineClockHigh << 16));
 
     /// <summary>Pause gate byte (DS:0x54BA): positive value skips the
-    /// engine-clock section of every interrupt.</summary>
+    /// engine-clock section of every interrupt. Set by Ctrl+C (017E:B9E6).</summary>
     public sbyte PauseGate => _pauseGate;
 
     /// <summary>Beat countdown (DS:0x51E4) — frozen in the target (gate
@@ -146,7 +149,8 @@ public sealed class PitTimerChain
     public byte BeatExtra => _beatExtra;
 
     /// <summary>Loop countdown byte (DS:0x54B7) — decremented every
-    /// interrupt, reloaded with 1 when it goes negative.</summary>
+    /// interrupt, reloaded with 10 (0x0A) when it goes negative; write-only
+    /// in the whole graph (no reader exists).</summary>
     public byte LoopCountdown => _loopCountdown;
 
     /// <summary>Music-tick status byte (DS:0x5FE3).</summary>
@@ -161,9 +165,9 @@ public sealed class PitTimerChain
     public PitTimerChain()
     {
         // Data-image initial values (live-verified): beat reload 12000, all
-        // other chain slots start at zero. The loop countdown's EXE-image
-        // initial value is irrelevant: it cycles 0 -> FF -> 1 -> 0 ... within
-        // the first two interrupts regardless.
+        // other chain slots start at zero (workspace BSS). The loop countdown
+        // starts at 0: tick 1 takes it 0 -> FF (negative) -> reload 10, then
+        // it counts 9..0 and reloads every 11 ticks thereafter.
         _beatReload = 12000; // DS:0x143E
         _beatGateD3 = -1;    // DS:0x00D3 — data image 0xFF; never written.
         _beatGate53Ba = 0;   // DS:0x53BA — data image 0x00; never written.
@@ -217,11 +221,12 @@ public sealed class PitTimerChain
         _loopCountdown = (byte)(_loopCountdown - 1);
         if ((sbyte)_loopCountdown < 0)
         {
-            // 017E:B947: mov byte [54B7],1; pop DS; pop AX; jmp far
-            // [displaced original INT 8 handler]. The reload is modelled;
-            // the chain target (the machine's original timer tick) collapses
-            // — nothing the demo reads depends on it.
-            _loopCountdown = 1;
+            // 017E:B947: mov byte [54B7],0x0A (EXE image: C6 06 B7 54 0A);
+            // pop DS; pop AX; jmp far [displaced original INT 8 handler].
+            // The reload is modelled; the chain target (the machine's
+            // original timer tick) collapses — nothing the demo reads
+            // depends on it.
+            _loopCountdown = 10;
         }
 
         // 017E:B925: pop DS; mov AL,0x20; out 0x20,AL; pop AX — EOI to the
@@ -255,17 +260,18 @@ public sealed class PitTimerChain
     }
 
     /// <summary>
-    /// 017E:B9E6 — the INT 09 handler's '.'-key path increments the pause
+    /// 017E:B9E6 — the INT 09 handler's Ctrl+C path increments the pause
     /// gate (the handler also toggles the port-61 speaker/timer gate bits,
-    /// which collapse in the port). The B9DF guard means only the first
-    /// press ever increments: once the gate is non-zero the keyboard
-    /// handler's `cmp byte [54BA],0; jne` skips the increment.
+    /// which collapse in the port). The B9DF guard (`cmp byte [54BA],0;
+    /// jne`) means only the first press ever increments: once the gate is
+    /// non-zero the keyboard handler skips the increment, so in the target
+    /// the gate stays pinned at 1 forever after the first Ctrl+C.
     /// </summary>
     public void IncrementPauseGate()
     {
-        // 017E:B9E6: inc byte [54BA] — byte wrap 0x7F -> 0x80 flips the
-        // gate negative; the B8DF test is signed (`jg`), so a negative gate
-        // still runs the engine section. Modelled with wrapping sbyte math.
+        // 017E:B9E6: inc byte [54BA] — the target's `inc byte` wraps
+        // 0x7F -> 0x80; modelled with wrapping byte math so the arithmetic
+        // matches even though the B9DF guard makes the wrap unreachable.
         _pauseGate = (sbyte)((byte)_pauseGate + 1);
     }
 }
