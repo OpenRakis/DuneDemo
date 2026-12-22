@@ -36,4 +36,20 @@ public sealed class VgaScreen
         Palette[index * 3 + 1] = g;
         Palette[index * 3 + 2] = b;
     }
+
+    /// <summary>Alias the VGA framebuffer window (physical 0xA0000..0xAFA00,
+    /// i.e. ES=0xA000 with 16-bit offsets up to 64000) into this screen: the
+    /// demo's writes to the mode-13h linear framebuffer land in
+    /// <see cref="Framebuffer"/>; anything else still hits Machine16.Mem.
+    /// </summary>
+    public void MapFramebufferTo(DuneRepro.Engine.Virtual8086.Machine16 m)
+    {
+        const int fbBase = 0xA0000;
+        const int fbEnd = fbBase + Width * Height; // 0xAFA00 = 320*200
+        m.PhysReadHook = phys => phys >= fbBase && phys < fbEnd ? Framebuffer[phys - fbBase] : m.Mem[phys];
+        m.PhysWriteHook = (phys, value) =>
+        {
+            if (phys >= fbBase && phys < fbEnd) Framebuffer[phys - fbBase] = value;
+        };
+    }
 }

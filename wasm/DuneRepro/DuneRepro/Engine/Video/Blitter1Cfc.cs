@@ -1,10 +1,14 @@
 // Faithful managed port of the 1CFC VGA blitter library's core routines.
 //
-// Ground truth: Spice86 CFG-generated overrides, segment 1CFC
-// (A43A6F7F…\spice86dumpCfgGeneratedOverrides\CfgGeneratedOverrides.1CFC.1.cs
-//  and .2.cs), documented in docs\re\1CFC.md. Every method below transcribes
-// its override body operation-for-operation with the same 16-bit wrap and
-// flag semantics; the target address is cited in each header comment.
+// Ground truth: LIVE observation of the running target in Spice86 (started
+// with --Debug, MCP HTTP :3777): instruction-level disassembly of the
+// emulator's live CFG (session tool disasm_dump.py → disasm_1CFC.txt) plus
+// breakpoint-captured entry register states (tracker.db). The static dump
+// files are cross-reference only — where they disagreed with live code, live
+// code won (e.g. WriteDacPixels' push/pop SI/DS + popf epilogue and its
+// conversion-path accumulator). Every method below transcribes the live code
+// operation-for-operation with the same 16-bit wrap and flag semantics; the
+// target address is cited in each header comment.
 //
 // Register/flag conventions match the overrides: inputs and outputs are the
 // real registers on Machine16 (R.AX…R.DI, CF/ZF/DF), memory is segment:offset.
@@ -109,139 +113,173 @@ public static class Blitter1Cfc
         m.R.CX = 0;
     }
 
-    /// <summary>1CFC:0AE8 WriteDacPixels — outputs CX pixels (3 bytes each)
-    /// from DS:DX to the VGA DAC (port 0x3C9) starting at index BL, with
-    /// optional vsync gating (Byte0196/0197 vs. input-status port Word0194)
-    /// and optional 8→6-bit conversion (Byte01B2).</summary>
+    /// <summary>1CFC:0AE8 WriteDacPixels — live-verified via MCP (--Debug).
+    /// Prologue: push SI; push DS; push ES; pop DS → DS = ES(entry), ES
+    /// unchanged; SI = DX. Optional status-port polling (Byte0196 enables;
+    /// spins In8(Word0194) &amp; 8 until == Byte0197); cli; Out8(0x3C8, BL)
+    /// selects the DAC write index. Byte01B2 == 0: rep outsb streams CX*3
+    /// bytes from DS:[SI] to 0x3C9. Byte01B2 != 0: per-pixel 32-bit
+    /// fixed-point conversion — BP:BX = (R&amp;0x3F)*0x2666 + (G&amp;0x3F)*0x4B85
+    /// + (B&amp;0x3F)*0x0E14, then shl BP,1 / rcl BX,1, add BP,0x8000,
+    /// adc BL,0 — and the LOW BYTE OF BX is written to 0x3C9 three times
+    /// (grayscale). Epilogue: popf; pop DS; pop SI; ret near — SI, DS and
+    /// all flags (incl. IF) are restored for the caller; DX is left = 0x3C9.
+    /// </summary>
     public static void WriteDacPixels(Machine16 m)
     {
-        m.R.SI = m.R.DX; // SI = DX (source offset)
+        m.Push16(m.R.SI);              // 0AE8 push SI
+        m.Push16(m.DS);                // 0AE9 push DS
+        m.DS = m.ES;                   // 0AEA/0AEB push ES; pop DS → DS = ES(entry)
+        m.R.SI = m.R.DX;               // 0AEC mov SI,DX
 
-        if (Byte0196(m) != 0)
+        ushort savedFlags = m.FlagRegister16; // 0AEE pushf
+        if (Byte0196(m) != 0)           // 0AEF cmp byte DS:[0196],0
         {
-            ushort port = Word0194(m);
-            while (true)
+            ushort port = Word0194(m);  // 0AF6 mov DX,[0194]
+            while (true)                 // 0AFA in AL,DX / and AL,8 / cmp AL,[0197] / jne
             {
                 byte al = (byte)(m.In8(port) & 8);
-                byte expected = Byte0197(m);
-                m.Sub8(al, expected); // sets flags exactly as the original sub
-                if (al == expected) break;
+                if (al == Byte0197(m)) break;
             }
         }
+        m.InterruptFlag = false;         // 0B03 cli
+        m.R.DX = 0x03C8;                 // 0B04 mov DX,03C8
+        m.Out8(m.R.DX, m.R.BL);          // 0B07/0B09 mov AL,BL; out DX,AL (DAC write index)
+        m.R.DX = m.Inc16(m.R.DX);        // 0B12 inc DX → 03C9
 
-        m.InterruptFlag = false;
-        byte dacIndex = m.R.BL;
-        m.Out8(0x03C8, dacIndex); // VgaPorts.WriteDacWriteIndex
-        const ushort port3c9 = 0x03C9;
-
-        if (Byte01B2(m) == 0)
+        if (Byte01B2(m) == 0)            // 0B13 cmp byte CS:[01B2],0
         {
-            ushort count = (ushort)(m.R.CX * 3);
-            while (count != 0)
+            ushort count = (ushort)(m.R.CX * 3); // 0B1B-0B21 mov AX,CX; add CX,CX; add CX,AX
+            while (count != 0)             // 0B21 rep outsb
             {
-                m.Out8(port3c9, m.Rd8(m.DS, m.R.SI));
+                m.Out8(m.R.DX, m.Rd8(m.DS, m.R.SI));
                 m.R.SI += (ushort)(m.DirectionFlag ? -1 : 1);
                 count--;
             }
-            return;
+        }
+        else
+        {
+            do                             // 0B27 … 0B60 `loop 0B27` (DX push/pop per
+            {                                // iteration is observationally invisible)
+                byte r = (byte)(m.Rd8(m.DS, m.R.SI) & 0x3F); // 0B28 lods; and AX,003F
+                m.R.SI += (ushort)(m.DirectionFlag ? -1 : 1);
+                var (loR, hiR) = Machine16.Mul16(r, 0x2666);    // 0B2C mov DX,2666; mul
+                m.R.BP = loR;                // 0B31 mov BP,AX
+                m.R.BX = hiR;                 // 0B33 mov BX,DX
+
+                byte g = (byte)(m.Rd8(m.DS, m.R.SI) & 0x3F); // 0B35 lods; and AX,003F
+                m.R.SI += (ushort)(m.DirectionFlag ? -1 : 1);
+                var (loG, hiG) = Machine16.Mul16(g, 0x4B85);    // 0B39 mov DX,4B85; mul
+                m.R.BP = m.Add16(m.R.BP, loG); // 0B3E add BP,AX (sets CF)
+                m.R.BX = m.Adc16(m.R.BX, hiG); // 0B40 adc BX,DX
+
+                byte b = (byte)(m.Rd8(m.DS, m.R.SI) & 0x3F); // 0B42 lods; and AX,003F
+                m.R.SI += (ushort)(m.DirectionFlag ? -1 : 1);
+                var (loB, hiB) = Machine16.Mul16(b, 0x0E14);    // 0B46 mov DX,0E14; mul
+                m.R.BP = m.Add16(m.R.BP, loB); // 0B4B add BP,AX (sets CF)
+                m.R.BX = m.Adc16(m.R.BX, hiB); // 0B4D adc BX,DX
+
+                m.R.BP = m.Shl16(m.R.BP, 1);  // 0B4F shl BP,1 (CF = old bit 15)
+                bool cin = m.CarryFlag;        // 0B51 rcl BX,1 — rotate left through CF
+                m.CarryFlag = (m.R.BX & 0x8000) != 0;
+                m.R.BX = (ushort)((m.R.BX << 1) | (cin ? 1 : 0));
+
+                m.R.BP = m.Add16(m.R.BP, 0x8000); // 0B53 add BP,8000 (sets CF)
+                m.R.BL = m.Adc8(m.R.BL, 0);       // 0B57 adc BL,0 → BL += CF
+                byte al = m.R.BL;                   // 0B5A mov AL,BL
+                m.Out8(m.R.DX, al);                 // 0B5D out DX,AL
+                m.Out8(m.R.DX, al);                 // 0B5E out DX,AL
+                m.Out8(m.R.DX, al);                 // 0B5F out DX,AL (same byte ×3)
+                m.R.CX--;                            // 0B60 loop 0B27
+            } while (m.R.CX != 0);
         }
 
-        // 8→6-bit conversion path — transcribed operation-for-operation from
-        // the CFG body (fixed-point multipliers 0x2666/0x4B85/0x0E14, then a
-        // 16-bit shift/add chain; the emitted byte is BL after `adc bl, 0`).
-        // NOTE: verify against a Spice86 run in the Phase 6 harness — the
-        // generator's register bookkeeping here is the least trustworthy part
-        // of the dump.
-        do
-        {
-            byte r = (byte)(m.Rd8(m.DS, m.R.SI) & 0x3F);
-            m.R.SI += (ushort)(m.DirectionFlag ? -1 : 1);
-            var (loR, hiR) = Machine16.Mul16(r, 0x2666);
-            ushort bp = loR;
-            ushort bx = hiR; // clobbers BL — matches the original's scratch use
-
-            byte g = (byte)(m.Rd8(m.DS, m.R.SI) & 0x3F);
-            m.R.SI += (ushort)(m.DirectionFlag ? -1 : 1);
-            var (loG, hiG) = Machine16.Mul16(g, 0x4B85);
-            bp = (ushort)(bp + loG);
-            bx = (ushort)(bx + hiG + (bp < loG ? 1 : 0));
-
-            byte b = (byte)(m.Rd8(m.DS, m.R.SI) & 0x3F);
-            m.R.SI += (ushort)(m.DirectionFlag ? -1 : 1);
-            var (loB, hiB) = Machine16.Mul16(b, 0x0E14);
-            bp = (ushort)(bp + loB);
-            bx = (ushort)(bx + hiB + (bp < loB ? 1 : 0));
-
-            bool sign = (bp & 0x8000) != 0;
-            bp = (ushort)(bp << 1);
-            bx = (ushort)((bx << 1) | (sign ? 1 : 0));
-            bp = m.Add16(bp, 0x8000); // sets CF
-            m.R.BL = m.Adc8(m.R.BL, 0); // adc bl, 0 → BL += CF
-
-            m.Out8(port3c9, m.R.BL);
-            m.Out8(port3c9, m.R.BL);
-            m.Out8(port3c9, m.R.BL);
-            m.R.CX--;
-        } while (m.R.CX != 0);
+        m.FlagRegister16 = savedFlags;   // popf — restores IF and every flag
+        m.DS = m.Pop16();               // pop DS
+        m.R.SI = m.Pop16();             // pop SI
+        // ret near — the caller (e.g. 0A98/0A69/0A3C) continues at its call site.
     }
 
-    /// <summary>1CFC:0A98 ScanRunsAndOutputDac — scans the ES:0x01B4
-    /// dirty-map (0x100 bytes) for runs of non-zero entries; each run drives
-    /// WriteDacPixels with source DS:(0x05B4 + run*3); finally clears 0x80
-    /// words at 0x01B4. Guarded by the Byte01B3 dirty flag.</summary>
+    /// <summary>1CFC:0A98 ScanRunsAndOutputDac — live-verified via MCP
+    /// (--Debug). If the dirty flag Byte01B3 (CS:01B3) is zero the function
+    /// is a bare `ret far` (its CMP flags are the return state). Otherwise:
+    /// clear the flag, pusha, ES=CS, then ONE pass over the 256-byte dirty
+    /// map at ES:01B4: repe scasb (AL=0) finds the first non-zero (run start
+    /// j); repne scasb finds the run end; CX = run length; DX = 0x5B4+3j
+    /// (palette-scratch source); BX = j (DAC write index); WriteDacPixels
+    /// streams the run; scanning resumes where the run ended (DI/CX carry
+    /// across iterations — 0AAA/0AAD initialize them only once). Finally
+    /// clears 0x80 words at 01B4, pop ES, popa, ret far.</summary>
     public static void ScanRunsAndOutputDac(Machine16 m)
     {
-        if (Byte01B3(m) == 0) return; // tail-calls the empty stub 1CFC:0AE7
-        m.Wr8(m.CS, 0x01B3, 0);
+        // 0A98 cmp byte CS:[01B3],0 / 0A9E je 0AE7 — the early-ret path
+        // returns with the CMP-equal flags (result 0: ZF=1, SF=0, PF=1).
+        if (Byte01B3(m) == 0)
+        {
+            m.ZeroFlag = true; m.SignFlag = false; m.ParityFlag = true;
+            m.CarryFlag = false; m.OverflowFlag = false; m.AuxiliaryFlag = false;
+            return;
+        }
+        m.Wr8(m.CS, 0x01B3, 0);      // 0AA0 mov byte CS:[01B3],0
+        m.PushA();                    // 0AA6 pusha
+        m.Push16(m.ES);                // 0AA7 push ES
+        m.ES = m.CS;                   // 0AA8/0AA9 push CS; pop ES → ES = CS
 
-        m.R.DI = 0x01B4;
-        ushort cx = 0x0100;
+        m.R.DI = 0x01B4;              // 0AAA mov DI,01B4
+        ushort cx = 0x0100;            // 0AAD mov CX,0100
         do
         {
-            byte al = 0;
+            // 0AB0 xor AL,AL — AL=0 for the scasb scans; the machine's AL/AH
+            // are irrelevant (pusha/popa restore AX for the caller).
             m.ZeroFlag = true;
-            // scasb-style skip of zero bytes; stops on the first non-zero.
+            // 0AB2 repe scasb: skip zeros; stop on first non-zero or CX=0.
             while (cx != 0)
             {
-                al = m.Sub8(al, m.Rd8(m.ES, m.R.DI));
+                m.ZeroFlag = (m.Rd8(m.ES, m.R.DI) == 0);
                 m.R.DI += (ushort)(m.DirectionFlag ? -1 : 1);
                 cx--;
                 if (!m.ZeroFlag) break;
             }
-            if (m.ZeroFlag) break; // whole map zero
-            m.R.DI = (ushort)(m.R.DI - 1); // back onto the first non-zero byte
-            cx++;
-            m.ZeroFlag = cx == 0;
-            ushort word1 = cx;
-            // count the non-zero run.
+            if (m.ZeroFlag) break;     // 0AB4 je 0ADB — whole map clean
+            m.R.DI = m.Dec16(m.R.DI); // 0AB6 dec DI → first non-zero byte
+            cx = m.Inc16(cx);          // 0AB7 inc CX → 0x100-j…
+            ushort word1 = cx;          // 0AB8 mov BX,CX (BX = 0x100-j)
+            m.R.BX = word1;
+            // 0ABA repne scasb: skip the non-zero run; stop on first zero or CX=0.
             while (cx != 0)
             {
-                al = m.Sub8(al, m.Rd8(m.ES, m.R.DI));
+                m.ZeroFlag = (m.Rd8(m.ES, m.R.DI) == 0);
                 m.R.DI += (ushort)(m.DirectionFlag ? -1 : 1);
                 cx--;
                 if (m.ZeroFlag) break;
             }
-            m.Push16(cx);
-            if (m.ZeroFlag) cx++;
-            cx = (ushort)(0 - (cx - word1)); // run length
-            ushort word2 = (ushort)(0x0100 - word1);
-            ushort dx = (ushort)(word2 * 3);
-            dx = m.Add16(dx, 0x05B4);
-            m.R.DX = dx; // WriteDacPixels takes the source offset in DX
-            WriteDacPixels(m);
-            cx = m.Pop16();
-        } while (cx != 0);
+            m.Push16(cx);               // 0ABC push CX (pre-inc value → loop condition)
+            if (m.ZeroFlag) cx = m.Inc16(cx); // 0ABF inc CX (ZF=1 fall-through only)
+            cx = m.Sub16(cx, word1);   // 0AC0 sub CX,BX
+            cx = m.Sub16(0, cx);        // 0AC2 neg CX → run length
+            m.R.DX = m.Sub16(0x0100, word1); // 0AC4/0AC7 mov DX,0100; sub DX,BX → j
+            m.R.BX = m.R.DX;            // 0AC9 mov BX,DX → BL = j (DAC write index)
+            m.R.DX = m.Add16(m.R.DX, m.R.DX); // 0ACB add DX,DX
+            m.R.DX = m.Add16(m.R.DX, m.R.BX); // 0ACD add DX,BX
+            m.R.DX = m.Add16(m.R.DX, 0x05B4); // 0ACF add DX,05B4 → source offset
+            WriteDacPixels(m);           // 0AD3 call 0AE8
+            cx = m.Pop16();              // 0AD6 pop CX
+            m.Or16(cx, cx);              // 0AD7 or CX,CX
+        } while (cx != 0);               // 0AD9 jne 0AB0
 
-        // Clear the 0x80-word dirty map at ES:0x01B4.
-        ushort index = 0x01B4;
+        // 0ADB-0AE3: clear the 0x80-word dirty map at ES:01B4.
+        m.R.DI = 0x01B4;
         ushort count = 0x0080;
-        while (true)
+        m.R.AX = m.Xor16(m.R.AX, m.R.AX); // 0AE1 xor AX,AX (return flags: ZF=1…)
+        while (count != 0)
         {
-            m.Wr16(m.ES, index, 0);
-            index += (ushort)(m.DirectionFlag ? -2 : 2);
+            m.Wr16(m.ES, m.R.DI, 0);   // 0AE3 rep stosw
+            m.R.DI += (ushort)(m.DirectionFlag ? -2 : 2);
             count--;
-            if (count == 0) return;
         }
+        m.ES = m.Pop16();               // 0AE5 pop ES
+        m.PopA();                        // 0AE6 popa
+        // 0AE7 ret far — the early-ret path shares this epilogue.
     }
 
     /// <summary>1CFC:2E84 PopCxEpilogue — shared tail of the ExpandByN
@@ -407,4 +445,194 @@ public static class Blitter1Cfc
     public static void TableBlitExpand2x(Machine16 m) => TableBlitExpand(m, 0x2DB4, ExpandBy2);
     public static void TableBlitExpand4x(Machine16 m) => TableBlitExpand(m, 0x2DD4, ExpandBy4);
     public static void TableBlitExpand8x(Machine16 m) => TableBlitExpand(m, 0x2E0C, ExpandBy8);
+
+    // =====================================================================
+    // Batch 1 — transcribed from the LIVE Spice86 cfgcpu disassembly
+    // (disasm_1CFC.txt). Every function cites its 1CFC:OOOO source address.
+    // =====================================================================
+
+    /// <summary>1CFC:092C (veneer slot 0100) — `mov AX,0x13; int 10h; ret far`.
+    /// Selects video mode 13h (320x200, 256 colour) through the guest INT 10h
+    /// handler (supplied by the emulator/engine, not by this segment).</summary>
+    public static void SetVideoMode13h(Machine16 m)
+    {
+        m.R.AX = 0x0013;   // 092C B81300  mov AX,0x13
+        m.Int(0x10);        // 092F CD10    int 0x10
+    }                       // 0931 CB      ret far
+
+    /// <summary>1CFC:099F (veneer slot 0103) — register-constant query used by
+    /// the engine to learn the VGA frame buffer segment: AX=0xA000, CX=0xFA00,
+    /// BP=0. `ret far`.</summary>
+    public static void QueryVideoConstants(Machine16 m)
+    {
+        m.R.AX = 0xA000;   // 099F B800A0  mov AX,0xA000
+        m.R.CX = 0xFA00;   // 09A2 B900FA  mov CX,0xFA00
+        m.R.BP = 0;         // 09A5 33ED    xor BP,BP
+    }                       // 09A7 CB      ret far
+
+    /// <summary>1CFC:09A8 (veneer slot 0106) CompareAndCopyRow — compares CX
+    /// source bytes (DS=ES_entry:[DX]) against the scratch row CS:[05B4+BX]. On
+    /// any mismatch it copies source→scratch (rep movsb), sets the dirty flag
+    /// CS:[01B3]=1 and marks the dirty map at CS:[01B4+BX/3]. Runs with
+    /// DS=ES_entry, ES=CS; fully stack-neutral (caller GPRs/segments restored).</summary>
+    public static void CompareAndCopyRow(Machine16 m)
+    {
+        m.Push16(m.R.AX); m.Push16(m.R.BX); m.Push16(m.R.CX);   // 09A8-09AA
+        m.Push16(m.R.SI); m.Push16(m.R.DI);                      // 09AB-09AC
+        m.Push16(m.DS); m.Push16(m.ES);                           // 09AD-09AE
+        m.Push16(m.ES); m.DS = m.Pop16();                     // 09AF/09B0 DS=ES(entry)
+        m.Push16(m.CS); m.ES = m.Pop16();                     // 09B1/09B2 ES=CS
+        m.R.DI = (ushort)(0x05B4 + m.R.BX);                    // 09B3/09B6 scratch row
+        m.R.AX = m.R.CX;                                            // 09B8 count
+        m.R.SI = m.R.DX;                                              // 09BA source
+        m.RepCmpsb();                                                               // 09BC DS:[SI] vs ES:[DI]
+        if (!m.ZeroFlag)   // 09BE je 09DF — rows equal: skip the copy
+        {
+            m.Wr8(m.CS, 0x01B3, 1);               // 09C0 dirty flag
+            m.R.DI = (ushort)(0x05B4 + m.R.BX); // 09C6/09C9
+            m.R.SI = m.R.DX;                                       // 09CB
+            m.R.CX = m.R.AX;                                          // 09CD
+            m.Push16(m.R.CX);                                           // 09CF
+            m.RepMovsb();                                                         // 09D0 source->scratch
+            m.R.CX = m.Pop16();                                                // 09D2
+            ConvertPixelCountToRows(m);                                          // 09D3 call 09E7
+            m.R.DI = (ushort)(0x01B4 + m.R.BX); // 09D6/09D9 (BX now = count/3)
+            m.R.AL = 1;                                                                  // 09DB
+            m.RepStosb();                                                                          // 09DD dirty map
+        }
+        m.ES = m.Pop16();   // 09DF pop ES
+        m.DS = m.Pop16();   // 09E0 pop DS
+        m.R.DI = m.Pop16(); m.R.SI = m.Pop16(); m.R.CX = m.Pop16();   // 09E1-09E3
+        m.R.BX = m.Pop16(); m.R.AX = m.Pop16();                          // pop BX, pop AX
+    }
+
+    /// <summary>1CFC:0A06 (veneer slot 0172) CopyRowToDisplay — copies CX bytes
+    /// from DS=ES_entry:[DX] into ES=CS:[02B4+BX] (the display buffer). Runs with
+    /// DS=ES_entry, ES=CS; stack-neutral.</summary>
+    public static void CopyRowToDisplay(Machine16 m)
+    {
+        m.Push16(m.R.CX); m.Push16(m.R.SI); m.Push16(m.R.DI);   // 0A06-0A08
+        m.Push16(m.DS); m.Push16(m.ES);                           // 0A09-0A0A
+        m.Push16(m.ES); m.DS = m.Pop16();                     // 0A0B/0A0C DS=ES(entry)
+        m.Push16(m.CS); m.ES = m.Pop16();                     // 0A0D/0A0E ES=CS
+        m.R.DI = (ushort)(0x02B4 + m.R.BX);                    // 0A0F/0A12 display row
+        m.R.SI = m.R.DX;                                              // 0A14 source
+        m.RepMovsb();                                                               // 0A16 source->display
+        m.ES = m.Pop16(); m.DS = m.Pop16();   // 0A18/0A19 pop ES, pop DS
+        m.R.DI = m.Pop16(); m.R.SI = m.Pop16(); m.R.CX = m.Pop16();   // 0A1A-0A1C
+    }
+
+    /// <summary>1CFC:0A2E CopyScratchToDisplayFar — far wrapper around 0A1E:
+    /// saves the caller's CX/SI/DI/DS/ES, runs CopyScratchToDisplay (DS=ES=CS,
+    /// 05B4→02B4, 0x180 words), restores. Stack-neutral.</summary>
+    public static void CopyScratchToDisplayFar(Machine16 m)
+    {
+        m.Push16(m.R.CX); m.Push16(m.R.SI); m.Push16(m.R.DI);   // 0A2E-0A30
+        m.Push16(m.DS); m.Push16(m.ES);                           // 0A31-0A32
+        CopyScratchToDisplay(m);                                     // 0A33 call 0A1E
+        m.ES = m.Pop16(); m.DS = m.Pop16();   // 0A36/0A37 pop ES, pop DS
+        m.R.DI = m.Pop16(); m.R.SI = m.Pop16(); m.R.CX = m.Pop16();   // 0A38-0A3A
+    }
+
+    /// <summary>1CFC:0A3C (veneer slot 0178) BlitScratchRowToDisplay — copies CX
+    /// bytes from the scratch row CS:[05B4+BX] down into the display CS:[02B4+BX],
+    /// clears the scratch source, then marks the dirty map (CS:[01B3]=1 plus the
+    /// per-row bytes at CS:[01B4+BX/3]). DS=ES=CS internally; caller GPRs restored
+    /// via pusha/popa (which do not touch flags — faithful to the 8086).</summary>
+    public static void BlitScratchRowToDisplay(Machine16 m)
+    {
+        m.PushA();                             // 0A3C pusha
+        m.Push16(m.ES); m.Push16(m.DS);          // 0A3D/0A3E
+        m.Push16(m.CS); m.DS = m.Pop16();        // 0A3F/0A40 DS=CS
+        m.Push16(m.CS); m.ES = m.Pop16();        // 0A41/0A42 ES=CS
+        m.R.SI = (ushort)(0x05B4 + m.R.BX);      // 0A43/0A46 scratch source
+        m.R.DI = (ushort)(m.R.SI - 768);          // 0A48 lea DI,SI-768 (=02B4+BX)
+        m.R.DX = m.R.SI;                                 // 0A4C
+        m.Push16(m.R.CX);                                       // 0A4E
+        m.RepMovsb();                                                  // 0A4F scratch->display
+        m.R.CX = m.Pop16();                                              // 0A51
+        m.R.DI = m.R.DX;                                                           // 0A52 (=05B4+BX)
+        m.Xor16(m.R.AX, m.R.AX);                                       // 0A54 xor AX,AX
+        m.Push16(m.R.CX);                                                             // 0A56
+        m.RepStosb();  // 0A57 clear scratch source
+        m.R.CX = m.Pop16();                                                                                       // 0A59
+        ConvertPixelCountToRows(m);                                                                                        // 0A5A call 09E7
+        m.R.DI = 0x01B3;                                                                                          // 0A5D
+        m.R.AL = 1;                                                                                                  // 0A60
+        m.Stosb();  // 0A62 dirty flag CS:[01B3]
+        m.R.DI = m.Add16(m.R.DI, m.R.BX);                 // 0A63 add DI,BX (BX = count/3)
+        m.RepStosb();                                                    // 0A65 dirty map
+        // 0A67 jmp 0A95 -> shared epilogue (pop DS; jmp 0AE5: pop ES; popa; ret far)
+        m.DS = m.Pop16();   // 0A95 pop DS
+        m.ES = m.Pop16();   // 0AE5 pop ES
+        m.PopA();            // 0AE6 popa
+    }
+
+    /// <summary>1CFC:0A69 (veneer slot 0175) ContrastBlend — for CX pixels,
+    /// blends the display row CS:[02B4+BX+i] against the scratch row
+    /// CS:[05B4+BX+i]: new = scratch + (display - scratch)/DL, where DL = entry
+    /// AL (guarded to 1 when AL==0, the divisor guard at 0A70-0A76). The signed
+    /// 16/8 divide uses cbw+idiv DL. Then converts the count (09E7) and streams
+    /// the result via WriteDacPixels (0AE8). DS=ES=CS internally; caller GPRs
+    /// restored via pusha/popa.</summary>
+    public static void ContrastBlend(Machine16 m)
+    {
+        m.PushA();                             // 0A69 pusha
+        m.Push16(m.ES); m.Push16(m.DS);          // 0A6A/0A6B
+        m.Push16(m.CS); m.DS = m.Pop16();        // 0A6C/0A6D DS=CS
+        m.Push16(m.CS); m.ES = m.Pop16();        // 0A6E/0A6F ES=CS
+        m.R.DL = m.R.AL;                            // 0A70 mov DL,AL
+        m.Or8(m.R.DL, m.R.DL);                      // 0A72 or DL,DL  (ZF=1 <=> DL==0)
+        if (m.ZeroFlag) m.R.DX = m.Inc16(m.R.DX);   // 0A74 jne / 0A76 inc DX (DL==0 -> divisor 1)
+        m.R.DI = (ushort)(0x05B4 + m.R.BX);         // 0A77/0A7A scratch (read+write)
+        m.R.SI = (ushort)(m.R.DI - 768);             // 0A7C lea SI,DI-768 (=02B4+BX display source)
+        m.Push16(m.R.DI);                                    // 0A80
+        m.Push16(m.R.CX);                                             // 0A81
+        while (true)   // 0A82 loop
+        {
+            m.R.AL = m.Lodsb();                                     // 0A82 lods AL,DS:[SI]
+            m.R.AL = m.Sub8(m.R.AL, m.Rd8(m.DS, m.R.DI));   // 0A83 sub AL,DS:[DI]
+            short ax = (short)(sbyte)m.R.AL;             // 0A85 cbw (sign-extend AL into AX)
+            var (q, _) = Machine16.Idiv8((ushort)ax, m.R.DL);   // 0A86 idiv DL (signed 16/8)
+            m.R.AL = m.Add8(q, m.Rd8(m.DS, m.R.DI));   // 0A88 add AL,DS:[DI]
+            m.Stosb();                                                     // 0A8A stos ES:[DI],AL
+            m.R.CX = m.Dec16(m.R.CX);                     // 0A8B loop (CX--, jump if != 0)
+            if (m.R.CX == 0) break;
+        }
+        m.R.CX = m.Pop16();                      // 0A8D pop CX
+        ConvertPixelCountToRows(m);                       // 0A8E call 09E7
+        m.R.DX = m.Pop16();                                   // 0A91 pop DX (= 05B4+BX source for the DAC)
+        WriteDacPixels(m);                                             // 0A92 call 0AE8
+        // 0A95 shared epilogue (pop DS; jmp 0AE5: pop ES; popa; ret far)
+        m.DS = m.Pop16();   // 0A95 pop DS
+        m.ES = m.Pop16();   // 0AE5 pop ES
+        m.PopA();            // 0AE6 popa
+    }
+
+    /// <summary>1CFC:0B8F (veneer slot 0163) SetRowScale — AX = AX * 0x140
+    /// (320); caches the low word of the product in CS:[0198], the screen-buffer
+    /// base offset consumed by ScreenOffsetFromCoords (0B99). `mul DX` leaves the
+    /// high word in DX (a side effect the caller does not rely on) and sets
+    /// CF=OF=(high!=0). `ret far`.</summary>
+    public static void SetRowScale(Machine16 m)
+    {
+        m.R.DX = 0x0140;                                 // 0B8F BA4001  mov DX,0x140
+        var (lo, hi) = Machine16.Mul16(m.R.AX, m.R.DX);   // 0B92 F7E2     mul DX -> DX:AX
+        m.R.AX = lo;                                          // low word
+        m.R.DX = hi;                                             // MUL leaves the high word in DX
+        m.CarryFlag = m.OverflowFlag = (hi != 0);   // MUL flags: CF=OF=(upper!=0)
+        m.Wr16(m.CS, 0x0198, m.R.AX);               // 0B94 2EA39801  mov CS:[0198],AX
+    }                                                         // 0B98 CB      ret far
+
+    /// <summary>1CFC:0BB5 (veneer slot 013F) PlotPixel — computes the screen
+    /// offset for the coordinate in BX (via ScreenOffsetFromCoords 0B99, which
+    /// also consumes DX), restores BX, then stores AL to ES:[DI] (the frame
+    /// buffer — the caller sets ES=0xA000). `ret far`; stosb leaves flags alone.</summary>
+    public static void PlotPixel(Machine16 m)
+    {
+        m.Push16(m.R.BX);          // 0BB5 push BX
+        ScreenOffsetFromCoords(m); // 0BB6 call 0B99 -> DI
+        m.R.BX = m.Pop16();        // 0BB9 pop BX
+        m.Stosb();                 // 0BBA stos ES:[DI],AL
+    }                              // 0BBB ret far
 }
