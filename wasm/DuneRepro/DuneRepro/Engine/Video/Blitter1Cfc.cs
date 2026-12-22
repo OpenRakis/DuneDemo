@@ -635,4 +635,73 @@ public static class Blitter1Cfc
         m.R.BX = m.Pop16();        // 0BB9 pop BX
         m.Stosb();                 // 0BBA stos ES:[DI],AL
     }                              // 0BBB ret far
+
+    /// <summary>1CFC:0932 (veneer slot 0154) — full video-mode-13h init:
+    /// programs the mode via INT 10h (AX=0x13), records the caller's AL in the
+    /// 8-&gt;6-bit DAC select byte CS:[01B2], flushes pending dirty rows
+    /// (call 0A98 = ScanRunsAndOutputDac), enables interrupts (sti), derives the
+    /// VGA input-status port from the BIOS data area (ES=0x0040; DX=ES:[0063];
+    /// DL+=6 -&gt; CS:[0194], i.e. 0x3DA on real DOS) and synchronises to the
+    /// vertical-retrace line by waiting for its status bit to toggle, updating
+    /// CS:[0196]/[0197].
+    ///
+    /// Faithfulness notes:
+    /// • The 093E `push CS` + 093F `call near 0A98` + 0A98 `ret far` sequence is
+    ///   SP-neutral and CS-invariant as a whole (the far-ret consumes the pushed
+    ///   CS and the call's IP). ScanRunsAndOutputDac is itself stack-balanced, so
+    ///   a plain managed call reproduces it; the `push CS` is intentionally NOT
+    ///   modeled (it would otherwise leave a stray word on the stack).
+    /// • `pushf`/`popf` (093D/097C) bracket the body, so the caller's flags
+    ///   (including IF) survive the call; the `sti` at 0942 is therefore transient.
+    /// • `add DL,6` (094D) leaves flags that are dead — `and AL,8` (0956)
+    ///   overwrites them before any branch reads them — so they are not modeled.
+    /// • `not CS:[0196]` (0970) does not touch flags on the 8086, so the flags
+    ///   set by `cmp SI,DI` (096E, modeled by Sub16) survive to the `jae` (0975).
+    /// • Every CS:[019x]/[01B2] access carries the original's 0x2E (CS override)
+    ///   prefix, so it goes through m.CS. The read-side accessors
+    ///   (Word0194/Byte0196/Byte0197) use m.DS — the original's reader and
+    ///   writer segment prefixes genuinely differ; that is preserved here.
+    ///
+    /// HOST DEPENDENCY: the host must seed the BDA word at physical 0x463
+    /// (ES:0063) with 0x3D4 and back port CS:[0194] (derived here as 0x3DA) with
+    /// a status register whose bit 3 actually toggles, or WaitVgaStatusBit spins
+    /// until its 0x64 timeout — exactly as it would on real hardware with a dead
+    /// retrace line.</summary>
+    public static void InitVideoMode13h(Machine16 m)
+    {
+        m.Push16(m.R.AX);                          // 0932 50          push AX
+        m.R.AX = 0x0013;                                 // 0933 B81300      mov AX,0x13 (mode 13h)
+        m.Int(0x10);                                              // 0936 CD10          int 0x10 (set video mode)
+        m.R.AX = m.Pop16();                         // 0938 58          pop AX (restore caller's AX)
+        m.Wr8(m.CS, 0x01B2, m.R.AL);     // 0939 2EA2B201      mov CS:[01B2],AL (DAC 8->6 select)
+        m.Push16(m.FlagRegister16);                      // 093D 9C          pushf
+        // 093E push CS + 093F call near 0A98 + 0A98 `ret far`: an SP-neutral,
+        // CS-invariant pair (see summary) -> plain call; push CS not modeled.
+        ScanRunsAndOutputDac(m);                            // 093F E85601      call 0A98 (flush dirty rows)
+        m.InterruptFlag = true;                                        // 0942 FB          sti
+        m.R.AX = 0x0040;                                 // 0943 B84000      mov AX,0x40
+        m.ES = m.R.AX;                                               // 0946 8EC0          mov ES,AX (ES=0x40: BDA)
+        m.R.DX = m.Rd16(m.ES, 0x0063);     // 0948 268B166300    mov DX,ES:[0063] (BDA video port base)
+        m.R.DL = (byte)(m.R.DL + 6);                        // 094D 80C206      add DL,6 (flags dead, see summary)
+        m.Wr16(m.CS, 0x0194, m.R.DX); // 0950 2E89169401    mov CS:[0194],DX (VGA input status port)
+        // Retrace sync: sample the status bit, then WaitVgaStatusBit (097E)
+        // returns CF — true when the bit toggled (stc path), false on its 0x64
+        // timeout. Each `jae` (CF=0) bails to the epilogue.
+        m.R.AL = m.In8(m.R.DX);                               // 0955 EC          in AL,DX
+        m.R.AL = (byte)(m.R.AL & 8);                              // 0956 2408        and AL,8 (isolate bit 3)
+        WaitVgaStatusBit(m);                                             // 0958 E82300      call 097E
+        if (!m.CarryFlag) goto retraceDone;                // 095B 731F        jae 097C
+        WaitVgaStatusBit(m);                                             // 095D E81E00      call 097E
+        if (!m.CarryFlag) goto retraceDone;                // 0960 731A        jae 097C
+        m.R.DI = m.R.SI;                                               // 0962 8BFE        mov DI,SI
+        m.Wr8(m.CS, 0x0197, m.R.AH);        // 0964 2E88269701    mov CS:[0197],AH (expected vsync bit)
+        WaitVgaStatusBit(m);                                             // 0969 E81200      call 097E
+        if (!m.CarryFlag) goto retraceDone;                // 096C 730E        jae 097C
+        m.Sub16(m.R.SI, m.R.DI);                                   // 096E 3BF7        cmp SI,DI (sets flags)
+        m.Wr8(m.CS, 0x0196, (byte)~m.Rd8(m.CS, 0x0196)); // 0970 2EF6169601 not CS:[0196] (flags untouched)
+        if (!m.CarryFlag) goto retraceDone;                // 0975 7305        jae 097C
+        m.Wr8(m.CS, 0x0197, m.R.AH);        // 0977 2E88269701    mov CS:[0197],AH
+    retraceDone:
+        m.FlagRegister16 = m.Pop16();                 // 097C 9D          popf (restore caller flags)
+    }                                                          // 097D CB          ret far
 }
