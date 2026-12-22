@@ -9,6 +9,12 @@
 //
 // Pixel addressing: the original computes framebuffer offsets with
 // ScreenOffsetFromCoords (1CFC:0B99), reproduced faithfully in Blitter.cs.
+//
+// Memory model: the demo addresses video through the full 64 KiB A000 segment
+// (A000:0000–A000:FFFF). The first 0xFA00 bytes are the mode-13h framebuffer;
+// the trailing 1536 bytes (A000:FA00–FFFF) are the demo's video-tail scratch
+// region — MaskedRowDraw (1CFC:14CD) backs display rows up there, and
+// CopyStridedRowsFromTail (1CFC:1585) reads them back with 16-bit offset wrap.
 namespace DuneRepro.Engine.Video;
 
 public sealed class VgaScreen
@@ -17,8 +23,14 @@ public sealed class VgaScreen
     public const int Height = 200;
     public const int FramebufferSize = Width * Height; // 64000 = 0xFA00
 
-    /// <summary>Packed framebuffer: one byte (DAC palette index) per pixel.</summary>
-    public readonly byte[] Framebuffer = new byte[FramebufferSize];
+    /// <summary>The full 64 KiB A000 segment. Framebuffer indices 0..0xF9FF are
+    /// packed pixels; 0xFA00..0xFFFF are the video-tail scratch region.</summary>
+    public readonly byte[] Segment = new byte[0x10000];
+
+    /// <summary>Packed framebuffer: one byte (DAC palette index) per pixel.
+    /// Framebuffer is the first 0xFA00 bytes of <see cref="Segment"/>; the
+    /// original's 16-bit ES:[DI]/ES:[BX] accesses wrap inside this segment.</summary>
+    public byte[] Framebuffer => Segment;
 
     /// <summary>DAC palette: 256 entries x 3 channels (R,G,B), 6 bits each (0..63),
     /// exactly as on real VGA hardware.</summary>
