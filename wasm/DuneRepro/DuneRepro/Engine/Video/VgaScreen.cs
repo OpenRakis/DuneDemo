@@ -36,10 +36,6 @@ public sealed class VgaScreen
     /// exactly as on real VGA hardware.</summary>
     public readonly byte[] Palette = new byte[256 * 3];
 
-    /// <summary>Screen-buffer base offset added to every computed offset — the
-    /// original's CS:[0198] global slot (see Blitter.ScreenOffsetFromCoords).</summary>
-    public ushort BaseOffset;
-
     public void SetPalette(int index, byte r, byte g, byte b)
     {
         Palette[index * 3 + 0] = r;

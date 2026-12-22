@@ -64,9 +64,9 @@ public static class Blitter
     /// framebuffer offset computed from BX/DX. Original: push BX; DI =
     /// ScreenOffsetFromCoords(BX,DX); pop BX; Stosb ES:[DI],AL (caller sets
     /// ES=0xA000). Natively the ES=0xA000 write becomes a Framebuffer index.</summary>
-    public static void PlotPixel(VgaScreen screen, int bx, int dx, byte value)
+    public static void PlotPixel(VgaScreen screen, CsGlobals g, int bx, int dx, byte value)
     {
-        int di = ScreenOffsetFromCoords(bx, dx, screen.BaseOffset);
+        int di = ScreenOffsetFromCoords(bx, dx, g.Word0198);
         screen.Framebuffer[di] = value;
     }
 
