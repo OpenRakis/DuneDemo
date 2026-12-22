@@ -279,4 +279,133 @@ public static class Blitter
         // count = converted CX, DAC index = BL = (BX_entry/3)&0xFF.
         WriteDacPixels(screen, g, g.Scratch, bxE, cxC, bxC & 0xFF);
     }
+
+    // =====================================================================
+    // ExpandByN magnifier family (1CFC:2E44/2E8E/2EC6) + table dispatch.
+    //
+    // Each ExpandByN reads CX source bytes from the caller-supplied source
+    // array (the original's DS segment) at a stride of N (ExpandBy2 stride 2,
+    // ExpandBy4 stride 4, ExpandBy8 stride 8 — confirmed byte-for-byte against
+    // the live emulator: `lods AL,DS:[SI]` followed by `inc SI`/`add SI,3`/
+    // `add SI,7`), duplicates each into a 16-bit word pattern (AX = byte*0x101)
+    // and scatters it across N rows of the ES display framebuffer (base slot
+    // Word0198 = rowScale*320). The original's per-group push/pop of SI/DI
+    // means each group of source bytes restarts the SI/DI cursors from the
+    // group base, so the group base advances by a fixed stride per group
+    // (0x280 / 0x500 / 0xA00). Natively the DS/ES segments collapse to
+    // (source array, framebuffer); the 8086 stack/flag mechanics of
+    // PopCxEpilogue (AX = SS:[BP]-BX-0x24, CF from the subtract) are caller
+    // facing return details that collapse natively — the engine will read the
+    // expansion result from the framebuffer directly.
+    // =====================================================================
+
+    /// <summary>Writes a 16-bit little-endian word at a 16-bit framebuffer
+    /// offset (the original's Wr16(ES, off, val)). Offsets are used as-is; the
+    /// demo keeps them inside the 64000-byte mode-13h framebuffer.</summary>
+    private static void WriteWord16(byte[] framebuffer, int offset, int value)
+    {
+        framebuffer[offset] = (byte)value;
+        framebuffer[offset + 1] = (byte)(value >> 8);
+    }
+
+    /// <summary>Writes a 32-bit little-endian dword at a framebuffer offset
+    /// (the original's Wr32(ES, off, val)).</summary>
+    private static void WriteDword32(byte[] framebuffer, int offset, int value)
+    {
+        framebuffer[offset + 0] = (byte)value;
+        framebuffer[offset + 1] = (byte)(value >> 8);
+        framebuffer[offset + 2] = (byte)(value >> 16);
+        framebuffer[offset + 3] = (byte)(value >> 24);
+    }
+
+    /// <summary>1CFC:2EC6 ExpandBy2 — 2x magnifier. CX source bytes read at
+    /// stride 2 become duplicated 16-bit words at DI and DI+0x140 (a 2-row
+    /// block), CX&gt;&gt;1 groups each advancing the SI/DI group base 0x280. The
+    /// stride-2 source read (lodsb + inc SI) is verified against the live
+    /// emulator.</summary>
+    public static void ExpandBy2(VgaScreen screen, CsGlobals g, byte[] source, int si, int cx)
+    {
+        int w = g.Word0198;
+        si = (si + w) & 0xFFFF;             // SI = Add16(SI, Word0198)
+        int groups = (cx & 0xFFFF) >> 1;    // CX >>= 1 (logical)
+        int siBase = si, diBase = w;
+        do
+        {
+            for (int j = 0; j < 0x00A0; j++)   // 160 source bytes = one 320-wide half-row
+            {
+                int al = source[(siBase + j * 2) & 0xFFFF];   // Rd8(DS, SI), stride 2
+                int ax = (al << 8) | al;                       // AH=AL -> AX=byte*0x101
+                WriteWord16(screen.Framebuffer, (diBase + j * 2 + 0x0140) & 0xFFFF, ax);
+                WriteWord16(screen.Framebuffer, (diBase + j * 2) & 0xFFFF, ax);
+            }
+            siBase = (siBase + 0x0280) & 0xFFFF;   // pop SI; add SI,0x280
+            diBase = (diBase + 0x0280) & 0xFFFF;   // pop DI; add DI,0x280
+            groups = (groups - 1) & 0xFFFF;
+        } while (groups != 0);
+    }
+
+    /// <summary>1CFC:2E8E ExpandBy4 — 4x magnifier. Each source byte (read at
+    /// stride 4) becomes four duplicated words down 4 rows (+0x140 per scatter
+    /// step; the original's per-byte DI -= 0x4FC folds into a net +4 per source
+    /// byte, so byte j writes from base diBase + 4j). CX&gt;&gt;2 groups advance
+    /// the SI/DI group base 0x500.</summary>
+    public static void ExpandBy4(VgaScreen screen, CsGlobals g, byte[] source, int si, int cx)
+    {
+        int w = g.Word0198;
+        si = (si + w) & 0xFFFF;
+        int groups = (cx & 0xFFFF) >> 2;    // CX >>= 2
+        int siBase = si, diBase = w;
+        do
+        {
+            for (int j = 0; j < 0x0050; j++)   // 80 source bytes
+            {
+                int al = source[(siBase + j * 4) & 0xFFFF];   // stride 4
+                int ax = (al << 8) | al;
+                int di = (diBase + j * 4) & 0xFFFF;  // per-byte DI cursor: 4 scatter steps (+0x140 each) minus the 0x4FC fold = +4/byte
+                for (int dx = 4; dx != 0; dx--)
+                {
+                    WriteWord16(screen.Framebuffer, di & 0xFFFF, ax);
+                    int index = (di + 2) & 0xFFFF;             // DF=0 -> +2
+                    WriteWord16(screen.Framebuffer, index, ax);
+                    di = (index + 2 + 0x013C) & 0xFFFF;         // DI = index+2; DI += 0x13C -> +0x140/step
+                }
+            }
+            siBase = (siBase + 0x0500) & 0xFFFF;   // group advance
+            diBase = (diBase + 0x0500) & 0xFFFF;
+            groups = (groups - 1) & 0xFFFF;
+        } while (groups != 0);
+    }
+
+    /// <summary>1CFC:2E44 ExpandBy8 — 8x magnifier. Each source byte (read at
+    /// stride 8) becomes eight duplicated dword pairs (EAX = the byte pattern
+    /// twice, 8 bytes per row) down 8 rows; the original's per-byte DI -= 0x9F8
+    /// folds into a net +8 per source byte, so byte j writes from base
+    /// diBase + 8j. CX&gt;&gt;3 groups advance the SI/DI group base 0xA00.</summary>
+    public static void ExpandBy8(VgaScreen screen, CsGlobals g, byte[] source, int si, int cx)
+    {
+        int w = g.Word0198;
+        si = (si + w) & 0xFFFF;
+        int groups = (cx & 0xFFFF) >> 3;    // CX >>= 3
+        int siBase = si, diBase = w;
+        do
+        {
+            for (int j = 0; j < 0x0028; j++)   // 40 source bytes
+            {
+                int al = source[(siBase + j * 8) & 0xFFFF];   // stride 8
+                int word1 = (al << 8) | al;                    // AX = byte*0x101
+                uint eax = (uint)((uint)word1 << 16 | (uint)word1);  // EAX = 32-bit pattern
+                int di = (diBase + j * 8) & 0xFFFF;  // per-byte DI cursor: 8 scatter steps (+0x140 each) minus the 0x9F8 fold = +8/byte
+                for (int dx = 8; dx != 0; dx--)
+                {
+                    WriteDword32(screen.Framebuffer, di & 0xFFFF, (int)eax);
+                    WriteDword32(screen.Framebuffer, (di + 4) & 0xFFFF, (int)eax);
+                    di = ((di + 8) & 0xFFFF) + 0x0138;   // DI += 8; DI += 0x138 -> +0x140/step
+                    di &= 0xFFFF;
+                }
+            }
+            siBase = (siBase + 0x0A00) & 0xFFFF;   // group advance
+            diBase = (diBase + 0x0A00) & 0xFFFF;
+            groups = (groups - 1) & 0xFFFF;
+        } while (groups != 0);
+    }
 }
