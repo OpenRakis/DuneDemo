@@ -38,4 +38,159 @@ public static class Blitter
     {
         Array.Clear(screen.Framebuffer, 0, 0xFA00);
     }
+
+    /// <summary>1CFC:09E7 ConvertPixelCountToRows — converts a pixel count in
+    /// CX to a row count, and divides BX by 3. Original: push DX; BX = BX/3
+    /// (unsigned 16-bit div); word2 = CX-0x300 (16-bit wrap); if word2 &gt;=
+    /// 0x300 then CX=0x100 else CX = word2/3; pop DX. BX and CX are the only
+    /// effects carried natively (DX is preserved by the caller).</summary>
+    public static void ConvertPixelCountToRows(ref int bx, ref int cx)
+    {
+        bx = (bx & 0xFFFF) / 3;                 // unsigned 16-bit / 3
+        int word2 = (cx - 0x300) & 0xFFFF;      // 16-bit wrap
+        if (((ushort)word2) >= 0x300) cx = 0x100;
+        else cx = ((((ushort)word2) / 3) & 0xFFFF);
+    }
+
+    /// <summary>1CFC:0B8F SetRowScale — BaseOffset (slot Word0198) =
+    /// (AX * 0x140) &amp; 0xFFFF. Original: DX=0x140; Mul16(AX,DX); AX=low
+    /// word; Wr16(CS,0x0198,AX). Only the low word is stored.</summary>
+    public static void SetRowScale(CsGlobals g, int ax)
+    {
+        g.Word0198 = (ushort)((ax * 0x140) & 0xFFFF);
+    }
+
+    /// <summary>1CFC:0BB5 PlotPixel — stores one palette index at the
+    /// framebuffer offset computed from BX/DX. Original: push BX; DI =
+    /// ScreenOffsetFromCoords(BX,DX); pop BX; Stosb ES:[DI],AL (caller sets
+    /// ES=0xA000). Natively the ES=0xA000 write becomes a Framebuffer index.</summary>
+    public static void PlotPixel(VgaScreen screen, int bx, int dx, byte value)
+    {
+        int di = ScreenOffsetFromCoords(bx, dx, screen.BaseOffset);
+        screen.Framebuffer[di] = value;
+    }
+
+    /// <summary>16x16 -&gt; 32 unsigned multiply split into low/high 16-bit words,
+    /// matching the 8086 MUL semantics used by the fixed-point path. Callers
+    /// here only pass operands whose product fits in a positive Int32.</summary>
+    private static (int lo, int hi) Mul16(int a, int b)
+    {
+        int product = a * b;
+        return (product & 0xFFFF, (product >> 16) & 0xFFFF);
+    }
+
+    /// <summary>1CFC:0AE8 WriteDacPixels — streams pixel data to the VGA DAC.
+    /// Original: DS=ES(entry); SI=DX (source offset); BL = DAC write index;
+    /// CX = pixel count. Optional status-port polling (Byte0196) is VGA vsync
+    /// timing, a no-op natively. Byte01B2==0: rep outsb streams CX*3 raw bytes
+    /// to 0x3C9 filling CX palette entries from the DAC index. Byte01B2!=0:
+    /// per-pixel 32-bit fixed-point luminance (weights 0x2666/0x4B85/0x0E14)
+    /// reduced to a grayscale byte written three times. The source is supplied
+    /// as (source, sourceOffset); the DAC index selects the first palette entry.</summary>
+    public static void WriteDacPixels(VgaScreen screen, CsGlobals g, byte[] source, int sourceOffset, int count, int dacIndex)
+    {
+        if (g.Byte01B2 == 0)
+        {
+            int n = (count * 3) & 0xFFFF;   // mov AX,CX; add CX,CX; add CX,AX (16-bit)
+            int paletteBase = (dacIndex & 0xFFFF) * 3;
+            for (int i = 0; i < n; i++)
+                screen.Palette[paletteBase + i] = source[sourceOffset + i];
+        }
+        else
+        {
+            for (int p = 0; p < count; p++)
+            {
+                int si = sourceOffset + p * 3;
+                int r = source[si + 0] & 0x3F;
+                int gg = source[si + 1] & 0x3F;
+                int b = source[si + 2] & 0x3F;
+
+                // BP:BX accumulator, split the way the original splits it:
+                // BP = low 16 bits, BX = high 16 bits. Each step reproduces the
+                // 8086 16-bit wrap and the carry between the halves.
+                (int lo, int hi) = Mul16(r, 0x2666);
+                int bp = lo;
+                int bx = hi;
+                (lo, hi) = Mul16(gg, 0x4B85);
+                int sumLo = bp + lo;
+                int carry = sumLo >> 16;
+                bp = sumLo & 0xFFFF;
+                bx = (bx + hi + carry) & 0xFFFF;
+                (lo, hi) = Mul16(b, 0x0E14);
+                sumLo = bp + lo;
+                carry = sumLo >> 16;
+                bp = sumLo & 0xFFFF;
+                bx = (bx + hi + carry) & 0xFFFF;
+
+                // shl BP,1 (CF = old BP bit15); rcl BX,1 (BX = (BX<<1)|CF)
+                int cf = (bp >> 15) & 1;
+                bp = (bp << 1) & 0xFFFF;
+                bx = ((bx << 1) | cf) & 0xFFFF;
+
+                // add BP,0x8000 (CF = overflow); adc BL,0 (BL += CF)
+                int s = bp + 0x8000;
+                int carry2 = s >> 16;
+                bp = s & 0xFFFF;
+                int bl = (bx & 0x00FF) + carry2;
+                bx = (bx & 0xFF00) | (bl & 0x00FF);
+
+                byte gray = (byte)(bx & 0x00FF);   // low byte of BX, written 3x
+                int entry = (dacIndex + p) & 0xFFFF;
+                screen.Palette[entry * 3 + 0] = gray;
+                screen.Palette[entry * 3 + 1] = gray;
+                screen.Palette[entry * 3 + 2] = gray;
+            }
+        }
+    }
+
+    /// <summary>1CFC:0A98 ScanRunsAndOutputDac — scans the 256-byte dirty map
+    /// (CsGlobals.DirtyMap, originally ES:0x01B4) for runs of non-zero entries
+    /// and streams each run to the DAC. If the dirty flag (Byte01B3) is clear
+    /// the original is a bare ret-far carrying CMP-equal flags; natively there
+    /// are no flags, so it simply returns. For each run the source offset is
+    /// 0x05B4+3*j and the DAC write index is j (j = run-start index); the
+    /// 0x05B4 base is absorbed by indexing Scratch from 0. Finally the dirty
+    /// map (0x80 words) is cleared.</summary>
+    public static void ScanRunsAndOutputDac(VgaScreen screen, CsGlobals g)
+    {
+        if (g.Byte01B3 == 0) return;
+        g.Byte01B3 = 0;
+
+        int di = 0x01B4;          // ES:0x01B4 == DirtyMap[di-0x01B4]
+        int cx = 0x0100;
+        bool zf;
+        do
+        {
+            // repe scasb (AL=0): skip zeros, stop at first non-zero or CX=0.
+            zf = true;
+            while (cx != 0)
+            {
+                zf = (g.DirtyMap[di - 0x01B4] == 0);
+                di++;
+                cx--;
+                if (!zf) break;
+            }
+            if (zf) break;                     // whole map clean
+            di--;                               // dec DI -> first non-zero byte
+            cx++;                                // inc CX
+            int word1 = cx;                       // BX = 0x100-j basis
+            // repne scasb: skip the non-zero run, stop at first zero or CX=0.
+            while (cx != 0)
+            {
+                zf = (g.DirtyMap[di - 0x01B4] == 0);
+                di++;
+                cx--;
+                if (zf) break;
+            }
+            int pushedCx = cx;
+            if (zf) cx++;                         // inc CX only on the ZF=1 path
+            int runLength = (0 - ((cx - word1) & 0xFFFF)) & 0xFFFF;   // neg CX
+            int j = (0x0100 - word1) & 0xFFFF;     // run-start index
+            WriteDacPixels(screen, g, g.Scratch, 3 * j, runLength, j);
+            cx = pushedCx;
+        } while (cx != 0);
+
+        // Clear the 0x80-word dirty map at ES:0x01B4.
+        Array.Clear(g.DirtyMap, 0, g.DirtyMap.Length);
+    }
 }
