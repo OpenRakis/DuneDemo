@@ -17,7 +17,7 @@ namespace DuneRepro.Engine.Video;
 using System;
 using DuneRepro.Engine.Virtual8086;
 
-public static class Blitter1Cfc
+public static partial class Blitter1Cfc
 {
     // Global slots (memory-backed in the original; see CsGlobals.cs /
     // DsGlobals.cs in the dump). Accessed through the live segment registers,

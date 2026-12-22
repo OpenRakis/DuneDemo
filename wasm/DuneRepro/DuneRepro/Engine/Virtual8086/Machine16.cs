@@ -353,6 +353,18 @@ public sealed class Machine16
         return r;
     }
 
+    /// <summary>DEC byte: ZF/SF/OF/AF/PF set, CF preserved (8086 semantics).</summary>
+    public byte Dec8(byte a)
+    {
+        byte r = (byte)(a - 1);
+        AuxiliaryFlag = (a & 0x0F) == 0;
+        OverflowFlag = a == 0x80; // 8086 DEC OF: operand was -128
+        SignFlag = (r & 0x80) != 0;
+        ZeroFlag = r == 0;
+        ParityFlag = Parity(r);
+        return r;
+    }
+
     /// <summary>ADD byte: full flags (used as Alu8.Add in the decoders).</summary>
     public byte Add8(byte a, byte b)
     {
@@ -477,6 +489,12 @@ public sealed class Machine16
         ushort v = Rd16(DS, (ushort)R.SI);
         R.SI = (ushort)(R.SI + (ushort)(2 * DirStep));
         return v;
+    }
+
+    /// <summary>XLAT: AL = DS:[BX+AL]. Flags unaffected.</summary>
+    public void Xlat()
+    {
+        R.AL = Rd8(DS, (ushort)(R.BX + R.AL));
     }
 
     /// <summary>STOSB: ES:[DI] = AL; DI += step. Flags unaffected.</summary>
