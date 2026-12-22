@@ -35,6 +35,13 @@ public sealed class CsGlobals
     // non-zero entries and streams each run to the DAC via WriteDacPixels.
     public readonly byte[] DirtyMap = new byte[256];
 
+    // --- Display row buffer, CS:0x02B4..0x05B3 (768 bytes) ---
+    // CopyRowToDisplay / BlitScratchRowToDisplay / ContrastBlend read/write the
+    // display row here. Modelled as its own array indexed from 0, so original
+    // absolute offset 0x02B4+X becomes Display[X]. It sits immediately below the
+    // scratch buffer (0x05B4 - 0x02B4 = 0x300), hence the same 768-byte size.
+    public readonly byte[] Display = new byte[768];
+
     // --- Scratch row buffer, CS:0x05B4.. ---
     // ScanRunsAndOutputDac reads DAC source data from CS:0x05B4 + 3*j (j =
     // dirty-map index), i.e. three source bytes per dirty-map entry. Modelled

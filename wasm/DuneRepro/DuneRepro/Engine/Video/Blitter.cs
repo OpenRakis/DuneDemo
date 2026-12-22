@@ -193,4 +193,90 @@ public static class Blitter
         // Clear the 0x80-word dirty map at ES:0x01B4.
         Array.Clear(g.DirtyMap, 0, g.DirtyMap.Length);
     }
+
+    /// <summary>1CFC:09A8 CompareAndCopyRow — compares CX source bytes at
+    /// (source, sourceOffset) against the scratch row Scratch[BX..]. On any
+    /// mismatch it sets the dirty flag, copies all CX source bytes into the
+    /// scratch row, and marks the converted dirty-map range. The original is
+    /// fully stack-neutral (caller BX/CX restored), so BX/CX are value
+    /// parameters here; the converted values are used only internally.</summary>
+    public static void CompareAndCopyRow(byte[] source, int sourceOffset, CsGlobals g, int bx, int cx)
+    {
+        bool mismatch = false;
+        for (int i = 0; i < cx; i++)
+        {
+            if (source[sourceOffset + i] != g.Scratch[bx + i]) { mismatch = true; break; }
+        }
+        if (!mismatch) return;
+
+        g.Byte01B3 = 1;                                      // dirty flag CS:[01B3]
+        Array.Copy(source, sourceOffset, g.Scratch, bx, cx);    // rep movsb source->scratch
+        int bxC = bx, cxC = cx;
+        ConvertPixelCountToRows(ref bxC, ref cxC);              // BX/=3, CX converted
+        for (int i = 0; i < cxC; i++) g.DirtyMap[bxC + i] = 1; // rep stosb dirty map
+    }
+
+    /// <summary>1CFC:0A06 CopyRowToDisplay — copies CX bytes from the caller
+    /// source into the display row Display[BX..]. The original reads BX but
+    /// never modifies it (and restores CX/SI/DI), so BX/CX are value
+    /// parameters. Natively the ES=CS write target becomes Display[].</summary>
+    public static void CopyRowToDisplay(byte[] source, int sourceOffset, CsGlobals g, int bx, int cx)
+    {
+        Array.Copy(source, sourceOffset, g.Display, bx, cx);
+    }
+
+    /// <summary>1CFC:0A1E CopyScratchToDisplay (also reached through the far
+    /// wrapper at 0A2E, which only shoves segments/registers and collapses to
+    /// this call natively) — copies the 768-byte scratch row buffer onto the
+    /// display row buffer. The original steps with the direction flag; the demo
+    /// runs DF=0, so this is a straight forward copy Display[0..767] =
+    /// Scratch[0..767].</summary>
+    public static void CopyScratchToDisplay(CsGlobals g)
+    {
+        Array.Copy(g.Scratch, 0, g.Display, 0, g.Display.Length);
+    }
+
+    /// <summary>1CFC:0A3C BlitScratchRowToDisplay — copies CX bytes from the
+    /// scratch row into the display row at the same BX offset, clears the
+    /// scratch source, sets the dirty flag and marks the converted dirty-map
+    /// range. Caller GPRs are restored by the original's pusha/popa, so BX/CX
+    /// are value parameters.</summary>
+    public static void BlitScratchRowToDisplay(CsGlobals g, int bx, int cx)
+    {
+        Array.Copy(g.Scratch, bx, g.Display, bx, cx);   // scratch -> display
+        Array.Clear(g.Scratch, bx, cx);                 // clear scratch source
+        g.Byte01B3 = 1;                                 // dirty flag (Stosb at 01B3)
+        int bxC = bx, cxC = cx;
+        ConvertPixelCountToRows(ref bxC, ref cxC);
+        for (int i = 0; i < cxC; i++) g.DirtyMap[bxC + i] = 1;
+    }
+
+    /// <summary>1CFC:0A69 ContrastBlend — for CX pixels blends the display row
+    /// against the scratch row in place: new = scratch + (display - scratch)/DL,
+    /// where DL = entry AL (guarded to 1 when AL==0). The divide is a signed
+    /// 16/8 idiv (cbw + idiv DL, truncating toward zero — C# integer division
+    /// matches). Then converts the count and streams the blended scratch row to
+    /// the DAC. Caller GPRs are restored by the original's pusha/popa, so
+    /// BX/CX are value parameters; the DAC source offset is the ORIGINAL BX
+    /// (before the /3), exactly as the original pops DX = 0x05B4+BX_entry.</summary>
+    public static void ContrastBlend(VgaScreen screen, CsGlobals g, int bx, int cx, int al)
+    {
+        int divisor = ((al & 0xFF) == 0) ? 1 : (al & 0xFF);  // divisor guard at 0A70-0A76
+        sbyte d = (sbyte)divisor;                              // idiv treats DL as signed
+        int bxE = bx & 0xFFFF;
+        for (int i = 0; i < cx; i++)
+        {
+            int displayByte = g.Display[bxE + i];                  // Lodsb (display source)
+            int scratchByte = g.Scratch[bxE + i];                   // Rd8(DS:[DI])
+            int diff = (displayByte - scratchByte) & 0xFF;           // Sub8
+            short signedDiff = (sbyte)diff;                          // cbw sign-extend
+            int q = signedDiff / d;                                   // idiv (signed 16/8)
+            g.Scratch[bxE + i] = (byte)((q + scratchByte) & 0xFF);    // Add8 + Stosb (in place)
+        }
+        int bxC = bxE, cxC = cx;
+        ConvertPixelCountToRows(ref bxC, ref cxC);
+        // WriteDacPixels source = Scratch[BX_entry..] (original pops DX=0x05B4+BX_entry),
+        // count = converted CX, DAC index = BL = (BX_entry/3)&0xFF.
+        WriteDacPixels(screen, g, g.Scratch, bxE, cxC, bxC & 0xFF);
+    }
 }
