@@ -718,13 +718,24 @@ public sealed partial class AdlibModulePlayer
     }
 
     /// <summary>
-    /// 8-bit logical shift right with the 8086 byte-shift rule: a count of
-    /// 8 or more yields 0 (the target's counts come from CL and reach 255).
+    /// 8-bit logical shift right, using Spice86's 386 semantics: the count is
+    /// masked to 5 bits (<c>count &amp;= 0x1F</c>, as in Spice86's Alu8.Shr), then
+    /// the byte rule applies — masked-count 0 → unchanged, 1..8 → value&gt;&gt;c,
+    /// 9..31 → 0. The two candidate rules (8086: count&gt;=8 → 0, no masking; 386:
+    /// count&amp;0x1F) differ only when count&gt;=32 and count mod 32 is in [0,7].
+    /// VERIFIED behaviorally inert for WORMINTR: a full 2,000,000-tick model capture
+    /// is byte-identical under both rules (m-masked.txt == m-8086rule.txt, 387,858
+    /// lines), i.e. the demo's polarity-shift counts never land in a divergence
+    /// window. Kept as the 386 form to mirror the oracle exactly; see
+    /// docs\re\MCP-COMPARISON.md §4 D6.
     /// </summary>
     private static int ShiftRight8(int value, int count)
     {
         value &= 0xFF;
-        return count >= 8 ? 0 : (value >> count) & 0xFF;
+        int c = count & 0x1F;
+        if (c == 0) return value;
+        if (c <= 8) return (value >> c) & 0xFF;
+        return 0;
     }
 
     /// <summary>8-bit rotate right through a byte.</summary>

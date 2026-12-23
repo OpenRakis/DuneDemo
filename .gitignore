@@ -449,3 +449,16 @@ tools/re_inventory.db
 
 # machine-local MCP server config
 .mcp.json
+
+# MCP-comparison captures (regenerable scratch; tools + evidence are tracked)
+/wasm/tools/mcpcompare/m-*.txt
+/wasm/tools/mcpcompare/*-capture*.txt
+/wasm/tools/mcpcompare/fresh*.txt
+/wasm/tools/mcpcompare/esc-*.txt
+/wasm/tools/mcpcompare/viol-*.txt
+/wasm/tools/mcpcompare/model-stream.txt
+/wasm/tools/mcpcompare/model-120s.txt
+/wasm/tools/mcpcompare/diff-*.txt
+/wasm/tools/mcpcompare/shiftprobe-samples.txt
+/m-canary.txt
+/oracle-canary.txt
