@@ -75,7 +75,7 @@ public sealed class SceneSystem
         get { lock (_seamLock) { return new Dictionary<string, int>(_seamCounts); } }
     }
 
-    private void Seam(string name, ushort address)
+    internal void Seam(string name, ushort address)
     {
         lock (_seamLock)
         {
