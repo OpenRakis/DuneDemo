@@ -1,0 +1,132 @@
+# Step 2 — Full demo runtime (real OPL3FM sink, tick loop, scene composition)
+
+**Goal:** a desktop `DuneRepro` run that **is the demo**: audible AdLib music
+from the real OPL3FM chip model, a real-time PIT-accurate tick loop, and the
+017E scene/script engine composed end-to-end (scenes advance, Esc resets the
+demo loop, Ctrl-C exits) — i.e. everything the WASM build (Step 3/4) will
+inherit, running natively first.
+
+**What already exists (input):**
+- `Engine\Core`: `DemoRandom`, `TimerWheel`, `OptionFlags`, `PitTimerChain`
+  (INT 08 chain B8DF/B92C/B947/B272, NOS-gated music call), `KeyboardHandler`
+  (INT 09 B959/BA03), `Scheduler`, `TimingCore`, `MusicControl` (017E glue:
+  MusicBridge 8499, StatusPump 842D, Restart 8472, EnsureMusicBuffer 845D,
+  Watchdog 8382, AdvanceRng1 835B, PumpEvent4 83C7, IsSoundMuted 84A8),
+  `MainLoop` (never instantiated).
+- `Engine\Music`: `AdlibModulePlayer` (+`.PatternSequencer`,
+  `.EventDispatch`), `MusicStack` composition root (wired, silent).
+- `Engine\Resources`: `AssetStore` (32 .SQZ + 9 raw files, desktop walk-up
+  and browser fetch paths), `SqzDecoder`.
+- `DuneRepro.Audio`: copied Spice86 audio sources — `Opl3Fm`, YM7128B chips,
+  `AdlibGoldOpl`, `Spice86.Audio\Backend` (CrossPlatform/DummyAudio),
+  `Filters` (Speex/IIR/RBJ).
+- 1CFC blitter family ported natively (`BlockOps`, `VideoMode`,
+  `RleDecoder`) — the video primitives exist; presentation does not.
+- `wasm\tools\musicsmoke` — proves the wiring composes and ticks.
+
+## Work items
+
+### 2A. Real OPL3FM sink (desktop audio out)
+
+- [ ] Map `Opl3Fm`'s construction dependencies
+      (`AudioRuntimeOptions`, `SoftwareMixer`, `State`, `IEmulatedClock`,
+      `IOPortDispatcher`, `bool`, `ILogger`) and decide the **minimal
+      faithful instantiation**: which of these actually affect the YM3812
+      output (chip model + mixer sample rate + clock) vs. plumbing we can
+      stub (dispatcher/logging).
+- [ ] Build `Engine\Audio\OplSinkAdapter`: implements the
+      `Action<int,int>` port-write seam — `(0x388, index)` latches,
+      `(0x389, value)` commits via `Opl3Fm.WriteRegister` (or the
+      `IOPortDispatcher` path if cleaner). MusicStack gains an
+      `oplPortWrite` injection point (already exists as a ctor param).
+- [ ] Choose the desktop output backend from the copied
+      `Spice86.Audio\Backend\CrossPlatform` sources (inspect what the `S*`
+      backend is — SDL/OpenSL/WASAPI); wire `SoftwareMixer` -> device at the
+      correct sample rate (target: whatever the original AdLib clocking implies;
+      record the decision).
+- [ ] Volume/mute path: `MusicControl.IsSoundMuted` (NOS bit 0x1000, sound
+      bits 0x0300 of the options word DS:0x3EBF) must gate the sink like the
+      target gates the music call; options word comes from the demo's config
+      parsing (DUNE.BAT-equivalent: the Spice86 run uses
+      `-a "FRA VGA ADL EMS 386"` — mirror those defaults).
+- [ ] Gate: audible music on desktop; **OPL write stream identical** to the
+      Step 1 harness capture for the same tick count (same writes => same
+      samples given the same chip model).
+
+### 2B. Real-time tick loop
+
+- [ ] `Engine\Core\DemoClock`: drives `PitTimerChain.Tick()` at
+      1193182/5957 Hz (~200.30 Hz) with a `Stopwatch`, batched catch-up
+      (accumulate elapsed, emit whole ticks, never burst more than one frame's
+      worth late), pause/resume, and a **deterministic mode** (fixed tick
+      count per frame) for A/B tests against Step 1.
+- [ ] Feed the emulated INT 1Ch/INT 08 semantics exactly as the target:
+      `PitTimerChain.Tick` already models 017E:B8DF incl. the pause gate
+      (DS:0x54BA) and loop countdown (DS:0x54B7); connect
+      `KeyboardHandler`/`IncrementPauseGate` so Esc/pause behave like the
+      original.
+- [ ] Thread model: tick loop on a dedicated thread (or timer callback) with
+      lock-free handoff into the music state; UI thread only renders.
+- [ ] Gate: music tempo matches the original running under Spice86/DOSBox
+      (beat interval audibly identical; verified by tick-count timing log).
+
+### 2C. Scene composition (the 017E engine loop)
+
+- [ ] Instantiate `MainLoop` (ctor: PitTimerChain, TimingCore, Scheduler,
+      MusicControl, ushort[] scriptStore) from a new
+      `Engine\Runtime\DemoRuntime` composition root; this replaces the
+      placeholder wiring in `MainViewModel` once complete.
+- [ ] Port the remaining 017E pieces the loop needs, in dependency order,
+      each with the usual annotation discipline (`; SSSS:OOOO (bytes)`
+      comments, semantic names per tranche):
+      - [ ] music event interpreter 017E:BA15 (`MusicControl.MusicEventInterpreter`
+            seam — currently null),
+      - [ ] buffer allocator 017E:BA52 (`BufferAllocator` seam),
+      - [ ] script interpreter + scene table walk (Scheduler/TimingCore exist;
+            the script store image comes from the demo's data files),
+      - [ ] event loop / scene state machine (docs\re\017E-part2/3 entries are
+            the spec; 392/392 functions documented).
+- [ ] Video presentation: framebuffer from the ported 1CFC blitters
+      (`BlockOps`/`VideoMode`/`RleDecoder`) -> Avalonia `WriteableBitmap`
+      (desktop) — VGA mode used by the demo (confirm from the target: mode
+      init family already ported; record actual mode/resolution/palette).
+- [ ] Input: `KeyboardHandler` (INT 09 B959/BA03) wired to the runtime;
+      Esc resets the demo loop, Ctrl-C exits (non-interactive demo contract).
+- [ ] Resource loading: heap/RLE loader path (docs\re\017E-part3) consuming
+      `AssetStore` — the demo reads its scene/script data from the .SQZ/.DAT
+      assets exactly like the original reads them from disk.
+- [ ] Gate: the desktop runtime runs the **complete original demo loop**
+      (all scenes, in order, looping) with music; Esc resets to the loop
+      start; Ctrl-C exits cleanly.
+
+### 2D. Fidelity bookkeeping
+
+- [ ] Every ported 017E function gets its `docs\re\` entry in the same
+      tranche (keep `verify_re_docs.py` at 0 missing).
+- [ ] `build.bat` stays BYTE-EXACT MATCH (asm-re untouched by this step;
+      any asm-re change must keep the gate green).
+- [ ] Runtime A/B harness: run the desktop runtime and Spice86 side by side
+      for N ticks; diff OPL write streams and frame hashes where cheap.
+
+## Dependencies
+
+- Step 1 gives the oracle that 2A/2B correctness is measured against; run
+  Step 1's harness in "desktop model" mode here (no MCP needed for the
+  A/B half).
+- Step 3 reuses 2A's `OplSinkAdapter` shape but swaps the desktop device
+  backend for the JS browser backend.
+
+## Risks
+
+- **Opl3Fm dependency weight:** the copied Spice86 audio stack may drag in
+  backend interfaces (IOPortDispatcher, emulated clock) that expect a full
+  Spice86 machine. Mitigation: implement the minimal interfaces once, in
+  `Engine\Audio`, and keep them out of the engine core.
+- **Sample-rate/clocking fidelity:** "100% faithful" audio ultimately means
+  the same waveform as real AdLib hardware; the chip model (YM3812 vs
+  YM7128B copies) must match what the original produced — settle in Step 1
+  by comparing against a reference recording if available.
+- **Scene/script volume:** the 017E script interpreter is the biggest
+  remaining port; budget it as its own tranche inside 2C.
+- **Audio thread safety:** mixer callbacks vs. tick thread; use the copied
+  Spice86 concurrency patterns rather than inventing new ones.
