@@ -19,5 +19,6 @@
       <PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>
     </PackageReference>
     <PackageReference Include="CommunityToolkit.Mvvm" />
+    <ProjectReference Include="..\DuneRepro.Audio\DuneRepro.Audio.csproj" />
   </ItemGroup>
 </Project>

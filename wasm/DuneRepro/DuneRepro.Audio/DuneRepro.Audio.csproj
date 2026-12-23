@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- The copied Spice86 sources rely on the SDK's implicit usings (System,
+         System.Collections.Generic, System.Threading, ...), exactly as in the
+         reference projects. -->
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <!--
+    Audio assembly for the WASM recreation of the Dune demo.
+
+    Copied\            reference sources imported AS-IS (see ..\tools\copy_audio_sources.py):
+                         * Copied\Spice86.Audio\   - the entire Spice86.Audio project
+                           (backends, RWQueue, filters) verbatim.
+                         * Copied\DevicesSound\    - the OPL device code from Spice86's
+                           Emulator\Devices\Sound namespace (Opl3Fm + mixer/channel
+                           infrastructure + AdLib Gold path + its YM7128B chip
+                           dependency). SoundBlaster / Midi / PcSpeaker / Gravis are
+                           deliberately NOT imported.
+    Compat\            hand-written minimal contract shims for the OUT-OF-SCOPE boundary
+                       types the copied code references (CPU State, I/O port dispatcher,
+                       emulated clock, pause handler, runtime options, port enums).
+                       No CPU / PIC / PIT / VM emulation lives in this project.
+  -->
+  <ItemGroup>
+    <!-- Microsoft.Extensions.Logging.Abstractions (ILogger) arrives transitively
+         via NukedOPL3Sharp; its version is pinned in Directory.Packages.props. -->
+    <PackageReference Include="NukedOPL3Sharp" />
+  </ItemGroup>
+</Project>
