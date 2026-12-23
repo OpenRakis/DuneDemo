@@ -124,8 +124,15 @@ inherit, running natively first.
       (`BlockOps`/`VideoMode`/`RleDecoder`) -> Avalonia `WriteableBitmap`
       (desktop) — VGA mode used by the demo (confirm from the target: mode
       init family already ported; record actual mode/resolution/palette).
-- [ ] Input: `KeyboardHandler` (INT 09 B959/BA03) wired to the runtime;
+- [x] Input: `KeyboardHandler` (INT 09 B959/BA03) wired to the runtime;
       Esc resets the demo loop, Ctrl-C exits (non-interactive demo contract).
+      (Done a47c3c3: `Views\ScancodeMap.cs` maps Avalonia `Key` -> PS/2 Set-1
+      make codes; `MainView` routes KeyDown=make / KeyUp=break(make|0x80) into
+      `KeyboardHandler.HandleScancode`, view made focusable + focused on load.
+      Faithful semantics: Esc -> `TimingCore.ConsumeEsc` -> loop reset; Ctrl-C ->
+      `IncrementPauseGate` (engine clock freeze), NOT process exit — exit is the
+      window-close path `MainViewModel.StopDemo`. Engine-side consumption chain
+      already existed; only the Avalonia->scancode feed was missing.)
 - [ ] Resource loading: heap/RLE loader path (docs\re\017E-part3) consuming
       `AssetStore` — the demo reads its scene/script data from the .SQZ/.DAT
       assets exactly like the original reads them from disk.
