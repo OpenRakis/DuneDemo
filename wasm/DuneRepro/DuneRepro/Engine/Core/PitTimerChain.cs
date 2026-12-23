@@ -153,8 +153,15 @@ public sealed class PitTimerChain
     /// in the whole graph (no reader exists).</summary>
     public byte LoopCountdown => _loopCountdown;
 
-    /// <summary>Music-tick status byte (DS:0x5FE3).</summary>
+    /// <summary>Music-tick status byte (DS:0x5FE3). Written by the music
+    /// bridge routines (017E:8499 polls the 209E player, 017E:842D pumps
+    /// status changes) — the only in-graph writers.</summary>
     public byte MusicStatus => _musicStatus;
+
+    /// <summary>Writes the music-tick status byte (DS:0x5FE3). Used by
+    /// MusicGlue's bridge/pump routines, the only in-graph writers of the
+    /// slot (017E:8499 and 017E:842D).</summary>
+    internal void SetMusicStatus(byte value) => _musicStatus = value;
 
     /// <summary>Music-tick value 1 (DS:0x5FE4).</summary>
     public ushort MusicValue1 => _musicValue1;

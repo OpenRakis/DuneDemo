@@ -207,4 +207,16 @@ public sealed class KeyboardHandler
         Array.Clear(_keyState, 0, _keyState.Length);
         _lastKeyScancode = 0;
     }
+
+    /// <summary>
+    /// 017E:A983 — `mov byte [552B],0; ret`. Clears only the last-key
+    /// slot, leaving the scancode-state table intact. The target calls it
+    /// from the timing core (A977/A90D paths and ConsumeEsc's Esc branch)
+    /// to forget the pending key without wiping the held-key table.
+    /// </summary>
+    public void ClearLastKeyScancode()
+    {
+        // 017E:A983: mov byte [552B],0
+        _lastKeyScancode = 0;
+    }
 }

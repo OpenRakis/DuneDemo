@@ -1,0 +1,304 @@
+using System;
+
+namespace DuneRepro.Engine.Core;
+
+/// <summary>
+/// The demo's driver loop: 017E:0749-07D5 (the main-loop head), decoded
+/// block-by-block against the live cfg graph (cfg_full.json blocks 4205…6166).
+///
+/// Structure of one outer iteration (0749 → … → 07CD → 0749):
+///   0749  SetRowScale(24)            (mov AX,0x18; call far [4488])
+///   0750  ConsumeEsc                 (call A989; 0753 je 07CD when Esc seen)
+///   0755  CopyScratchToDisplay        (call far [44A8])
+///   0759  MusicBridge                (call 8499)
+///   075C  script cursor reset         (mov SI,0x567; call 0810)
+///   0762… script walk: 40 passes of 6 words each (see <see cref="WalkScript"/>),
+///         terminated by the 0xFFFF sentinel word at store index 240
+///         (CS:0x747, EXE file 0x947) — the only 0xFFFF that lands in a
+///         W0 slot (index ≡ 0 mod 6); the 0xFFFF at index 81 is a deliberate
+///         negative W3 marker (sign test at 079C), not a terminator.
+///   07CD  ScratchClear               (mov ES,[5FEE]; call far [4424] → 1CFC:1630)
+///   07D5  jmp 0749                   (back edge, bytes EB 72 at file 0x9D5)
+///
+/// Script store contract: the driver seeds <see cref="ScriptStore"/> with the
+/// 241 words at EXE file 0x767-0x948 (CS:0x567-0x748) — words 0..239 are the
+/// 40 passes, word 240 is the 0xFFFF sentinel the walk tests in its W0 slot.
+/// The fetcher (080A+0810, one function split in two: LODSW from CS:[SI] then
+/// store SI back) reads the store strictly sequentially, six words per pass.
+///
+/// Slot roles within a pass (verified against the live cursor trajectory:
+/// the running demo cycles words 0..240 and wraps):
+///   W0  busy-pacing seed (0765 sentinel test; 0773 call A92D)
+///   W1  scene handler address (0782 via 93F9: scene-DS juggle + call near BP)
+///   W2  busy-pacing seed (0792 call A92D)
+///   W3  sign-controlled group (079C js: negative → 93E7 only; else 944D/9439/2C7E)
+///   W4  dispatch handler address (07BC clc; call near AX — CF selects exit)
+///   W5  idle-pacing seed (07C4 test; 07C8 call A924 — CF selects exit)
+/// </summary>
+public sealed class MainLoop
+{
+    /// <summary>How a script walk ended: the two 0749-restart edges differ.</summary>
+    private enum WalkOutcome
+    {
+        /// <summary>Exit via 07CD (ScratchClear runs, then 0749).</summary>
+        ExitViaScratchClear,
+
+        /// <summary>0768 jmp 0749 directly (sentinel word, Demo option clear — no ScratchClear).</summary>
+        ExitDirect,
+    }
+
+    private readonly PitTimerChain _chain;
+    private readonly TimingCore _timing;
+    private readonly Scheduler _scheduler;
+    private readonly MusicControl _music;
+
+    // DS:0x547D — the script cursor (word index into ScriptStore; the target
+    // keeps it as a CS offset starting at 0x567, reset by 075C each pass).
+    private int _scriptCursor;
+
+    // DS:0x5410 — scene-state flags: 0787 clears bit 7, 07AF sets it; the
+    // scene handlers (7CC4/7C6E/7DF2/7D95) and the 7D3A countdown routine
+    // read/write the rest. Ownership settles in the scene tranche.
+    private byte _sceneStateFlags;
+
+    /// <summary>
+    /// The demo script: 241 words (40 six-word passes + the 0xFFFF terminator
+    /// at index 240), seeded by the driver from the EXE image at file 0x767.
+    /// </summary>
+    public ushort[] ScriptStore { get; }
+
+    /// <summary>DS:0x547D — words consumed so far this pass cycle (0 after each 075C reset).</summary>
+    public int ScriptCursor => _scriptCursor;
+
+    /// <summary>DS:0x5410 — scene-state flags (bit 7 set by 07AF, cleared by 0787).</summary>
+    public byte SceneStateFlags => _sceneStateFlags;
+
+    // ---- hooks for not-yet-ported callees (target address in each comment) ----
+
+    /// <summary>0749 `call far [4488]` with AX=0x18 — far target unproven (row-scale setter; Blitter.SetRowScale is the natural wiring).</summary>
+    public Action<int>? SetRowScaleHook { get; set; }
+
+    /// <summary>0755/077B `call far [44A8]` — far target unproven (scratch→display copy; Blitter.CopyScratchToDisplay is the natural wiring).</summary>
+    public Action? CopyScratchToDisplayHook { get; set; }
+
+    /// <summary>07CD `mov ES,[5FEE]; call far [4424]` → 1CFC:1630 — Blitter.ScratchClear is the natural wiring.</summary>
+    public Action? ScratchClearHook { get; set; }
+
+    /// <summary>0782 W1 slot — scene handler called via 93F9 (`call near BP`, BP=W1 word, with scene-DS juggling). Argument: the W1 script word (handler address in CS).</summary>
+    public Action<ushort>? SceneHandlerHook { get; set; }
+
+    /// <summary>07AC `call 93E7` — scene-DS swap (`push [5FEC]; pop [5FF0]`).</summary>
+    public Action? SceneDsSwapHook { get; set; }
+
+    /// <summary>07A0 `mov BP,0x121C; call 944D` — argument: the W3 word (pushed as AX through the 944D→93F9→121C(empty)→[4470]→1CFC:2149 chain).</summary>
+    public Action<ushort>? Handler944DHook { get; set; }
+
+    /// <summary>07A6 `call 9439` — compares [5FEC]/[5FEE], conditionally `call far [4484]`.</summary>
+    public Action? Handler9439Hook { get; set; }
+
+    /// <summary>07EA `call 8D11` — teardown callee, purpose unproven (address-named).</summary>
+    public Action? Teardown8D11Hook { get; set; }
+
+    /// <summary>07ED `call 0D47` — teardown callee, purpose unproven (address-named).</summary>
+    public Action? Teardown0D47Hook { get; set; }
+
+    /// <summary>07F0 `call 7C9B` — teardown callee, purpose unproven (address-named).</summary>
+    public Action? Teardown7C9BHook { get; set; }
+
+    /// <summary>07BC W4 slot — `clc; call near AX` (AX=W4 word). Return value models CF after the handler: true → 07BF jb 07CD exit.</summary>
+    public Func<ushort, bool>? DispatchHandlerHook { get; set; }
+
+    /// <summary>07A9 `call 2C7E` — scene-pump reschedule (remove 0x9418, conditionally re-add {12, 0x9418}).</summary>
+    public Action<SchedulerFireContext>? ScenePumpHandler { get; set; }
+
+    public MainLoop(PitTimerChain chain, TimingCore timing, Scheduler scheduler, MusicControl music, ushort[] scriptStore)
+    {
+        _chain = chain;
+        _timing = timing;
+        _scheduler = scheduler;
+        _music = music;
+        ScriptStore = scriptStore;
+    }
+
+    /// <summary>
+    /// One outer iteration of the demo loop: 0749 … 07CD … back to 0749.
+    /// The driver calls this in a loop (Esc resets the demo; Ctrl+C exits via
+    /// the console/host — the loop itself has no exit path, matching the target).
+    /// </summary>
+    public void RunIteration()
+    {
+        // 0749: mov AX,0x18; call far [4488] — row scale 24.
+        SetRowScaleHook?.Invoke(0x18);
+
+        // 0750: call A989 — consume the Esc latch; 0753 je 07CD when seen.
+        if (_timing.ConsumeEsc())
+        {
+            ScratchClear(); // 07CD → 0749.
+            return;
+        }
+
+        // 0755: call far [44A8] — present the scratch buffer.
+        CopyScratchToDisplayHook?.Invoke();
+
+        // 0759: call 8499 — music bridge (port of the 83xx/84xx glue).
+        _music.MusicBridge();
+
+        // 075C: mov SI,0x567; call 0810 — reset the script cursor.
+        _scriptCursor = 0;
+
+        WalkOutcome outcome = WalkScript();
+        if (outcome == WalkOutcome.ExitDirect)
+        {
+            return; // 0768-area jmp 0749 — the sentinel path with Demo option clear skips ScratchClear.
+        }
+
+        ScratchClear(); // 07CD → 0749.
+    }
+
+    /// <summary>
+    /// The script walk: 0762-07CB, forty six-word passes terminated by the
+    /// 0xFFFF sentinel word (store index 240) tested in the W0 slot at 0765.
+    /// Early exits (pacing CF, dispatch CF, Esc) jump to 07CD; the walk then
+    /// ends and the outer iteration restarts from word 0.
+    /// </summary>
+    private WalkOutcome WalkScript()
+    {
+        while (true)
+        {
+            // 0762: fetch W0.
+            ushort w0 = FetchScriptWord(); // 080A: mov SI,[547D]; lods AX,word CS:[SI] → 0810: mov [547D],SI; ret.
+
+            // 0765: mov BX,AX; inc AX; jne 0773 — W0 != 0xFFFF → busy pacing.
+            if (w0 != 0xFFFF)
+            {
+                // 0773: call A92D — pace while the music channel is busy; 0776 jb 07CD on CF (Esc seen).
+                if (_timing.PaceWhileMusicBusy(w0))
+                {
+                    return WalkOutcome.ExitViaScratchClear;
+                }
+            }
+            else
+            {
+                // 076A: test byte [3EBF],0x40; jne 07CD — Demo option set → ScratchClear exit; clear → jmp 0749.
+                if ((_chain.Options & DemoOptions.Demo) != 0)
+                {
+                    return WalkOutcome.ExitViaScratchClear;
+                }
+
+                return WalkOutcome.ExitDirect;
+            }
+
+            // 0778: call 07E7 — teardown (see RunTeardown).
+            RunTeardown();
+
+            // 077B: call far [44A8] — present the scratch buffer.
+            CopyScratchToDisplayHook?.Invoke();
+
+            // 077F: fetch W1; 0782: mov BP,AX; call 93F9 — scene handler with DS juggling.
+            ushort w1 = FetchScriptWord();
+            SceneHandlerHook?.Invoke(w1);
+
+            // 0787: and byte [5410],0x7F; call 2BEB — clear bit 7, remove the scene-pump callback.
+            _sceneStateFlags &= 0x7F;
+            _scheduler.RemoveScenePumpCallback();
+
+            // 078F: fetch W2; 0792: mov BX,AX; call A92D; 0797 jb 07CD.
+            ushort w2 = FetchScriptWord();
+            if (_timing.PaceWhileMusicBusy(w2))
+            {
+                return WalkOutcome.ExitViaScratchClear;
+            }
+
+            // 0799: fetch W3; 079C: or AX,AX; js 07AC — negative W3 skips the 944D group.
+            ushort w3 = FetchScriptWord();
+            if ((short)w3 >= 0)
+            {
+                // 07A0: mov BP,0x121C; call 944D — the W3 word rides AX through the veneer chain.
+                Handler944DHook?.Invoke(w3);
+
+                // 07A6: call 9439 — conditional far [4484] when the scene DS differs.
+                Handler9439Hook?.Invoke();
+
+                // 07A9: call 2C7E — remove the scene-pump callback, conditionally re-add it.
+                _scheduler.RescheduleScenePumpCallback(ScenePumpHandler);
+            }
+
+            // 07AC: call 93E7 — scene-DS swap (push [5FEC]; pop [5FF0]).
+            SceneDsSwapHook?.Invoke();
+
+            // 07AF: or byte [5410],0x80; call A989; 07B7 je 07CD — set bit 7, exit on Esc.
+            _sceneStateFlags |= 0x80;
+            if (_timing.ConsumeEsc())
+            {
+                return WalkOutcome.ExitViaScratchClear;
+            }
+
+            // 07B9: fetch W4; 07BC: clc; call near AX — dispatch handler; 07BF jb 07CD on CF.
+            ushort w4 = FetchScriptWord();
+            bool dispatchCarry = DispatchHandlerHook?.Invoke(w4) ?? false;
+            if (dispatchCarry)
+            {
+                return WalkOutcome.ExitViaScratchClear;
+            }
+
+            // 07C1: fetch W5; 07C4: or AX,AX; je 0762 — W5 == 0 continues the walk.
+            ushort w5 = FetchScriptWord();
+            if (w5 != 0)
+            {
+                // 07C8: call A924 — idle pacing; 07CB jae 0762 (CF=0 continues, CF=1 exits).
+                if (_timing.PaceWhileMusicIdle(w5))
+                {
+                    return WalkOutcome.ExitViaScratchClear;
+                }
+            }
+
+            // 0762: next pass (the je/jae back-edges land here with the cursor already advanced).
+        }
+    }
+
+    /// <summary>
+    /// 07E7-0804 — the per-pass teardown: remove the scene-pump callback
+    /// (2BEB), call the three unported teardown callees, then remove the
+    /// wheel records {0x0896, 0x0C4F, 0x09F1}. 0804 is a tail jmp into A5CA,
+    /// whose ret pops the 0778 call's return address (back to 077B).
+    /// </summary>
+    private void RunTeardown()
+    {
+        // 07E7: call 2BEB — mov SI,0x9418; jmp A5CA.
+        _scheduler.RemoveScenePumpCallback();
+
+        // 07EA: call 8D11 — purpose unproven.
+        Teardown8D11Hook?.Invoke();
+
+        // 07ED: call 0D47 — purpose unproven.
+        Teardown0D47Hook?.Invoke();
+
+        // 07F0: call 7C9B — purpose unproven.
+        Teardown7C9BHook?.Invoke();
+
+        // 07F3: mov byte [51E1],0; mov SI,0x0896; call A5CA.
+        _scheduler.Byte51E1 = 0;
+        _scheduler.RemoveById(Scheduler.TeardownRoutine);
+
+        // 07FE: mov SI,0x0C4F; call A5CA — routine 0x0C4F, purpose unproven.
+        _scheduler.RemoveById(0x0C4F);
+
+        // 0804: mov SI,0x09F1; jmp A5CA — tail jmp; the ret resumes at 077B.
+        _scheduler.RemoveById(Scheduler.ScriptRoutine);
+    }
+
+    /// <summary>07CD: mov ES,[5FEE]; call far [4424] → 1CFC:1630 — clear the scratch screen.</summary>
+    private void ScratchClear()
+    {
+        ScratchClearHook?.Invoke();
+    }
+
+    /// <summary>
+    /// 080A+0810 (one function split in two): mov SI,[547D]; lods AX,word
+    /// CS:[SI]; mov [547D],SI; ret — the sequential script fetcher.
+    /// </summary>
+    private ushort FetchScriptWord()
+    {
+        return ScriptStore[_scriptCursor++];
+    }
+}
