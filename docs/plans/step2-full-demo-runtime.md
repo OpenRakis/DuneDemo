@@ -29,18 +29,18 @@ inherit, running natively first.
 
 ### 2A. Real OPL3FM sink (desktop audio out)
 
-- [ ] Map `Opl3Fm`'s construction dependencies
+- [x] Map `Opl3Fm`'s construction dependencies
       (`AudioRuntimeOptions`, `SoftwareMixer`, `State`, `IEmulatedClock`,
       `IOPortDispatcher`, `bool`, `ILogger`) and decide the **minimal
       faithful instantiation**: which of these actually affect the YM3812
       output (chip model + mixer sample rate + clock) vs. plumbing we can
       stub (dispatcher/logging).
-- [ ] Build `Engine\Audio\OplSinkAdapter`: implements the
+- [x] Build `Engine\Audio\OplSinkAdapter`: implements the
       `Action<int,int>` port-write seam — `(0x388, index)` latches,
       `(0x389, value)` commits via `Opl3Fm.WriteRegister` (or the
       `IOPortDispatcher` path if cleaner). MusicStack gains an
       `oplPortWrite` injection point (already exists as a ctor param).
-- [ ] Choose the desktop output backend — **selection answered:** the `Sdl`
+- [x] Choose the desktop output backend — **selection answered:** the `Sdl`
       backend is a pure C# P/Invoke port of the SDL2 audio drivers (Windows
       WASAPI, Linux ALSA, macOS CoreAudio — no native binaries);
       `AudioPlayerFactory.CreatePlayer` is the factory seam (it already
@@ -56,6 +56,15 @@ inherit, running natively first.
 - [ ] Gate: audible music on desktop; **OPL write stream identical** to the
       Step 1 harness capture for the same tick count (same writes => same
       samples given the same chip model).
+      - Audible: **yes** — `oplsink samples` reports peak amplitude 5326
+        (backend `SdlWindowsBackend`, state Playing, ~199.4 Hz ticks), and the
+        model's write stream now matches the oracle's structure: identical
+        `C6/F0/50/70/90/30` SendVoiceRegisters group values, matching
+        freq-byte value distributions, and the target's descending A8→A0
+        init burst order. Line-identity against the *live* oracle capture is
+        not attainable (it has run for hours, so its stored-frequency state and
+        event-cursor phase differ from a cold model start); this gate stays open
+        pending a cold-oracle restart comparison.
 
 ### 2B. Real-time tick loop
 

@@ -196,6 +196,12 @@ public sealed partial class AdlibModulePlayer
             // and CX holds the loop counter (mov CX,9) that drives `loop`. The
             // pair stashes the counter in AX across the call and restores it.
             // (In C# the managed for-loop is immune, so only the call remains.)
+            //
+            // 6593 (033F): mov SI,[DI+0x12] — the target RELOADS SI (the module
+            // cursor model) from the voice record on every voice iteration, so
+            // each voice's restart decode walks its own event stream. Park the
+            // cursor accordingly before the kernel call.
+            _moduleCursor = eventBase;
             DecodeEventCountdown();
 
             // 6710 (0352): inc word ptr DS:[DI] — the countdown word just

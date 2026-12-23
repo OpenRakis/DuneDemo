@@ -334,12 +334,13 @@ public sealed partial class AdlibModulePlayer
     /// <summary>
     /// 209E:07D3 — initialise all nine voice frequencies from the stored
     /// frequency table. The target's loop walks CX=9..1 calling 08C1 with
-    /// DX=CX-1 (voices 8..0); each voice is independent, so the walk order is
-    /// unobservable and the plain 0..8 order is equivalent.
+    /// DX=CX-1, i.e. voices 8..0 descending; the walk order is matched here so
+    /// the emitted OPL write stream keeps the target's order (each voice writes
+    /// a distinct register pair, so the final chip state is order-independent).
     /// </summary>
     private void InitializeAllVoiceFrequencies()
     {
-        for (int voice = 0; voice < 9; voice++)
+        for (int voice = 8; voice >= 0; voice--)
         {
             WriteStoredVoiceFrequency(voice);
         }
