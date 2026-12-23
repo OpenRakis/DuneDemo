@@ -2,6 +2,8 @@
 using System.Text;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
+using DuneRepro.Engine.Audio;
+using DuneRepro.Engine.Core;
 using DuneRepro.Engine.Music;
 using DuneRepro.Engine.Resources;
 
@@ -13,10 +15,16 @@ public partial class MainViewModel : ViewModelBase
     private string _status = "loading demo assets…";
 
     /// <summary>The wired-up music subsystem: PitTimerChain + DemoRandom +
-    /// MusicControl (017E glue) + AdlibModulePlayer (209E, DUNEADL image).
-    /// Silent until an OPL port-write sink is provided (the audio backend is
-    /// deferred); the deferred full-demo runtime drives its Chain ticks.</summary>
+    /// MusicControl (017E glue) + AdlibModulePlayer (209E, DUNEADL image),
+    /// with its OPL port writes routed into the real Opl3Fm chip.</summary>
     public MusicStack? Music { get; private set; }
+
+    /// <summary>The step-2B real-time driver: emits Chain.Tick() at the
+    /// demo's true INT 8 rate (1193182/5957 Hz ~= 200.30 Hz) on a dedicated
+    /// background thread. Null until assets load.</summary>
+    public DemoClock? Clock { get; private set; }
+
+    private OplSinkAdapter? _oplSink;
 
     public async Task LoadAssetsAsync()
     {
@@ -35,9 +43,12 @@ public partial class MainViewModel : ViewModelBase
             // the old status text instead of failing the load.
             if (AssetStore.Decoded.ContainsKey("DUNEADL") && AssetStore.Decoded.ContainsKey("WORMINTR"))
             {
-                Music = MusicStack.FromLoadedAssets(); // OPL sink null = silent
+                _oplSink = new OplSinkAdapter(realBackend: true);
+                Music = MusicStack.FromLoadedAssets(_oplSink.PortWrite); // OPL3 sink: audible
                 Music.StartMusic();                     // 209E:02A8 veneer
-                sb.AppendLine("music: player installed (InstallMusic done; ticks deferred to the demo runtime)");
+                Clock = new DemoClock(Music.Chain);
+                Clock.Start();                           // INT 8 @ 1193182/5957 Hz
+                sb.AppendLine("music: player installed; DemoClock driving the INT-08 chain at 200.30 Hz (OPL3 sink audible)");
             }
 
             Status = sb.ToString();
@@ -46,5 +57,12 @@ public partial class MainViewModel : ViewModelBase
         {
             Status = "asset load failed: " + ex;
         }
+    }
+
+    /// <summary>Stop the demo clock (window close / app shutdown).</summary>
+    public void StopDemo()
+    {
+        Clock?.Stop();
+        _oplSink?.Dispose();
     }
 }

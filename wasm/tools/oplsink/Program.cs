@@ -169,7 +169,12 @@ internal static class Program
         }
 
         var sw = Stopwatch.StartNew();
-        int lastTick = 0;
+        // Drive the chain through the production clock (plan step 2B):
+        // DemoClock emits PitTimerChain.Tick at the demo's true INT 8 rate
+        // (1193182/5957 Hz) on its own thread; its telemetry is the tempo
+        // gate's measurement.
+        using var clock = new DemoClock(stack.Chain);
+        clock.Start();
         int maxQueued = 0;
         long samplesObserved = 0;
         int probes = 0;
@@ -177,14 +182,6 @@ internal static class Program
         string lastState = "<n/a>";
         while (sw.Elapsed.TotalSeconds < seconds)
         {
-            // Drive the INT-08 chain at the demo's true tempo.
-            int targetTicks = (int)(sw.Elapsed.TotalSeconds * PitTimerChain.TicksPerSecond);
-            while (lastTick < targetTicks)
-            {
-                stack.Chain.Tick();
-                lastTick++;
-            }
-
             int queued = (int)queuedProp.GetValue(player);
             maxQueued = Math.Max(maxQueued, queued);
             samplesObserved += queued;
@@ -207,8 +204,10 @@ internal static class Program
             await Task.Delay(250);
         }
 
-        Console.WriteLine($"ran {sw.Elapsed.TotalSeconds:F1}s wall: {lastTick:N0} ticks " +
-                          $"({lastTick / sw.Elapsed.TotalSeconds:F1} Hz)");
+        clock.Stop();
+
+        Console.WriteLine($"clock: {clock.TotalTicksEmitted:N0} ticks over {clock.RunningSeconds:F3}s running " +
+                          $"=> {clock.AchievedTicksPerSecond:F2} Hz (target {DemoClock.TicksPerSecond:F3} Hz)");
         Console.WriteLine($"probes={probes} maxQueuedSamples={maxQueued:N0} peakAmplitude={peakAmplitude:F4} state={lastState}");
 
         bool flowing = maxQueued > 0 && peakAmplitude > 0f;

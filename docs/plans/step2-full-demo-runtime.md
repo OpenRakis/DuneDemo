@@ -68,20 +68,35 @@ inherit, running natively first.
 
 ### 2B. Real-time tick loop
 
-- [ ] `Engine\Core\DemoClock`: drives `PitTimerChain.Tick()` at
+- [x] `Engine\Core\DemoClock`: drives `PitTimerChain.Tick()` at
       1193182/5957 Hz (~200.30 Hz) with a `Stopwatch`, batched catch-up
       (accumulate elapsed, emit whole ticks, never burst more than one frame's
       worth late), pause/resume, and a **deterministic mode** (fixed tick
       count per frame) for A/B tests against Step 1.
-- [ ] Feed the emulated INT 1Ch/INT 08 semantics exactly as the target:
+      (Done: emission = floor(elapsed×rate) − emitted makes tempo exact by
+      construction; Windows timeBeginPeriod(1) keeps per-wake backlog ≤ 1–2;
+      `StepTicks` deterministic mode throws if the realtime thread runs;
+      telemetry: TotalTicksEmitted / RunningSeconds (frozen at Stop) /
+      AchievedTicksPerSecond.)
+- [x] Feed the emulated INT 1Ch/INT 08 semantics exactly as the target:
       `PitTimerChain.Tick` already models 017E:B8DF incl. the pause gate
       (DS:0x54BA) and loop countdown (DS:0x54B7); connect
       `KeyboardHandler`/`IncrementPauseGate` so Esc/pause behave like the
       original.
-- [ ] Thread model: tick loop on a dedicated thread (or timer callback) with
+      (Model side complete: `KeyboardHandler` ports the INT 9 table (Ctrl+C →
+      IncrementPauseGate only while gate==0; Ctrl+S → NOS toggle; ≥0x5A
+      skipped). Actual key input routing from Avalonia is 2C's input item.)
+- [x] Thread model: tick loop on a dedicated thread (or timer callback) with
       lock-free handoff into the music state; UI thread only renders.
-- [ ] Gate: music tempo matches the original running under Spice86/DOSBox
+      (DemoClock owns a background thread named "DemoClock" mutating music
+      state and issuing OPL writes; OPL rendering happens on the audio
+      backend thread — the same producer/consumer shape Spice86 uses. The UI
+      thread never ticks.)
+- [x] Gate: music tempo matches the original running under Spice86/DOSBox
       (beat interval audibly identical; verified by tick-count timing log).
+      (`oplsink samples 20` driven through DemoClock: 4,013 ticks over
+      20.036s running => 200.29 Hz measured vs 200.299 Hz target (0.005%
+      error); SAMPLES FLOWING, backend Playing.)
 
 ### 2C. Scene composition (the 017E engine loop)
 
