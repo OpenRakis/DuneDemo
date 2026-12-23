@@ -6,6 +6,7 @@ using DuneRepro.Engine.Audio;
 using DuneRepro.Engine.Core;
 using DuneRepro.Engine.Music;
 using DuneRepro.Engine.Resources;
+using DuneRepro.Engine.Runtime;
 
 namespace DuneRepro.ViewModels;
 
@@ -14,15 +15,11 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty]
     private string _status = "loading demo assets…";
 
-    /// <summary>The wired-up music subsystem: PitTimerChain + DemoRandom +
-    /// MusicControl (017E glue) + AdlibModulePlayer (209E, DUNEADL image),
-    /// with its OPL port writes routed into the real Opl3Fm chip.</summary>
-    public MusicStack? Music { get; private set; }
-
-    /// <summary>The step-2B real-time driver: emits Chain.Tick() at the
-    /// demo's true INT 8 rate (1193182/5957 Hz ~= 200.30 Hz) on a dedicated
-    /// background thread. Null until assets load.</summary>
-    public DemoClock? Clock { get; private set; }
+    /// <summary>The step-2C composition root: the full 017E engine graph
+    /// (PitTimerChain + DemoClock INT 8 @ 200.30 Hz, TimingCore pacing,
+    /// Scheduler, MusicStack/AdlibModulePlayer on a real OPL3 sink) plus the
+    /// 017E:0749 main-loop driver thread. Null until assets load.</summary>
+    public DemoRuntime? Runtime { get; private set; }
 
     private OplSinkAdapter? _oplSink;
 
@@ -43,12 +40,15 @@ public partial class MainViewModel : ViewModelBase
             // the old status text instead of failing the load.
             if (AssetStore.Decoded.ContainsKey("DUNEADL") && AssetStore.Decoded.ContainsKey("WORMINTR"))
             {
+                // 2C: the composition root owns the whole engine graph —
+                // PitTimerChain, DemoClock (INT 8 @ 200.30 Hz), TimingCore
+                // pacing, Scheduler, MusicStack/AdlibModulePlayer on a real
+                // OPL3 sink, and the 017E:0749 driver loop on its own thread.
                 _oplSink = new OplSinkAdapter(realBackend: true);
-                Music = MusicStack.FromLoadedAssets(_oplSink.PortWrite); // OPL3 sink: audible
-                Music.StartMusic();                     // 209E:02A8 veneer
-                Clock = new DemoClock(Music.Chain);
-                Clock.Start();                           // INT 8 @ 1193182/5957 Hz
-                sb.AppendLine("music: player installed; DemoClock driving the INT-08 chain at 200.30 Hz (OPL3 sink audible)");
+                Runtime = new DemoRuntime(_oplSink.PortWrite);
+                Runtime.Start();
+                _oplSink = null; // ownership moved to the runtime
+                sb.AppendLine("demo: DemoRuntime composing the 017E engine — main loop + DemoClock (200.30 Hz) running, OPL3 sink audible");
             }
 
             Status = sb.ToString();
@@ -59,10 +59,12 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Stop the demo clock (window close / app shutdown).</summary>
+    /// <summary>Stop the demo (window close / app shutdown).</summary>
     public void StopDemo()
     {
-        Clock?.Stop();
+        Runtime?.Dispose();
+        Runtime = null;
         _oplSink?.Dispose();
+        _oplSink = null;
     }
 }

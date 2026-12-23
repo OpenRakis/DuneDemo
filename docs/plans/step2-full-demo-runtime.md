@@ -100,10 +100,16 @@ inherit, running natively first.
 
 ### 2C. Scene composition (the 017E engine loop)
 
-- [ ] Instantiate `MainLoop` (ctor: PitTimerChain, TimingCore, Scheduler,
+- [x] Instantiate `MainLoop` (ctor: PitTimerChain, TimingCore, Scheduler,
       MusicControl, ushort[] scriptStore) from a new
       `Engine\Runtime\DemoRuntime` composition root; this replaces the
       placeholder wiring in `MainViewModel` once complete.
+      (DemoRuntime composes the full graph: one shared PitTimerChain +
+      DemoRandom adopted from MusicStack — the target has ONE DS page, so
+      the engine and 209E player must not duplicate them; options word
+      defaults to the parsed real DUNE.BAT command line, 0x4103,
+      oracle-verified. `oplsink loop 200`: iterations advancing, cursor
+      travelled 231 words, peakAmplitude 6934 — walk + audio verified.)
 - [ ] Port the remaining 017E pieces the loop needs, in dependency order,
       each with the usual annotation discipline (`; SSSS:OOOO (bytes)`
       comments, semantic names per tranche):
@@ -129,6 +135,12 @@ inherit, running natively first.
 
 ### 2D. Fidelity bookkeeping
 
+- [ ] Known deviation to reconcile: `AdlibModulePlayer.QueryStatus` (target
+      017E:02BA) models `mov byte [BX+0197],0` as clearing the player's own
+      status field; in the real target the write lands in ENGINE memory
+      (caller DS/BX), leaving the player status at 0x80. Net sequencer effect
+      is near-identical (status re-latched 0x80 by the per-cycle Pump), but
+      the model briefly gates the sequencer at each cycle boundary.
 - [ ] Every ported 017E function gets its `docs\re\` entry in the same
       tranche (keep `verify_re_docs.py` at 0 missing).
 - [ ] `build.bat` stays BYTE-EXACT MATCH (asm-re untouched by this step;

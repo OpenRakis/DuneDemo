@@ -22,18 +22,28 @@
 //       field probes are reflection-only because the copied Spice86 sources
 //       must stay verbatim; production code never touches them.
 //
+//   loop [seconds]
+//       Headless step-2C verification: composes the full DemoRuntime engine
+//       graph (music on a real OPL3 sink, DemoClock INT 8, the 017E:0749
+//       main-loop driver thread) and reports driver-loop telemetry —
+//       completed iterations, script-cursor travel, scheduler callback count,
+//       and the same audio-pipeline probes samples mode uses — so the walk
+//       is observably progressing rather than hung.
+//
 // Usage: dotnet run --project wasm\tools\oplsink -c Release -- <mode> ...
 
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using DuneRepro.Engine.Audio;
 using DuneRepro.Engine.Core;
 using DuneRepro.Engine.Music;
 using DuneRepro.Engine.Resources;
+using DuneRepro.Engine.Runtime;
 using Spice86.Core.Emulator.Devices.Sound;
 
 internal static class Program
@@ -44,12 +54,14 @@ internal static class Program
         {
             Console.Error.WriteLine("usage: oplsink stream <ticks> <outFile> [--dummy] [refFile]");
             Console.Error.WriteLine("       oplsink samples [seconds]");
+            Console.Error.WriteLine("       oplsink loop [seconds]");
             return 2;
         }
         switch (args[0])
         {
             case "stream": return StreamMode(args);
             case "samples": return await SamplesMode(args).ConfigureAwait(false);
+            case "loop": return await LoopMode(args).ConfigureAwait(false);
             default:
                 Console.Error.WriteLine($"unknown mode '{args[0]}'");
                 return 2;
@@ -215,6 +227,80 @@ internal static class Program
             ? $"SAMPLES FLOWING (peak queue {maxQueued:N0} frames, peak amplitude {peakAmplitude:F4}; backend state {lastState})"
             : "FAIL: no non-zero samples ever observed — audio pipeline dead");
         return flowing ? 0 : 1;
+    }
+
+    // ------------------------------------------------------------------
+    // loop mode: headless 2C verification — is the 017E:0749 driver loop
+    // actually walking its script store while the music plays?
+    // ------------------------------------------------------------------
+    private static async Task<int> LoopMode(string[] args)
+    {
+        double seconds = args.Length > 1 ? double.Parse(args[1]) : 15.0;
+
+        await AssetStore.LoadAsync();
+        using var runtime = new DemoRuntime();
+        var sw = Stopwatch.StartNew();
+        runtime.Start();
+
+        int minIterations = int.MaxValue;
+        int cursorMin = int.MaxValue;
+        int cursorMax = int.MinValue;
+        int maxCallbacks = 0;
+        int musicStatusSamples = 0;
+        float peakAmplitude = 0f;
+        int probes = 0;
+        long lastIterations = 0;
+        int stallProbes = 0;
+
+        while (sw.Elapsed.TotalSeconds < seconds)
+        {
+            await Task.Delay(250);
+            probes++;
+
+            long iterations = runtime.Iterations;
+            if (iterations == lastIterations) stallProbes++;
+            lastIterations = iterations;
+            minIterations = Math.Min(minIterations, (int)iterations);
+
+            int cursor = runtime.Loop.ScriptCursor;
+            cursorMin = Math.Min(cursorMin, cursor);
+            cursorMax = Math.Max(cursorMax, cursor);
+            maxCallbacks = Math.Max(maxCallbacks, runtime.Scheduler.CallbackCount);
+            if (runtime.Chain.MusicStatus >= 0x80) musicStatusSamples++;
+
+            foreach (var channel in runtime.OwnedSink!.Mixer.AllChannels)
+            {
+                int count = channel.AudioFrames.Count;
+                for (int i = 0; i < count; i++)
+                {
+                    var frame = channel.AudioFrames[i];
+                    peakAmplitude = Math.Max(peakAmplitude, Math.Max(Math.Abs(frame.Left), Math.Abs(frame.Right)));
+                }
+            }
+        }
+
+        long finalIterations = runtime.Iterations;
+        runtime.Stop();
+
+        Console.WriteLine($"loop: {finalIterations:N0} iterations over {sw.Elapsed.TotalSeconds:F1}s " +
+                          $"({finalIterations / Math.Max(sw.Elapsed.TotalSeconds, 1e-9):F1}/s; stall probes {stallProbes})");
+        Console.WriteLine($"      script cursor range [{cursorMin}..{cursorMax}] (store has {ScriptStoreData.Words.Length} words), " +
+                          $"scheduler callbacks max {maxCallbacks}, music busy in {musicStatusSamples}/{probes} probes");
+        Console.WriteLine($"      clock: {runtime.Clock.TotalTicksEmitted:N0} ticks => {runtime.Clock.AchievedTicksPerSecond:F2} Hz " +
+                          $"(target {DemoClock.TicksPerSecond:F3} Hz); peakAmplitude={peakAmplitude:F4}");
+        Console.WriteLine($"      music: recordedStatus=0x{runtime.Music.Control.RecordedStatus:X2} chainMusicStatus=0x{runtime.Chain.MusicStatus:X2} " +
+                          $"playerStatus=0x{runtime.Music.Player.QueryStatus():X2} pumpEvent4Calls={runtime.PumpEvent4Calls}");
+        foreach (var (word, count) in runtime.UnhandledSceneWords.OrderBy(kv => kv.Key))
+        {
+            Console.WriteLine($"      W1 0x{word:X4} x{count}");
+        }
+
+        bool progressing = finalIterations > 0 && cursorMax > cursorMin;
+        bool audible = peakAmplitude > 0f;
+        Console.WriteLine(progressing && audible
+            ? $"LOOP WALKING + AUDIO FLOWING (iterations advancing, cursor travelled {cursorMax - cursorMin} words, peak amplitude {peakAmplitude:F4})"
+            : $"FAIL: progressing={progressing} audible={audible}");
+        return progressing && audible ? 0 : 1;
     }
 
     private static int RunAsync(Func<Task> body)
