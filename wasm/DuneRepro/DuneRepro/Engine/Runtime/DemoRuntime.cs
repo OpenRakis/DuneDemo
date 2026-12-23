@@ -42,6 +42,11 @@ public sealed class DemoRuntime : IDisposable
     /// Owns the DS=SS=0xD48 page model and the ES set-block page.</summary>
     public SceneSystem Scenes { get; }
 
+    /// <summary>The 017E heap/RLE loader family (BA15..BBCE), reachable via
+    /// <see cref="SceneSystem.Heap"/>. Dormant until the resource-loading
+    /// tranche wires real scene/script data through it.</summary>
+    public HeapManager Heap => Scenes.Heap;
+
     /// <summary>The OPL sink this runtime created (null when one was injected).</summary>
     public OplSinkAdapter? OwnedSink { get; }
 

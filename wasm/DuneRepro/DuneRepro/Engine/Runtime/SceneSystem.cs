@@ -51,6 +51,12 @@ public sealed class SceneSystem
     /// <summary>The ES-swapped data page: scene "set" blocks and the heap.</summary>
     public readonly DsPage EsPage;
 
+    /// <summary>The 017E heap/RLE loader family (017E:BA15 .. 017E:BBCE),
+    /// ported in <see cref="HeapManager"/>. Dormant by design: nothing in the
+    /// default wiring calls it yet, so the W1 walk/audio path is unaffected.
+    /// The resource-loading tranche wires real .SQZ/.DAT data through it.</summary>
+    public HeapManager Heap { get; }
+
     // ---- 8086 register file (model) ----
     public ushort Ax, Bx, Cx, Dx, Si, Di, Bp;
     public ushort EsSeg;
@@ -116,6 +122,7 @@ public sealed class SceneSystem
     {
         Ds = new DsPage();
         EsPage = new DsPage();
+        Heap = new HeapManager(this);
         // Stopgap seed: empty word lists (0xFFFF sentinel) so the walk does
         // not spin on zeros until scene-data initialization lands. See header.
         for (int off = 0x14A0; off < 0x1580; off += 2)
