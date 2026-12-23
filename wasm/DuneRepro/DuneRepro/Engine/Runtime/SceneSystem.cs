@@ -1,0 +1,761 @@
+// Faithful port of the 017E scene/set-element system (the "W1 family").
+//
+// Ground truth (all read from asm-re this tranche; addresses are segment
+// offsets, file offset = segment + 0x200 for the 017E segment):
+//
+//   93E7  scene-DS juggle:      mov [5FF0],[5FEC]
+//   93F9  W1 dispatch wrapper:  call 93E7; push [5FEE]; push [5FEC];
+//                               pop [5FEE]; call BP; pop [5FEE]; ret
+//   94A7  FetchSetElement:      swap Word3E0C, free-list push, table lookup
+//                               at 5E63 (stride 4), heap alloc via BA15
+//   950F  ExpandSetEntries:     low-byte dedupe guard on 5FDB, then the
+//                               per-entry far-call scan (seamed below)
+//   9580  WalkWordListToDriver: LODSW loop over a DS word list, 0xFFFF
+//                               sentinel rets; triples (id, W2, W3) -> 9594
+//   9594  DispatchWordListPair: ES=[5FF0]; DS:SI=set block; 512-entry
+//                               pointer table; RLE header words; far 4418
+//                               (1CFC:010F) or the local 95D2 div path
+//   940F  ScratchClear veneer:  ES=[5FF0]; call far [4424] (1CFC:1630)
+//
+// The W1 thunks (081B..09DF) are 1-5 instruction sequences; each is a method
+// here with the target address in its comment. Callees that are not ported
+// yet go through Seam(name, address) — the c-re stub philosophy in C#: every
+// unported callee reports its address instead of silently doing nothing.
+//
+// Model deviations (documented, pending later plan checkboxes):
+//   * The set-block page is modelled as one flat DsPage (EsPage); the target
+//     uses real-mode segments (e.g. ES=0x9902 live). Segment *values* stored
+//     in the model (5FD9, table seg words) are opaque handles, not addresses.
+//   * Word-list regions DS:0x14A0..0x157F are seeded with the 0xFFFF sentinel
+//     (empty list) until the scene-data initialization checkbox populates them
+//     from the resource loader. Without the seed, WalkWordListToDriver would
+//     spin forever reading zeros (the target's lists are loader-built).
+//   * BA15/BA32 (heap event interpreter, 42A7-indexed) is a seam; the default
+//     heap behaviour bump-allocates 0x10 bytes per fetch so the state machine
+//     advances (3E0C cycles, table entries become non-zero). The resource
+//     loading checkbox replaces this with the real BA52/BA7B allocator.
+using System;
+using System.Collections.Generic;
+
+namespace DuneRepro.Engine.Runtime;
+
+/// <summary>
+/// The 017E scene system: set-element fetch/expand, word-list walking,
+/// W1 dispatch, and the 8086 register file the thunks mutate.
+/// </summary>
+public sealed class SceneSystem
+{
+    /// <summary>DS = SS = 0xD48 (oracle-verified via read_cpu_state).</summary>
+    public readonly DsPage Ds;
+
+    /// <summary>The ES-swapped data page: scene "set" blocks and the heap.</summary>
+    public readonly DsPage EsPage;
+
+    // ---- 8086 register file (model) ----
+    public ushort Ax, Bx, Cx, Dx, Si, Di, Bp;
+    public ushort EsSeg;
+    public bool Carry;
+
+    /// <summary>CS:0x957F — a data byte embedded in the code segment that
+    /// 9594 reads (cmp byte cs:[957F],0 / mov ch,[957F]). Modelled as a
+    /// field; the target's value is whatever the loader leaves there.</summary>
+    public byte FlagByte957F;
+
+    // ---- seam: unported callees report (name, segment offset) ----
+    /// <summary>Raised for every unported callee invocation. Default wiring
+    /// counts per address; DemoRuntime surfaces the histogram.</summary>
+    public event Action<string, ushort>? SeamCalled;
+
+    private readonly Dictionary<string, int> _seamCounts = new();
+    private readonly object _seamLock = new();
+
+    /// <summary>Seam invocation counts (name/address -> occurrences).</summary>
+    public IReadOnlyDictionary<string, int> SeamCounts
+    {
+        get { lock (_seamLock) { return new Dictionary<string, int>(_seamCounts); } }
+    }
+
+    private void Seam(string name, ushort address)
+    {
+        lock (_seamLock)
+        {
+            _seamCounts[name + "@" + address.ToString("X4")] =
+                _seamCounts.TryGetValue(name + "@" + address.ToString("X4"), out int n) ? n + 1 : 1;
+        }
+        SeamCalled?.Invoke(name, address);
+    }
+
+    // ---- stats (loop-thread only; no locking needed) ----
+    public long FetchSetElementCalls;
+    public long WalkWordListCalls;
+    public long DispatchPairCalls;
+    public long ExpandSetEntriesCalls;
+    public long CountdownTicks;
+    public readonly SortedSet<ushort> SeenElementIds = new();
+
+    // ---- far-table dispatch (SS:[0x44xx]) ----
+    private readonly Dictionary<int, Action> _farHandlers = new();
+
+    /// <summary>Register a delegate for a SS:[0x44xx] far-table slot.</summary>
+    public void RegisterFarHandler(int ssOffset, Action handler) => _farHandlers[ssOffset] = handler;
+
+    /// <summary>call far ss:[off] — registered delegates run; unknown slots seam.</summary>
+    public void FarCall(int ssOffset)
+    {
+        if (_farHandlers.TryGetValue(ssOffset, out Action? h))
+        {
+            h();
+        }
+        else
+        {
+            Seam("far", (ushort)ssOffset);
+        }
+    }
+
+    public SceneSystem()
+    {
+        Ds = new DsPage();
+        EsPage = new DsPage();
+        // Stopgap seed: empty word lists (0xFFFF sentinel) so the walk does
+        // not spin on zeros until scene-data initialization lands. See header.
+        for (int off = 0x14A0; off < 0x1580; off += 2)
+        {
+            Ds.W(off, 0xFFFF);
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Core: 94A7 FetchSetElement (file 0x96A7)
+    // ------------------------------------------------------------------
+
+    /// <summary>
+    /// 017E:94A7 — swap the current set element (Word3E0C), maintain the
+    /// free list, resolve the element's table entry at 5E63 (stride 4), and
+    /// stage Word5FD7/Word5FD9 with the resolved block offset/segment.
+    /// Returns AX as the target does (the new element id).
+    /// </summary>
+    public ushort FetchSetElement(ushort id)
+    {
+        FetchSetElementCalls++;
+        SeenElementIds.Add(id);
+
+        ushort old = Ds.W(0x3E0C);      // 94AA: xchg word [3E0C],bx (BX=AX=id)
+        Ds.W(0x3E0C, id);
+        Ax = old;                        // 94AE: cmp ax,bx / 94B0: je ret
+        if (Ax == id)
+        {
+            return Ax;                     // same element: 94B0 -> 9503 tail -> ret
+        }
+
+        if ((id & 0x4000) == 0)        // 94B4: shl bx,1; 94B6: js (skip push)
+        {
+            Si = Ds.W(0x54C0);               // 94B8: mov si,[54C0] (free head)
+            Ds.W(0x5F5B + ((id << 1) & 0xFFFF), Si); // 94BC: mov [bx+5F5B],si
+        }
+
+        // 94C0: mov si,ax; shl si,1; shl si,1; add si,5E63; les di,[si]
+        Si = (ushort)(((old << 1) << 1) + 0x5E63); // 16-bit wrap, as the 8086
+        Di = Ds.W(Si & 0xFFFF);
+        EsSeg = Ds.W((Si + 2) & 0xFFFF);
+
+        if (EsSeg != 0)                  // 94CC: mov bx,es; or bx,bx; je 94DC
+        {
+            if (Di > 2)                   // 94D2: cmp di,2; jbe 9503
+            {
+                ExpandSetEntries();        // 94D7: call 950F
+            }
+        }
+        else
+        {
+            // 94DC alloc path: push cx/dx/bp/si; mov si,ax; call BA15;
+            // cmp word es:[di],2; jbe; call 950F; pop si; mov di,[es:di];
+            // sub cx,di; mov [si],di; mov [si+2],es; mov ax,[3E0C];
+            // call far [4454]; pop bp/dx/cx.
+            Si = old;                     // 94E0: mov si,ax (the swapped-out id)
+            (Di, EsSeg) = HeapAllocate(id); // 94E2: call 0xBC15 (BA15) — seamed
+            if (EsPage.W(Di & 0xFFFF) > 2) // 94E5: cmp word es:[di],2; jbe 94EE
+            {
+                ExpandSetEntries();        // 94EB: call 950F
+            }
+            Di = EsPage.W(Di & 0xFFFF);   // 94EF: mov di,word es:[di]
+            Cx = (ushort)(Cx - Di);       // 94F2: sub cx,di
+            Ds.W(Si & 0xFFFF, Di);        // 94F4: mov word [si],di
+            Ds.W((Si + 2) & 0xFFFF, EsSeg); // 94F6: mov word [si+2],es
+            Ax = Ds.W(0x3E0C);             // 94F9: mov ax,[3E0C]
+            FarCall(0x4454);                // 94FC: call far [4454]
+        }
+
+        // 9503 tail: mov [5FD7],di; mov [5FD9],es; pops; ret
+        Ds.W(0x5FD7, Di);
+        Ds.W(0x5FD9, EsSeg);
+        return Ax;
+    }
+
+    /// <summary>
+    /// BA15 (017E:BA15) — the heap/event interpreter entry the 94A7 alloc
+    /// path calls with SI=swapped-out element id. Real BA15 indexes the
+    /// 42A7 word table (the same dispatcher music events use), ensures heap
+    /// capacity (BA7B) and dispatches (BA32 -> B75D/BD58/B67A -> BDCE).
+    /// Unported: the default models a 0x10-byte bump allocation so the state
+    /// machine advances; the resource-loading checkbox replaces this with the
+    /// real BA52/BA7B allocator + 42A7 dispatch.
+    /// </summary>
+    public Func<ushort, (ushort Offset, ushort Segment)>? HeapAllocateHook { get; set; }
+
+    private (ushort, ushort) HeapAllocate(ushort id)
+    {
+        if (HeapAllocateHook is not null)
+        {
+            return HeapAllocateHook(id);
+        }
+
+        Seam("BA15", 0xBA15);
+        // Bump-model stopgap: cursor offset at 54AC, segment handle at 54AE.
+        ushort offset = Ds.W(0x54AC);
+        ushort segment = Ds.W(0x54AE);
+        if (segment == 0)
+        {
+            segment = 0x9902; // a plausible non-zero handle (target live: 0x9902)
+        }
+        Ds.W(0x54AC, (ushort)(offset + 0x10));
+        return (offset, segment);
+    }
+
+    // ------------------------------------------------------------------
+    // Core: 950F ExpandSetEntries (file 0x970F)
+    // ------------------------------------------------------------------
+
+    /// <summary>
+    /// 017E:950F — low-byte dedupe guard (XCHG byte [5FDB],AL; CMP/JE ret),
+    /// then the per-entry expansion scan (ES LODSW loop with the 0x100 skip
+    /// and the SS:[440C]=1CFC:0106 far calls). The scan tail is unported;
+    /// the guard — the part that decides *whether* expansion runs — is exact.
+    /// </summary>
+    public void ExpandSetEntries()
+    {
+        ExpandSetEntriesCalls++;
+        // 950F: mov ax,[3E0C]; mov ah,al; xchg byte [5FDB],al; cmp al,ah; je ret
+        byte al = (byte)(Ds.W(0x3E0C) & 0xFF);
+        byte prev = Ds.B(0x5FDB);
+        Ds.B(0x5FDB, al);
+        if (al == prev)
+        {
+            return; // 951A: je — element low byte unchanged, nothing to expand
+        }
+        // 951C: push cx/dx/di; mov si,2; then the ES LODSW scan loop
+        // (9522: lodsw; cmp ax,0x100; jne; add si,3; jmp) whose terminator
+        // and per-entry far 440C calls are unported — seam until the video
+        // tranche ports 1CFC:0106.
+        Seam("950F-scan", 0x950F);
+    }
+
+    // ------------------------------------------------------------------
+    // Core: 9580 WalkWordListToDriver (file 0x9780) / 9594 (file 0x9794)
+    // ------------------------------------------------------------------
+
+    /// <summary>
+    /// 017E:9580 — LODSW loop over the DS word list at DS:SI: each element
+    /// is a triple (id, W2, W3); 9594 is called with AX=id, BX=W3, DX=W2;
+    /// the 0xFFFF sentinel word rets out (95D1: ret).
+    /// </summary>
+    public void WalkWordListToDriver()
+    {
+        WalkWordListCalls++;
+        while (true)
+        {
+            Ax = Ds.W(Si & 0xFFFF);                       // 9580: lodsw
+            Si = (ushort)((Si + 2) & 0xFFFF);
+            if (Ax == 0xFFFF)
+            {
+                return;                                       // 9581: cmp/je 95D1 (ret)
+            }
+            Bx = Ax;                                           // 9586: mov bx,ax
+            Ax = Ds.W(Si & 0xFFFF);                       // 9588: lodsw
+            Si = (ushort)((Si + 2) & 0xFFFF);
+            Dx = Ax;                                           // 9589: mov dx,ax
+            Ax = Ds.W(Si & 0xFFFF);                       // 958B: lodsw
+            Si = (ushort)((Si + 2) & 0xFFFF);
+            (Bx, Ax) = (Ax, Bx);                             // 958C: xchg bx,ax
+            ushort cursor = Si;              // 958E: push si
+            DispatchWordListPair();                             // 958E: call 9594
+            Si = cursor;                   // 9590: pop si — 9594 clobbers Si
+        }
+    }
+
+    /// <summary>
+    /// 017E:9594 — dispatch one word-list element: ES=[5FF0]; DS:SI = the
+    /// current set block (far pair 5FD7/5FD9); the 512-entry pointer table
+    /// at the block base resolves the element to its RLE resource; the header
+    /// words feed the far 4418 (1CFC:010F) path or the local 95D2 div path.
+    /// Caller sets AX=id, BX/DX per the 9580 triple.
+    /// </summary>
+    public void DispatchWordListPair()
+    {
+        DispatchPairCalls++;
+        EsSeg = Ds.W(0x5FF0);                 // 9594: mov es,[5FF0]
+        Si = Ds.W(0x5FD7);                     // 9598: lds si,[5FD7] (DS:=[5FD9])
+        Bp = (ushort)(Ax & 0x1FF);            // 959C: mov bp,ax; and bp,0x1FF
+        Bp = (ushort)(Bp << 1);               // 95A2: shl bp,1
+        Si = (ushort)((Si + EsPage.W((Si + Bp) & 0xFFFF)) & 0xFFFF); // 95A4: add si,word ds:[bp+si]
+
+        Cx = Ax;                                  // 95A7: mov cx,ax
+        Ax = EsPageLodsw();                       // 95AA: lodsw (RLE header word 0)
+        byte ch = (byte)((Cx >> 8) & 0x60);        // 95AB: and ch,0x60
+        Ax = (ushort)((Ax & 0x00FF) | ((((Ax >> 8) | ch) & 0xFF) << 8)); // 95AE: or ah,ch
+        Di = Ax;                                     // 95B0: mov di,ax
+        Ax = EsPageLodsw();                       // 95B2: lodsw (RLE header word 1)
+        Cx = Ax;                                     // 95B3: mov cx,ax
+        if (FlagByte957F != 0)                 // 95B5: cmp byte cs:[957F],0; je; mov ch,[957F]
+        {
+            Cx = (ushort)((Cx & 0x00FF) | (FlagByte957F << 8));
+        }
+
+        Ax &= 0x1C00;                           // 95C3: and ax,0x1C00 (popped id)
+        if (Ax != 0)                             // 95C6: jne 95D2
+        {
+            LocalPath95D2();
+        }
+        else
+        {
+            FarCall(0x4418);                       // 95C8: call far ss:[4418] -> 1CFC:010F
+        }
+        // 95CD: mov ax,ss; mov ds,ax — DS restore; the model's DS page never
+        // left, so this is a no-op here.
+    }
+
+    private ushort EsPageLodsw()
+    {
+        ushort v = EsPage.W(Si & 0xFFFF);
+        Si = (ushort)((Si + 2) & 0xFFFF);
+        return v;
+    }
+
+    /// <summary>
+    /// 017E:95D2 (file 0x97D2) — the local path 9594 takes when the element
+    /// id has bits 10-12 set: byte-swap the id, index the div table at
+    /// DS:0x3DFC (block-relative), two 16-bit divides, then conditionally
+    /// 960A (DecodeRleToScratch) and far 4490 (1CFC:0169).
+    /// </summary>
+    private void LocalPath95D2()
+    {
+        Ax = (ushort)(((Ax & 0x00FF) << 8) | ((Ax >> 8) & 0x00FF)); // 95D2: xchg al,ah
+        Bp = Ax;                              // 95D4: mov bp,ax
+        Bp >>= 1;                             // 95D6: shr bp,1
+        if (Bp == 0)
+        {
+            return; // div-by-zero guard; the target would #DIV — model proceeds
+        }
+        Bp = EsPage.W((Bp + 0x3DFC) & 0xFFFF); // 95D8: mov bp,[bp+3DFC]
+
+        Ax = (ushort)(Di & 0x1FF); // 95DC: mov ax,di; and ax,0x1FF
+        ushort dxSaved = Dx;        // 95E1: push dx
+        Ax = (ushort)((Ax & 0x00FF) << 8); // 95E2: xchg al,ah (AH was 0)
+        // 95E4: xor dx,dx; 95E6: div bp -> AX=q1, DX=r1
+        Div16();
+        Dx = dxSaved;              // 95E8: pop dx
+        ushort q1 = Ax;               // 95E9: push ax (q1 rides in a local)
+        Cx &= 0x00FF;                // 95EA: mov ax,cx; xor ah,ah -> AX=CX&0xFF
+        Ax = (ushort)((Ax & 0x00FF) << 8); // 95EF: xchg al,ah -> (CX&0xFF)<<8
+        // 95F1: xor dx,dx; 95F3: div bp -> AX=q2, DX=r2
+        Div16();
+        Dx = dxSaved;              // 95F5: pop dx
+        byte cl = (byte)(Ax & 0xFF); // 95F6: mov cl,al
+        Cx = (ushort)((Cx & 0xFF00) | cl);
+        Ax = q1;                    // 95F8: pop ax — q1 back in AX
+
+        if (((short)Di) < 0)       // 95F9: or di,di; 95FB: jns 9800
+        {
+            DecodeRleToScratch();   // 95FD: call 960A
+        }
+        FarCall(0x4490);           // 9800: call far ss:[4490] -> 1CFC:0169
+        // 9805: mov ax,ss; mov ds,ax — DS restore (no-op in the model).
+    }
+
+    /// <summary>8086 DIV bp semantics on the register file: AX:DX / BP...
+    /// the target does xor dx,dx first, so this is AX/BP -> AX=q, DX=r.</summary>
+    private void Div16()
+    {
+        if (Bp == 0)
+        {
+            return; // guard; target would trap
+        }
+        ushort q = (ushort)(Ax / Bp);
+        Dx = (ushort)(Ax % Bp);
+        Ax = q;
+    }
+
+    /// <summary>017E:960A — DecodeRleToScratch (push ax/bx/cx/di/es/bp/ss;
+    /// pop es; mov bp,di; ...). Unported callee: seam.</summary>
+    private void DecodeRleToScratch()
+    {
+        Seam("960A", 0x960A);
+    }
+
+    // ------------------------------------------------------------------
+    // 940F ScratchClear veneer / 93E7 / 93F9
+    // ------------------------------------------------------------------
+
+    /// <summary>017E:940F — mov es,[5FF0]; call far [4424] (1CFC:1630).</summary>
+    public void ScratchClear()
+    {
+        EsSeg = Ds.W(0x5FF0); // 940F: mov es,[5FF0]
+        FarCall(0x4424);      // 9413: call far [4424]
+    }
+
+    /// <summary>MainLoop's 07CD ScratchClear variant — same far target but the
+    /// ES base comes from the staged word [5FEE] instead of the juggled
+    /// [5FF0]. Wired to MainLoop.ScratchClearHook in DemoRuntime.</summary>
+    public void ScratchClearStaged()
+    {
+        EsSeg = Ds.W(0x5FEE); // 07CD: mov es,[5FEE]
+        FarCall(0x4424);      // 07D1: call far [4424]
+    }
+
+    /// <summary>017E:93E7 — scene-DS juggle: mov [5FF0],[5FEC].</summary>
+    public void SceneDsJuggle()
+    {
+        Ds.W(0x5FF0, Ds.W(0x5FEC)); // 93E7: push [5FEC]; pop [5FF0]
+    }
+
+    /// <summary>
+    /// 017E:93F9 — the W1 dispatch wrapper: call 93E7; push [5FEE];
+    /// push [5FEC]; pop [5FEE]; call BP (BP=W1); pop [5FEE]; ret.
+    /// </summary>
+    public void Dispatch93F9(ushort w1)
+    {
+        SceneDsJuggle();                       // 93F9: call 93E7
+        ushort staged = Ds.W(0x5FEE);        // push [5FEE]
+        Ds.W(0x5FEE, Ds.W(0x5FEC));        // push [5FEC]; pop [5FEE]
+        DispatchSceneHandler(w1);              // call BP
+        Ds.W(0x5FEE, staged);                // pop [5FEE]
+    }
+
+    // ------------------------------------------------------------------
+    // W1 dispatch: the scene-handler family (segment offsets)
+    // ------------------------------------------------------------------
+
+    /// <summary>
+    /// Dispatch one W1 script word (the target does `mov BP,AX; call 93F9`
+    /// from the 0782 script walk; Dispatch93F9 wraps this with the DS juggle
+    /// and 5FEE staging). Ported thunks run; unknown words seam + count.
+    /// </summary>
+    public void DispatchSceneHandler(ushort w1)
+    {
+        switch (w1)
+        {
+            // 017E:081B — call 940F; AX=0x36; call 94A7; SI=0x1572; jmp 9580
+            case 0x081B:
+                ScratchClear();
+                FetchSetElement(0x36);
+                Si = 0x1572;
+                WalkWordListToDriver();
+                break;
+
+            // 017E:082A — call 940F; AX=0x36; call 94A7; BX=2; DX=0x6C;
+            // 10x loop: push AX; call 9594; pop AX; inc AX; cmp 0xA; jb.
+            case 0x082A:
+                ScratchClear();
+                FetchSetElement(0x36);
+                Bx = 2;
+                Dx = 0x6C;
+                // The target's loop counter rides AX but is preserved across the
+                // 9594 call by push/pop (00A3B/00A3F); the Ax register file is
+                // clobbered by every dispatch, so the counter lives in a local.
+                for (ushort counter = 0; counter != 0x0A; counter++)
+                {
+                    DispatchWordListPair();
+                }
+                Ax = 0x0A; // 00A41: the loop exits with AX = 0x0A
+                break;
+
+            // 017E:0847 — call 940F; SI=0x14B4; jmp 0858 (tail).
+            case 0x0847:
+                ScratchClear();
+                Si = 0x14B4;
+                Tail0858();
+                break;
+
+            // 017E:084F — call 83C7 (PumpEvent4); call 940F; SI=0x14C2;
+            // fallthrough 0858.
+            case 0x084F:
+                PumpEvent4();
+                ScratchClear();
+                Si = 0x14C2;
+                Tail0858();
+                break;
+
+            // 017E:0858 — AX=0x2D; call 94A7; SI set by caller; jmp 9580.
+            case 0x0858:
+                Tail0858();
+                break;
+
+            // 017E:0861 — AX=0x2D; call 94A7; SI=0x14A0; jmp 9580.
+            case 0x0861:
+                FetchSetElement(0x2D);
+                Si = 0x14A0;
+                WalkWordListToDriver();
+                break;
+
+            // 017E:086D — AX=0x2D; call 94A7; BX=0x2A6; CX=0xC;
+            // call far [44A4]; SI=0x896; BP=0xC; call A590; [51E1]=0x1E;
+            // DX=0; BX=0x32; AX=5; jmp 9594.
+            case 0x086D:
+                FetchSetElement(0x2D);
+                Bx = 0x2A6;
+                Cx = 0xC;
+                FarCall(0x44A4);
+                Si = 0x896;
+                Bp = 0xC;
+                Seam("A590", 0xA590); // call A590 — countdown callback register
+                Ds.B(0x51E1, 0x1E);
+                Dx = 0;
+                Bx = 0x32;
+                Ax = 5;
+                DispatchWordListPair();
+                break;
+
+            // 017E:0896 (countdownTick) — BX=0x2A6; CX=0xC; AL=[51E1];
+            // or al,al; jle ret; call far [44A0]; dec [51E1].
+            case 0x0896:
+                CountdownTicks++;
+                Bx = 0x2A6;
+                Cx = 0xC;
+                Ax = Ds.B(0x51E1);
+                if ((sbyte)Ax <= 0) // or al,al; jle — signed test
+                {
+                    break;
+                }
+                FarCall(0x44A0);
+                Ds.B(0x51E1, (byte)(Ds.B(0x51E1) - 1));
+                break;
+
+            // 017E:08AC (waitFor_key) — AX=0xC; call AAD6; jb ret;
+            // cmp byte [51E1],0; jg loop; jmp 420E... err, 400E.
+            case 0x08AC:
+                WaitForKeystore();
+                break;
+
+            // 017E:08BE — call 9C83; AX=0x112; BX=0xAA; DX=0xDC; CX=8;
+            // call 099E; jmp 0913 (projectionEntry).
+            case 0x08BE:
+                Seam("9C83", 0x9C83);
+                Ax = 0x112;
+                Bx = 0xAA;
+                Dx = 0xDC;
+                Cx = 8;
+                SceneHelper099E();
+                ProjectionEntry();
+                break;
+
+            // 017E:08D3 (projectionHelper) — CX loop calling AFA0 (B1A0);
+            // AAD6 probe; 9BDC (9DDC) x7; [5FFC] writes; clc; ret.
+            case 0x08D3:
+                ProjectionHelper08D3();
+                break;
+
+            // 017E:0913 (projectionEntry) — xor cx,cx; fallthrough 0915.
+            case 0x0913:
+                Cx = 0;
+                goto case 0x0915;
+
+            // 017E:0915 (projectionMath) — AX=0x2C; call 94A7; call 509A;
+            // call 93E7; push cx; call 9796; pop ax; push ax; mul al;
+            // shr ax,1; mov dx,ax; neg dx; push dx; xor bx,bx; xor ax,ax;
+            // call 9665; mov ax,1; add dx,0x130; ... (tail unported).
+            case 0x0915:
+                ProjectionMath0915();
+                break;
+
+            // 017E:099E — [DS:0CF]=2; call 2AA3; AX=0x2D; call 94A7;
+            // xor ax,ax; xor dx,dx; BX=0x38; call 9594; jmp 97CD.
+            case 0x099E:
+                SceneHelper099E();
+                break;
+
+            // 017E:09BA — AX=0x30; call 94A7; SI=0x1516; call 9580;
+            // AX=0x2F; call 94A7; SI=0x14D6; jmp 9580.
+            case 0x09BA:
+                FetchSetElement(0x30);
+                Si = 0x1516;
+                WalkWordListToDriver();
+                FetchSetElement(0x2F);
+                Si = 0x14D6;
+                WalkWordListToDriver();
+                break;
+
+            // 017E:09D2 — BL=8; fallthrough 09D4.
+            case 0x09D2:
+                Bx = (ushort)((Bx & 0x00FF) | 8); // mov bl,8
+                goto case 0x09D4;
+
+            // 017E:09D4 — call 09EB (tailJump2B97); call 2BAB;
+            // [51E1]=0; fallthrough 09DF.
+            case 0x09D4:
+                TailJump2B97();
+                Seam("2BAB", 0x2BAB);
+                Ds.B(0x51E1, 0);
+                goto case 0x09DF;
+
+            // 017E:09DF — AX=0x2E; call 94A7; SI=0x14F0; jmp 9580.
+            case 0x09DF:
+                FetchSetElement(0x2E);
+                Si = 0x14F0;
+                WalkWordListToDriver();
+                break;
+
+            default:
+                Seam("W1", w1);
+                break;
+        }
+    }
+
+    // ---- W1 helper bodies ----
+
+    /// <summary>017E:0858 tail — AX=0x2D; call 94A7; jmp 9580 (SI from caller).</summary>
+    private void Tail0858()
+    {
+        FetchSetElement(0x2D); // 0858: mov ax,0x2D; call 94A7
+        WalkWordListToDriver(); // jmp near 9580
+    }
+
+    /// <summary>017E:08AC — waitFor_key: AX=0xC; call AAD6; jb ret;
+    /// cmp byte [51E1],0; jg loop; jmp 400E.</summary>
+    private void WaitForKeystore()
+    {
+        // AAD6 (key probe) is unported: default CF=0 (no key) -> the [51E1]
+        // countdown gate paces the loop. Bounded to avoid a hard hang while
+        // the countdown wiring (scheduler callback 0896) is not yet live.
+        for (int spins = 0; ; spins++)
+        {
+            Ax = 0xC;                       // 08AC: mov ax,0xC
+            Seam("AAD6", 0xAAD6);          // call AAD6 — CF modelled false
+            Carry = false;
+            if (Carry)
+            {
+                return; // 08B2: jb -> ret (key available)
+            }
+            if (Ds.B(0x51E1) > 0) // 08B4: cmp byte [51E1],0; jg loop
+            {
+                if (spins > 64)
+                {
+                    break; // documented deviation: countdown pacing not wired
+                }
+                continue;
+            }
+            break;
+        }
+        Seam("400E", 0x400E); // 08BB: jmp near 400E — unported
+    }
+
+    /// <summary>017E:08D3 — projectionHelper: CX 0..0x20 loop calling
+    /// AFA0; AAD6 probe; [5FFC]=0x10; 9BDC x7 with BP=1..7; [5FFC]=1;
+    /// 9BDC; clc; ret.</summary>
+    private void ProjectionHelper08D3()
+    {
+        Cx = 0;                              // 08D3: xor cx,cx
+        while (true)
+        {
+            // 08D5: push cx; 08D6: mov bp,0x915; 08D9: mov ax,0x10;
+            // 08DC: call AFA0; 08DF: pop cx; 08E0: jb 0B12 (ret)
+            Bp = 0x915;
+            Ax = 0x10;
+            Seam("AFA0", 0xAFA0); // call B1A0(file) = segment AFA0 — unported
+            Carry = false;         // default: no CF -> loop continues
+            if (Carry)
+            {
+                return; // 08E0: jb -> ret
+            }
+            Cx++;                     // 08E2: inc cx
+            if ((Cx & 0xFF) >= 0x21) // 08E3: cmp cl,0x21; jb 08D5
+            {
+                break;
+            }
+        }
+        Ax = 0x10;                   // 08E8: mov ax,0x10
+        Seam("AAD6", 0xAAD6);     // call AAD6; 08EE: jb -> ret
+        Carry = false;
+        if (Carry)
+        {
+            return;
+        }
+        Ds.B(0x5FFC, 0x10);          // 08F0: mov byte [5FFC],0x10
+        Bp = 1;                      // 08F5: mov bp,1
+        Dx = 0xA0;                   // 08F8: mov dx,0xA0
+        Bx = 0x4F;                   // 08FB: mov bx,0x4F
+        while (true)
+        {
+            Seam("9BDC", 0x9BDC); // call 9DDC(file) = segment 9BDC — unported
+            Bp++;                     // 0903: inc bp
+            if (Bp < 7)            // 0904: cmp bp,7; jb 08FE
+            {
+                continue;
+            }
+            break;
+        }
+        Ds.B(0x5FFC, 1);             // 0909: mov byte [5FFC],1
+        Seam("9BDC", 0x9BDC); // call 9DDC
+        Carry = false;             // 0911: clc
+    }
+
+    /// <summary>017E:0913 — projectionEntry: xor cx,cx; fallthrough 0915.</summary>
+    private void ProjectionEntry()
+    {
+        Cx = 0;                     // 0913: xor cx,cx
+        ProjectionMath0915();
+    }
+
+    /// <summary>017E:0915 — projectionMath head (ported through the first
+    /// register shuffles; the tail past `add dx,0x130` is unported and seamed).</summary>
+    private void ProjectionMath0915()
+    {
+        FetchSetElement(0x2C); // 0915: mov ax,0x2C; call 94A7
+        Seam("509A", 0x509A); // call 529A(file) = segment 509A — unported
+        SceneDsJuggle();        // call 93E7 (095E7 file -> segment 93E7)
+        // 0913/0915 tail: push cx; call 9796; pop ax; push ax; mul al;
+        // shr ax,1; mov dx,ax; neg dx; push dx; xor bx,bx; xor ax,ax;
+        // call 9665; mov ax,1; add dx,0x130; ... (rest unported).
+        Seam("9796", 0x9796);
+        Seam("9665", 0x9665);
+        Seam("projection-tail", 0x0915);
+    }
+
+    /// <summary>017E:099E — [DS:0CF]=2; call 2AA3; AX=0x2D; call 94A7;
+    /// xor ax,ax; xor dx,dx; BX=0x38; call 9594; jmp 97CD.</summary>
+    private void SceneHelper099E()
+    {
+        Ds.W(0x00CF, 2);           // 099E: mov word [0CF],2
+        Seam("2AA3", 0x2AA3); // call 2CA3(file) = segment 2AA3 — unported
+        FetchSetElement(0x2D); // mov ax,0x2D; call 94A7
+        Ax = 0;                    // 09AD: xor ax,ax
+        Dx = 0;                    // 09AF: xor dx,dx
+        Bx = 0x38;              // 09B1: mov bx,0x38
+        DispatchWordListPair();     // call 9594
+        Seam("97CD", 0x97CD); // jmp near 97CD(file->segment 97CD) — unported
+    }
+
+    /// <summary>017E:09EB (tailJump2B97) — AX=0x2E; jmp 2B97.</summary>
+    private void TailJump2B97()
+    {
+        FetchSetElement(0x2E); // 09EB: mov ax,0x2E — then the target's
+        // `jmp near 2B97` leaves the family; modelled as a seam because 2B97
+        // is unported. FetchSetElement still runs (the jmp follows it).
+        Seam("2B97", 0x2B97);
+    }
+
+    /// <summary>017E:83C7 — PumpEvent4 (music bridge; already ported in
+    /// MusicControl). Wired by the driver via this hook so the W1 084F path
+    /// stays inside the scene system.</summary>
+    public Action? PumpEvent4Hook { get; set; }
+
+    private void PumpEvent4()
+    {
+        if (PumpEvent4Hook is not null)
+        {
+            PumpEvent4Hook();
+        }
+        else
+        {
+            Seam("83C7", 0x83C7);
+        }
+    }
+}

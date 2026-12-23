@@ -38,6 +38,10 @@ public sealed class DemoRuntime : IDisposable
     public MainLoop Loop { get; }
     public DemoClock Clock { get; }
 
+    /// <summary>The 017E scene system (94A7/950F/9580/9594 + the W1 family).
+    /// Owns the DS=SS=0xD48 page model and the ES set-block page.</summary>
+    public SceneSystem Scenes { get; }
+
     /// <summary>The OPL sink this runtime created (null when one was injected).</summary>
     public OplSinkAdapter? OwnedSink { get; }
 
@@ -83,7 +87,20 @@ public sealed class DemoRuntime : IDisposable
         Scheduler = new Scheduler();
         Timing = new TimingCore(Chain, Keyboard, Scheduler, Random);
         Loop = new MainLoop(Chain, Timing, Scheduler, Music.Control, ScriptStoreData.Words);
+        Scenes = new SceneSystem();
+        // The W1 084F path keeps its music-start trigger through the scene
+        // system's PumpEvent4 seam hook (counted for the 2C diagnostics).
+        Scenes.PumpEvent4Hook = () =>
+        {
+            Interlocked.Increment(ref _pumpEvent4Calls);
+            Music.Control.PumpEvent4();
+        };
+        Scenes.SeamCalled += OnSceneSeam;
         Loop.SceneHandlerHook = DispatchSceneHandler;
+        // MainLoop 07AC `call 93E7` (scene-DS juggle) and 07CD ScratchClear
+        // (`mov ES,[5FEE]; call far [4424]`) now run through the scene model.
+        Loop.SceneDsSwapHook = Scenes.SceneDsJuggle;
+        Loop.ScratchClearHook = Scenes.ScratchClearStaged;
         Clock = new DemoClock(Chain);
 
         // The pacing loops' clock spin (017E:A97A/A900): the target waits for
@@ -157,33 +174,19 @@ public sealed class DemoRuntime : IDisposable
 
     // W1 dispatch (077F fetch → 0782 `mov BP,AX; call 93F9`): the target
     // calls the CS-relative address carried in the W1 script word. Each word
-    // is a real 017E code address; ported ones dispatch here, unported ones
-    // are counted for the scene tranche.
-    private void DispatchSceneHandler(ushort w1)
+    // is a real 017E code address. The 2C scene-system port (SceneSystem.cs)
+    // owns the whole W1 family (081B..09D4); unknown words surface through
+    // the SeamCalled event and are counted in UnhandledSceneWords.
+    private void DispatchSceneHandler(ushort w1) => Scenes.Dispatch93F9(w1);
+
+    // Scene-system seams: W1 misses are mirrored into the public diagnostic
+    // dictionary; the rest (BA15 heap, 950F scan, ...) are logged once each.
+    private void OnSceneSeam(string name, ushort address)
     {
-        switch (w1)
+        if (name != "W1") return;
+        lock (_unhandledSceneWords)
         {
-            case 0x084F:
-                // 017E:084F — the demo's music-start trigger. Its first action
-                // is `call 83C7` (MusicControl.PumpEvent4): MusicBridge +
-                // StatusPump(4) → IsSoundMuted probe → far call [44B8] →
-                // 209E:02C8 Pump: player status = 0x80, voices relocated &
-                // restarted, sequencer advanced. The walk reaches 0x084F as the
-                // W1 word of pass 3 (~first seconds of the loop). The tail of
-                // 084F (BX+=7, call 940F, SI=0x14C2, tail call 0858) is scene
-                // glue owned by the scene tranche.
-                Interlocked.Increment(ref _pumpEvent4Calls);
-                Music.Control.PumpEvent4();
-                break;
-            default:
-                // Unported scene-handler family (940F/94A7/9580/9594/A590/
-                // 0858/082A/0847/0861/086D/08BE/0913/09BA/09D2/0A4C/0A66...):
-                // counted, not dispatched, until the scene tranche ports them.
-                lock (_unhandledSceneWords)
-                {
-                    _unhandledSceneWords[w1] = _unhandledSceneWords.TryGetValue(w1, out int n) ? n + 1 : 1;
-                }
-                break;
+            _unhandledSceneWords[address] = _unhandledSceneWords.TryGetValue(address, out int n) ? n + 1 : 1;
         }
     }
 }

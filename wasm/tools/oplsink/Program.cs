@@ -29,6 +29,10 @@
 //       completed iterations, script-cursor travel, scheduler callback count,
 //       and the same audio-pipeline probes samples mode uses — so the walk
 //       is observably progressing rather than hung.
+//       NOTE: the first iteration legitimately takes ~90 s. The busy-pacing
+//       gates (017E:A937) wait for the music row word ([5FE4], target-verified
+//       ~1 row/s) to climb past the script's W2 pacing words (up to 0x470),
+//       exactly as the live target does; use >= 120 s for a PASS.
 //
 // Usage: dotnet run --project wasm\tools\oplsink -c Release -- <mode> ...
 
