@@ -18,7 +18,8 @@ inherit, running natively first.
 - `Engine\Resources`: `AssetStore` (32 .SQZ + 9 raw files, desktop walk-up
   and browser fetch paths), `SqzDecoder`.
 - `DuneRepro.Audio`: copied Spice86 audio sources — `Opl3Fm`, YM7128B chips,
-  `AdlibGoldOpl`, `Spice86.Audio\Backend` (CrossPlatform/DummyAudio),
+  `AdlibGoldOpl`, `Spice86.Audio\Backend` (CrossPlatform/DummyAudio; upstream
+  has since added the `Browser` Web Audio backend — see Step 3),
   `Filters` (Speex/IIR/RBJ).
 - 1CFC blitter family ported natively (`BlockOps`, `VideoMode`,
   `RleDecoder`) — the video primitives exist; presentation does not.
@@ -39,11 +40,14 @@ inherit, running natively first.
       `(0x389, value)` commits via `Opl3Fm.WriteRegister` (or the
       `IOPortDispatcher` path if cleaner). MusicStack gains an
       `oplPortWrite` injection point (already exists as a ctor param).
-- [ ] Choose the desktop output backend from the copied
-      `Spice86.Audio\Backend\CrossPlatform` sources (inspect what the `S*`
-      backend is — SDL/OpenSL/WASAPI); wire `SoftwareMixer` -> device at the
-      correct sample rate (target: whatever the original AdLib clocking implies;
-      record the decision).
+- [ ] Choose the desktop output backend — **selection answered:** the `Sdl`
+      backend is a pure C# P/Invoke port of the SDL2 audio drivers (Windows
+      WASAPI, Linux ALSA, macOS CoreAudio — no native binaries);
+      `AudioPlayerFactory.CreatePlayer` is the factory seam (it already
+      branches to the upstream Browser backend in-browser — Step 3).
+      Remaining: wire `SoftwareMixer` -> player at the correct sample rate
+      (target: whatever the original AdLib clocking implies; the browser
+      default is 48 kHz — record the decision).
 - [ ] Volume/mute path: `MusicControl.IsSoundMuted` (NOS bit 0x1000, sound
       bits 0x0300 of the options word DS:0x3EBF) must gate the sink like the
       target gates the music call; options word comes from the demo's config
@@ -114,7 +118,9 @@ inherit, running natively first.
   Step 1's harness in "desktop model" mode here (no MCP needed for the
   A/B half).
 - Step 3 reuses 2A's `OplSinkAdapter` shape but swaps the desktop device
-  backend for the JS browser backend.
+  backend for the browser one — which now exists upstream (OpenRakis/
+  Spice86.Audio `Backend\Audio\CrossPlatform\Browser`, merged; local copy
+  path `wasm\tools\copy_audio_sources.py`).
 
 ## Risks
 
@@ -129,4 +135,7 @@ inherit, running natively first.
 - **Scene/script volume:** the 017E script interpreter is the biggest
   remaining port; budget it as its own tranche inside 2C.
 - **Audio thread safety:** mixer callbacks vs. tick thread; use the copied
-  Spice86 concurrency patterns rather than inventing new ones.
+  Spice86 concurrency patterns rather than inventing new ones. Upstream
+  guidance: `WriteData` blocks when the `RWQueue<float>` is full — call it
+  from a dedicated mixer thread; where blocking is not acceptable (browser),
+  use `TryWriteData`/`WaitForSpaceAsync`.

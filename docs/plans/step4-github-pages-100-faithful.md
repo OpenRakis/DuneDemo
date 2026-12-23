@@ -35,11 +35,14 @@ integration, deployment, and the fidelity verdict.
       `deploy-pages.yml`): on push to `main` (and tag), build the
       `DuneRepro.Browser` WASM app (`dotnet build -c Release` /
       `wasm-publish`), assemble `wwwroot` (index host page, `main.js`,
-      `audio-bridge.js`, `assets\` from `dunedemo\`), deploy to Pages via
+      `assets\` from `dunedemo\` — the audio JS bridge is embedded in the
+      managed assembly, so nothing audio-related to ship unless a site CSP
+      blocks `data:` imports, in which case set `ScriptBaseUrl` to a static
+      copy of the two `spice86-audio*.js` files), deploy to Pages via
       the official `actions/deploy-pages` flow.
-- [ ] Host page: `wwwroot\index.html` shell (canvas + "click for sound"
-      affordance from Step 3B + loading progress); SPA-style navigation not
-      needed — single app.
+- [ ] Host page: `wwwroot\index.html` shell (canvas + loading progress; the
+      "click for sound" affordance from Step 3B is now optional — upstream
+      resumes audio on the first trusted input automatically).
 - [ ] Repo hygiene: confirm `wwwroot\assets\` (generated) stays gitignored;
       the workflow copies from the tracked `dunedemo\` source of truth.
 - [ ] **Licensing note (decide before going public):** the demo *data*
@@ -92,10 +95,14 @@ Each line gets a recorded evidence link (harness output, capture, or doc):
 - **"100% faithful" scope creep:** video fidelity is the largest remaining
   unknown (the 1CFC blitters are ported but never A/B'd at scale); 4A's
   frame-diff harness is the mitigation — run it early, not at launch.
-- **GitHub Pages constraints:** no custom headers (COOP/COEP) -> assume no
-  `SharedArrayBuffer`; no server-side logic; asset count/size affects first
-  load (41 files; total size TBD from `dunedemo\`).
+- **GitHub Pages constraints:** no custom headers (COOP/COEP) — moot for
+  audio: the upstream worklet moves samples over MessagePort, so no
+  `SharedArrayBuffer`/cross-origin isolation is needed; no server-side
+  logic; asset count/size affects first load (41 files; total size TBD from
+  `dunedemo\`).
 - **Browser variance:** Chrome/Firefox/Safari audio clocks differ; the
-  drift-free design (Step 3B clock chase) must be validated on all three.
+  drift-free design (Step 3B clock chase — the worklet reports consumed
+  frames) must be validated on all three. Upstream notes WebKit gaps when
+  the page is busy (the worker->audio-thread path is gap-free elsewhere).
 - **Licensing:** see 4B — needs the owner's decision before the site is
   public; code is open, data may not be.
