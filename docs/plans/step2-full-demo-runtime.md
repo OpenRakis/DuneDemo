@@ -48,11 +48,17 @@ inherit, running natively first.
       Remaining: wire `SoftwareMixer` -> player at the correct sample rate
       (target: whatever the original AdLib clocking implies; the browser
       default is 48 kHz — record the decision).
-- [ ] Volume/mute path: `MusicControl.IsSoundMuted` (NOS bit 0x1000, sound
+- [x] Volume/mute path: `MusicControl.IsSoundMuted` (NOS bit 0x1000, sound
       bits 0x0300 of the options word DS:0x3EBF) must gate the sink like the
       target gates the music call; options word comes from the demo's config
       parsing (DUNE.BAT-equivalent: the Spice86 run uses
       `-a "FRA VGA ADL EMS 386"` — mirror those defaults).
+      (Done: `IsSoundMuted` (017E:84A8) is ported and gates `StatusPump`
+      (842D jb 845C) and `EnsureMusicBuffer` (845D jb 845C) exactly as the
+      target gates its music calls; the options word defaults to
+      `OptionFlags.ParseCommandLine("FRA VGA ADL EMS 386")` = 0x4103
+      (oracle-verified), so highByte=0x41 → NOS bit clear, sound bits
+      0x01 → unmuted. Walk gate confirms audible output.)
 - [ ] Gate: audible music on desktop; **OPL write stream identical** to the
       Step 1 harness capture for the same tick count (same writes => same
       samples given the same chip model).
