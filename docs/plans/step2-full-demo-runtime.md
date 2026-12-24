@@ -190,7 +190,28 @@ inherit, running natively first.
       call sites wired to `HeapManager.LoadResourceEntry` — ids below the gate
       take the clean BBCE checksum-gated ErrorExit path. Phase 2 deferred:
       port B55D block manager + embedded-payload sources for real .SQZ
-      content expansion.)
+      content expansion.
+      Phase-2 attempt (faithful FSE indexing table A by incoming `id` +
+      EXE-extracted superset directory DS:0x3E80..0x44C3) REVERTED 2026-12-24:
+      it makes the model load MORE live heap than the real target, so the heap
+      overflows the fixed 0x9FFF limit and EnsureHeapSpace spins forever.
+      Evidence: (a) the target's EnsureHeapSpace (BA7B, file 0xBC7B,
+      asm-re\11_tile.asm:2392) is a genuinely unbounded
+      `while(sum>=limit){CompactHeap}` loop — the model port is faithful, so
+      the spin is NOT a missing exit condition; (b) live oracle (MCP :3777)
+      keeps its heap-top word DS:[54AE] STABLE at 0x9746 across full demo
+      loops while the phase-2 model grows monotonically 0x9746→0x9A4A→0x9DED
+      →overflow; (c) CompactHeap makes initial progress per new allocation
+      (sum ABC2→A81F, AA37→A4BA) then plateaus — the heap is genuinely full of
+      live data; (d) the limit word DS:[54B0] has exactly ONE writer in the
+      whole target (f_017E_B15F heap init, 11_tile.asm:~697) — the escalation
+      path BB32 never raises it, so "raise the limit on overflow" is NOT the
+      target's mechanism. Conclusion: the divergence is in HOW MUCH the phase-2
+      directory/FSE loads, not in the heap algorithm. The phase-2 WIP diff is
+      preserved at session files\phase2_wip_*.patch (ephemeral); the directory
+      extractor is committed at wasm\tools\gen_resource_directory.py. Resuming
+      phase 2 needs an oracle-side diff of the loaded-id sequence and live
+      table-A (DS:0x5E65) residency, not a heap fix.)
 - [ ] Gate: the desktop runtime runs the **complete original demo loop**
       (all scenes, in order, looping) with music; Esc resets to the loop
       start; Ctrl-C exits cleanly.
