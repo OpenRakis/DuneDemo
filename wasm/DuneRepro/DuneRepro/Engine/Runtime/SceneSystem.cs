@@ -129,6 +129,16 @@ public sealed class SceneSystem
         {
             Ds.W(off, 0xFFFF);
         }
+
+        // Resource directory (62 {size,name} records + 62-word table), extracted
+        // verbatim from the live target's DS window (see ResourceDirectoryData).
+        // Static; seeded so the loader family (017E:BA15) and the music-event
+        // path (event+0x44 -> 42A7 table) can resolve names once activated.
+        byte[] directory = ResourceDirectoryData.Bytes;
+        for (int i = 0; i < directory.Length; i++)
+        {
+            Ds.B(0x3FD5 + i, directory[i]);
+        }
     }
 
     // ------------------------------------------------------------------

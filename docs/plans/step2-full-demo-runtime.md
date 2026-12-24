@@ -136,6 +136,9 @@ inherit, running natively first.
 - [ ] Resource loading: heap/RLE loader path (docs\re\017E-part3) consuming
       `AssetStore` — the demo reads its scene/script data from the .SQZ/.DAT
       assets exactly like the original reads them from disk.
+      (Prep: the static resource directory DS:0x3FD5..0x4322 — 62
+      {size,name} records + 62-word offset table — is oracle-verified and
+      seeded via `ResourceDirectoryData.cs`; dormant until the loader activates.)
 - [ ] Gate: the desktop runtime runs the **complete original demo loop**
       (all scenes, in order, looping) with music; Esc resets to the loop
       start; Ctrl-C exits cleanly.
