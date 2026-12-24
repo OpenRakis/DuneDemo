@@ -590,14 +590,12 @@ public sealed class SceneSystem
                 break;
 
             // 017E:09BA — AX=0x30; call 94A7; SI=0x1516; call 9580;
-            // AX=0x2F; call 94A7; SI=0x14D6; jmp 9580.
+            // AX=0x2F; call 94A7; SI=0x14D6; jmp 9580 (09C6 tail).
             case 0x09BA:
                 FetchSetElement(0x30);
                 Si = 0x1516;
                 WalkWordListToDriver();
-                FetchSetElement(0x2F);
-                Si = 0x14D6;
-                WalkWordListToDriver();
+                Tail09C6();
                 break;
 
             // 017E:09D2 — BL=8; fallthrough 09D4.
@@ -618,6 +616,381 @@ public sealed class SceneSystem
                 FetchSetElement(0x2E);
                 Si = 0x14F0;
                 WalkWordListToDriver();
+                break;
+
+            // ---- script-interpreter tranche: W1 0A22..97A2 + W4 0A22..405A ----
+            // All bodies below were verified byte-exact against the live target
+            // (MCP oracle, segment 017E). W4 words reach this switch through
+            // DispatchW4Handler (target 07BC `clc; call near AX` — a direct
+            // near call, no 93F9 DS juggle and no 5FEE staging).
+
+            // 017E:0A22 (W4) — SI=0x09F1; BP=0x000D; call A590; clc; ret.
+            case 0x0A22:
+                Si = 0x09F1; // 0A22: mov si,0x09F1
+                Bp = 0x000D; // mov bp,0x000D
+                Seam("A590", 0xA590); // call A590 (scheduler register) — unported
+                Carry = false;          // clc; ret
+                break;
+
+            // 017E:0A49 — call 09DF; call 9776; AL=7; DX=0; call 0A2D;
+            // jmp 7B9E.
+            case 0x0A49:
+                DispatchSceneHandler(0x09DF); // call 09DF (fetch 0x2E + walk)
+                Seam("9776", 0x9776);     // call 9776 — unported
+                Ax = (ushort)((Ax & 0xFF00) | 7); // mov AL,7 — partial write
+                Dx = 0;                    // xor DX,DX
+                AddScoreAndScroll0A2D();   // call 0A2D
+                Seam("7B9E", 0x7B9E);     // jmp 7B9E — unported
+                break;
+
+            // 017E:0A4C — call 9776; AL=7; DX=0; call 0A2D; jmp 7B9E.
+            // Same shape as 0A49 but WITHOUT the 09DF fetch (verified in the
+            // target: E8 27 8D follows the 0A49 jmp directly).
+            case 0x0A4C:
+                Seam("9776", 0x9776);
+                Ax = (ushort)((Ax & 0xFF00) | 7);
+                Dx = 0;
+                AddScoreAndScroll0A2D();
+                Seam("7B9E", 0x7B9E);
+                break;
+
+            // 017E:0A59 (W4) — call 9439; byte[5FFC]=6; call 9B88; clc; ret.
+            case 0x0A59:
+                Seam("9439", 0x9439);     // call 9439 — unported
+                Ds.B(0x5FFC, 6);          // mov byte [5FFC],6
+                Seam("9B88", 0x9B88);     // call 9B88 — unported
+                Carry = false;             // clc; ret
+                break;
+
+            // 017E:0A66 — AX=0x2E; call 94A7; SI=0x14F0; call 9580; AX=1;
+            // DX=0x54; BX=0xB; call 9594; call 9776; AL=6; DX=0; call 0A2D;
+            // jmp 7B9E.
+            case 0x0A66:
+                FetchSetElement(0x2E); // 0A66: mov ax,0x2E; call 94A7
+                Si = 0x14F0;           // mov SI,0x14F0
+                WalkWordListToDriver(); // call 9580
+                Ax = 1;                // mov AX,1
+                Dx = 0x54;             // mov DX,0x54
+                Bx = 0x0B;             // mov BX,0xB
+                DispatchWordListPair(); // call 9594
+                Seam("9776", 0x9776);
+                Ax = (ushort)((Ax & 0xFF00) | 6); // mov AL,6
+                Dx = 0;
+                AddScoreAndScroll0A2D();
+                Seam("7B9E", 0x7B9E);
+                break;
+
+            // 017E:0A9F — call 0A8B; jmp 09C6 (the 09BA tail).
+            case 0x0A9F:
+                ResetViewFlag0A8B(); // call 0A8B
+                Tail09C6();          // jmp 09C6
+                break;
+
+            // 017E:0AA5 — byte[0094]=5; word[0010]=0x120; DX=0x802;
+            // BX=0xF80; fallthrough 0AB6.
+            case 0x0AA5:
+                Ds.B(0x0094, 5);   // 0AA5: mov byte [0094],5
+                Ds.W(0x0010, 0x120); // mov word [0010],0x120
+                Dx = 0x802;          // mov DX,0x802
+                Bx = 0xF80;          // mov BX,0xF80
+                CameraRefresh0AB6(); // jmp short 0AB6
+                break;
+
+            // 017E:0ABF — DX=0x804; BX=0xF80; jmp 0AB6.
+            case 0x0ABF:
+                Dx = 0x804;
+                Bx = 0xF80;
+                CameraRefresh0AB6();
+                break;
+
+            // 017E:0AC7 — call 0ABF; AL=5; DX=0; call 0A2D; jmp 7B9E.
+            case 0x0AC7:
+                DispatchSceneHandler(0x0ABF); // call 0ABF
+                Ax = (ushort)((Ax & 0xFF00) | 5); // mov AL,5
+                Dx = 0;
+                AddScoreAndScroll0A2D();
+                Seam("7B9E", 0x7B9E);
+                break;
+
+            // 017E:0AD4 — word[2]=0x1915; word[4]=0x1FC; byte[6]=0xFF;
+            // jmp 29F9 (true 3-byte E9 tail, verified).
+            case 0x0AD4:
+                Ds.W(0x0002, 0x1915); // 0AD4: mov word [2],0x1915
+                Ds.W(0x0004, 0x1FC);  // mov word [4],0x1FC
+                Ds.B(0x0006, 0xFF);   // mov byte [6],0xFF
+                Seam("29F9", 0x29F9); // jmp 29F9 — unported
+                break;
+
+            // 017E:0AE8 — word[0010]=0; DX=0x2001; BX=0x180; jmp short 0AB6.
+            // (Docs previously claimed an "external 0AF1 tail" — wrong: 0AE8's
+            // tail is the mid-instruction 0xAF1 entry inside 0AE8's own bytes.)
+            case 0x0AE8:
+                Ds.W(0x0010, 0); // 0AE8: mov word [0010],0
+                Dx = 0x2001;      // mov DX,0x2001
+                Bx = 0x180;       // 0AF1: mov BX,0x180 (mid-instruction entry)
+                CameraRefresh0AB6(); // 0AF4: jmp short 0AB6
+                break;
+
+            // 017E:0AF6 — AX=0x1F; word[0010]=AX; AH=0; byte[0094]=AH;
+            // DX=0x2005; jmp short 0xAF1 (mid-instruction into 0AE8's tail:
+            // mov BX,0x180; jmp short 0AB6).
+            case 0x0AF6:
+                Ax = 0x1F;            // 0AF6: mov AX,0x1F
+                Ds.W(0x0010, Ax);     // mov word [0010],AX
+                Ax = (ushort)(Ax & 0x00FF); // mov AH,0 — partial write
+                Ds.B(0x0094, (byte)(Ax & 0xFF)); // mov byte [0094],AH
+                Dx = 0x2005;          // mov DX,0x2005
+                Bx = 0x180;           // 0xAF1: mov BX,0x180
+                CameraRefresh0AB6();  // 0xAF4: jmp short 0AB6
+                break;
+
+            // 017E:0B07 — call 0AF6; 0B0A: mov AX,1 (LIVE — 0AF6's tail chain
+            // returns here); 0B16: xor DX,DX; call 0A2D; call 2CFB; jmp 7B9E.
+            // (Docs previously claimed the 0B0A/0B16 bytes were dead — wrong.)
+            case 0x0B07:
+                DispatchSceneHandler(0x0AF6); // call 0AF6
+                Ax = 1;              // 0B0A: mov AX,1
+                Dx = 0;              // 0B16: xor DX,DX
+                AddScoreAndScroll0A2D(); // call 0A2D
+                Seam("2CFB", 0x2CFB);     // call 2CFB — unported
+                Seam("7B9E", 0x7B9E);     // jmp 7B9E
+                break;
+
+            // 017E:0B0F — sub word[5423],0x26; xor AX,AX; xor DX,DX;
+            // call 0A2D; call 2CFB; jmp 7B9E. (A complete body — docs previously
+            // claimed an "external 0B16 tail".)
+            case 0x0B0F:
+                Ds.W(0x5423, (ushort)(Ds.W(0x5423) - 0x26)); // sub word [5423],0x26
+                Ax = 0;              // xor AX,AX
+                Dx = 0;              // xor DX,DX
+                AddScoreAndScroll0A2D(); // call 0A2D
+                Seam("2CFB", 0x2CFB);
+                Seam("7B9E", 0x7B9E);
+                break;
+
+            // 017E:0B24 — BL=0x0B (partial; docs previously said 8); call 09D4;
+            // AX=7; DX=0x13; BX=0x4A; call 9594; clc; ret.
+            case 0x0B24:
+                Bx = (ushort)((Bx & 0x00FF) | 0x0B); // mov BL,0x0B
+                DispatchSceneHandler(0x09D4);         // call 09D4
+                Ax = 7;                // mov AX,7
+                Dx = 0x13;             // mov DX,0x13
+                Bx = 0x4A;             // mov BX,0x4A
+                DispatchWordListPair(); // call 9594
+                Carry = false;          // clc; ret
+                break;
+
+            // 017E:0B37 (W4) — SI=0x09F1; BP=0x0010; call A590; clc; ret.
+            case 0x0B37:
+                Si = 0x09F1;
+                Bp = 0x0010;
+                Seam("A590", 0xA590);
+                Carry = false;
+                break;
+
+            // 017E:0B42 — AX=0x30; call 94A7; SI=0x152A; call 9580; call 9776;
+            // AL=9; DX=0x52; call 0A2D; jmp 7B9E.
+            case 0x0B42:
+                FetchSetElement(0x30); // 0B42: mov ax,0x30; call 94A7
+                Si = 0x152A;           // mov SI,0x152A
+                WalkWordListToDriver(); // call 9580
+                Seam("9776", 0x9776);
+                Ax = (ushort)((Ax & 0xFF00) | 9); // mov AL,9
+                Dx = 0x52;
+                AddScoreAndScroll0A2D();
+                Seam("7B9E", 0x7B9E);
+                break;
+
+            // 017E:0B5C — AX=0x30; call 94A7; SI=0x1440; AL=0xDE (partial);
+            // ES=[5FF0]; call far SS:[442C]; SI=0x153E; call 9580; call 509A;
+            // SI=0x154C; call 9691; call 9776; AL=0xA (partial); DX=0x3A;
+            // call 0A2D; jmp 7B9E.
+            case 0x0B5C:
+                FetchSetElement(0x30); // 0B5C: mov ax,0x30; call 94A7
+                Si = 0x1440;            // mov SI,0x1440
+                Ax = (ushort)((Ax & 0xFF00) | 0xDE); // mov AL,0xDE
+                EsSeg = Ds.W(0x5FF0);  // mov ES,[5FF0]
+                FarCall(0x442C);        // call far SS:[442C] (1CFC:010F area)
+                Si = 0x153E;            // mov SI,0x153E
+                WalkWordListToDriver(); // call 9580
+                Seam("509A", 0x509A);
+                Si = 0x154C;            // mov SI,0x154C
+                Seam("9691", 0x9691); // call 9691 — unported
+                Seam("9776", 0x9776);
+                Ax = (ushort)((Ax & 0xFF00) | 0x0A); // mov AL,0x0A
+                Dx = 0x3A;
+                AddScoreAndScroll0A2D();
+                Seam("7B9E", 0x7B9E);
+                break;
+
+            // 017E:0B8C (W4) — AX=0x30; call 94A7; call 9776; call 509A;
+            // DX=0xFFA0; 4x { push DX; call 97A2; pop DX; BX=0xD; AX=5;
+            // call 9665; AX=6; call 9665; push DX; call 9836; pop DX;
+            // add DX,0x20; jle loop }; clc; ret. Bodies run DX=-96,-64,-32,0.
+            case 0x0B8C:
+                FetchSetElement(0x30);
+                Seam("9776", 0x9776);
+                Seam("509A", 0x509A);
+                Dx = 0xFFA0; // mov DX,0xFFA0 (-96 signed)
+                while (true)
+                {
+                    ushort savedDx = Dx; // push DX
+                    BoxTest97A2();       // call 97A2 (clobbers DX)
+                    Dx = savedDx;        // pop DX
+                    Bx = 0x0D;           // mov BX,0xD
+                    Ax = 5;              // mov AX,5
+                    Seam("9665", 0x9665);
+                    Ax = 6;              // mov AX,6
+                    Seam("9665", 0x9665);
+                    Seam("9836", 0x9836); // push DX; call 9836; pop DX
+                    Dx = (ushort)(Dx + 0x20); // add DX,0x20
+                    if ((short)Dx > 0)
+                    {
+                        break; // jle loop — exits when DX > 0 (signed)
+                    }
+                }
+                Carry = false; // clc; ret
+                break;
+
+            // 017E:0BBB — word[2]=0x1914; word[4]=0x3FC; byte[6]=0xFF;
+            // word[00CF]=0xD; call 29F9; call 9776; SI=0x3A84; AX=0x27;
+            // call 94A7; jmp 9580.
+            case 0x0BBB:
+                Ds.W(0x0002, 0x1914); // 0BBB: mov word [2],0x1914
+                Ds.W(0x0004, 0x3FC);  // mov word [4],0x3FC
+                Ds.B(0x0006, 0xFF);   // mov byte [6],0xFF
+                Ds.W(0x00CF, 0x000D); // mov word [00CF],0xD
+                Seam("29F9", 0x29F9);
+                Seam("9776", 0x9776);
+                Si = 0x3A84;           // mov SI,0x3A84
+                FetchSetElement(0x27); // mov AX,0x27; call 94A7
+                WalkWordListToDriver(); // jmp 9580
+                break;
+
+            // 017E:0BE4 — word[0010]=0; DX=1; BX=0xD80; call 0AB6;
+            // byte[537B]=0; CX=1; jmp 2C53.
+            case 0x0BE4:
+                Ds.W(0x0010, 0); // 0BE4: mov word [0010],0
+                Dx = 1;          // mov DX,1
+                Bx = 0xD80;      // mov BX,0xD80
+                CameraRefresh0AB6(); // call 0AB6
+                Ds.B(0x537B, 0); // mov byte [537B],0
+                Cx = 1;          // mov CX,1
+                Seam("2C53", 0x2C53); // jmp 2C53 — unported
+                break;
+
+            // 017E:0C21 (W4) — call 3F8B; byte[11D0]=0xE2; SI=word[10BE];
+            // DX=[SI+2]; BX=[SI+4]; call 4B66; word[2]=DX; word[4]=BX;
+            // call 0BFE; call 9836; BP=0x10; SI=0x0C4F; call A590; clc; ret.
+            case 0x0C21:
+                Seam("3F8B", 0x3F8B);     // call 3F8B — unported
+                Ds.B(0x11D0, 0xE2);       // mov byte [11D0],0xE2
+                Si = Ds.W(0x10BE);         // mov SI,[10BE]
+                Dx = Ds.W((Si + 2) & 0xFFFF); // mov DX,[SI+2]
+                Bx = Ds.W((Si + 4) & 0xFFFF); // mov BX,[SI+4]
+                Seam("4B66", 0x4B66);     // call 4B66 — unported
+                Ds.W(0x0002, Dx);          // mov word [2],DX
+                Ds.W(0x0004, Bx);          // mov word [4],BX
+                SceneChangeState3_0BFE(); // call 0BFE
+                Seam("9836", 0x9836);     // call 9836 — unported
+                Bp = 0x10;                 // mov BP,0x10
+                Si = 0x0C4F;               // mov SI,0x0C4F
+                Seam("A590", 0xA590);     // call A590
+                Carry = false;              // clc; ret
+                break;
+
+            // 017E:0CF2 — word[3E0E]=0x9B47; mov byte CS:[94A5],0x2B (genuine
+            // self-modifying code — the model has no runtime code page, so this
+            // is a documented no-op); call 94A4; call 93E7; SI=0x1580;
+            // ES=[5FF0]; AX=2; call 96D4; SI=0x1588; AX=3; call 96D4;
+            // SI=0x1590; call 9580; call 5092; DI=0x547F; AX=0; push DS;
+            // pop ES; CX=8; rep stosb; SI=0x0D5A; BP=3; call A590; jmp 9776.
+            case 0x0CF2:
+                Ds.W(0x3E0E, 0x9B47); // 0CF2: mov word [3E0E],0x9B47
+                // 0CF6: 2E C6 06 A5 94 2B — mov byte CS:[94A5],0x2B.
+                // Self-modifying code in the target; no-op in the model.
+                Seam("94A4", 0x94A4); // call 94A4 — unported
+                SceneDsJuggle();       // call 93E7: mov [5FF0],[5FEC]
+                Si = 0x1580;           // mov SI,0x1580
+                EsSeg = Ds.W(0x5FF0); // mov ES,[5FF0]
+                Ax = 2;                // mov AX,2
+                Seam("96D4", 0x96D4); // call 96D4 — unported
+                Si = 0x1588;           // mov SI,0x1588
+                Ax = 3;                // mov AX,3
+                Seam("96D4", 0x96D4);
+                Si = 0x1590;           // mov SI,0x1590
+                WalkWordListToDriver(); // call 9580
+                Seam("5092", 0x5092); // call 5092 — unported
+                Di = 0x547F;           // mov DI,0x547F
+                Ax = 0;                // xor AX,AX (AL=0 for stosb)
+                // push DS; pop ES — ES=DS here, so the stosb below writes the
+                // Ds window; the model's EsSeg handle is untouched.
+                for (int i = 0; i < 8; i++)
+                {
+                    Ds.B(0x547F + i, 0); // rep stosb: CX=8, AL=0
+                }
+                Si = 0x0D5A;           // mov SI,0x0D5A
+                Bp = 3;                // mov BP,3
+                Seam("A590", 0xA590); // call A590
+                Seam("9776", 0x9776); // jmp 9776
+                break;
+
+            // 017E:121C — ret (no-op). Appears as both a W1 (pass 31) and
+            // the dominant W4 word; a bare ret touches no state and passes CF
+            // through (the W4 site's `clc` guarantees CF=0 on that path).
+            case 0x121C:
+                break;
+
+            // 017E:13C4 — call 7C9B; call 29F9; ES=[5FF4]; push DS; DS=[5FF0];
+            // DX=0; BX=0x32; BP=3; call far SS:[4498]; pop DS; call 97A2;
+            // SI=0x3A8C; AX=0x27; call 94A7; call 9580; call 9439; jmp 9836.
+            case 0x13C4:
+                Seam("7C9B", 0x7C9B); // call 7C9B — unported
+                Seam("29F9", 0x29F9);
+                EsSeg = Ds.W(0x5FF4); // mov ES,[5FF4]
+                // push DS; mov DS,[5FF0] ... pop DS — the model's DS page never
+                // leaves, so the juggle is a no-op.
+                Dx = 0;              // xor DX,DX
+                Bx = 0x32;           // mov BX,0x32
+                Bp = 3;              // mov BP,3
+                FarCall(0x4498);     // call far SS:[4498]
+                BoxTest97A2();       // call 97A2 (sets SI=0x1440 itself)
+                Si = 0x3A8C;         // mov SI,0x3A8C
+                FetchSetElement(0x27); // mov AX,0x27; call 94A7
+                WalkWordListToDriver(); // call 9580
+                Seam("9439", 0x9439);
+                Seam("9836", 0x9836); // jmp 9836
+                break;
+
+            // 017E:405A (W4) — AX=0x37; call 94A7; loop: BP=0x4075; AX=0x21;
+            // call AFA0; inc byte[54A7]; cmp byte[54A7],0x2C; jb loop; ret.
+            // 44 iterations (byte 54A7 counts 1..0x2C).
+            case 0x405A:
+                FetchSetElement(0x37); // 405A: mov ax,0x37; call 94A7
+                while (true)
+                {
+                    Bp = 0x4075;      // 4060: mov BP,0x4075
+                    Ax = 0x21;        // mov AX,0x21
+                    Seam("AFA0", 0xAFA0); // call AFA0
+                    Ds.B(0x54A7, (byte)(Ds.B(0x54A7) + 1)); // inc byte [54A7]
+                    if (Ds.B(0x54A7) >= 0x2C)
+                    {
+                        break; // cmp/jb loop — exits with CF=0
+                    }
+                }
+                Carry = false; // ret with CF=0
+                break;
+
+            // 017E:940F — ScratchClear veneer: ES=[5FF0]; call far SS:[4424]
+            // (1CFC:1630). Reached as a W1 word in passes 4/37/39.
+            case 0x940F:
+                ScratchClear();
+                break;
+
+            // 017E:97A2 — SI=0x1440; jmp 97AA (box test). Reached as a W1
+            // word in passes 7/10.
+            case 0x97A2:
+                BoxTest97A2();
                 break;
 
             default:
@@ -774,5 +1147,108 @@ public sealed class SceneSystem
         {
             Seam("83C7", 0x83C7);
         }
+    }
+
+    // ---- script-interpreter tranche: W4 dispatch + shared thunk bodies ----
+
+    /// <summary>
+    /// W4 dispatch entry point. The target reaches W4 thunks through
+    /// 017E:07BC `clc; call near AX` — a direct near call with CF cleared
+    /// (no 93F9 DS juggle, no 5FEE staging that the W1 path performs). The
+    /// driver wraps this with the clc/jb semantics: see DemoRuntime.
+    /// </summary>
+    public void DispatchW4Handler(ushort w4) => DispatchSceneHandler(w4);
+
+    /// <summary>017E:0A2D — AddScoreAndScroll: push DX; xor AH,AH;
+    /// mov [53E2],AX; call 76FB; mov byte [53CA],0x1E; mov DI,0x33E9;
+    /// pop AX (← the caller's DX); cmp word [DI],AX; jae ret; add [DI],AX;
+    /// add [DI+4],AX; ret. Adds the caller's DX to Word33E9/Word33ED only
+    /// when Word33E9 &lt; DX (unsigned); leaves AX = the caller's DX.</summary>
+    private void AddScoreAndScroll0A2D()
+    {
+        Ds.W(0x53E2, (ushort)(Ax & 0x00FF)); // xor AH,AH — zero-extended AL
+        Seam("76FB", 0x76FB);                 // call 76FB — unported
+        Ds.B(0x53CA, 0x1E);                    // mov byte [53CA],0x1E
+        Ax = Dx;                               // pop AX — AX ← caller's DX
+        if (Ds.W(0x33E9) < Dx)                  // cmp [DI],AX; jae ret
+        {
+            Ds.W(0x33E9, (ushort)(Ds.W(0x33E9) + Dx)); // add [DI],AX
+            Ds.W(0x33ED, (ushort)(Ds.W(0x33ED) + Dx)); // add [DI+4],AX
+        }
+    }
+
+    /// <summary>017E:0AB6 — camera-refresh tail shared by 0AA5/0ABF/0AE8/
+    /// 0AF6/0BE4: call 04E3; call 29F9; jmp 9776.</summary>
+    private void CameraRefresh0AB6()
+    {
+        Seam("04E3", 0x04E3); // call 04E3 — unported
+        Seam("29F9", 0x29F9); // call 29F9 — unported
+        Seam("9776", 0x9776); // jmp 9776 — unported
+    }
+
+    /// <summary>017E:0A8B — call 2AA3; AX=0x2D; call 94A7; AX=1; DX=0;
+    /// BX=0x2B; jmp 9594 (tail). Reached via the 0A9F W1 word.</summary>
+    private void ResetViewFlag0A8B()
+    {
+        Seam("2AA3", 0x2AA3);       // call 2AA3 — unported
+        FetchSetElement(0x2D);      // mov AX,0x2D; call 94A7
+        Ax = 1;                    // mov AX,1
+        Dx = 0;                    // xor DX,DX
+        Bx = 0x2B;                 // mov BX,0x2B
+        DispatchWordListPair();     // jmp 9594
+    }
+
+    /// <summary>017E:09C6 — AX=0x2F; call 94A7; SI=0x14D6; jmp 9580.
+    /// The second half of the 09BA thunk; 0A9F jumps here too.</summary>
+    private void Tail09C6()
+    {
+        FetchSetElement(0x2F); // 09C6: mov ax,0x2F; call 94A7
+        Si = 0x14D6;           // mov SI,0x14D6
+        WalkWordListToDriver(); // jmp 9580
+    }
+
+    /// <summary>017E:0BFE — scene-change state 3: byte[11D2]=3; byte[6]=0xFF;
+    /// byte[1FC1]=0x48; word[10BE]=0; byte[5310]=0; call 29F9; byte[11D2]=0;
+    /// ret. Reached via the 0C21 W4 word.</summary>
+    private void SceneChangeState3_0BFE()
+    {
+        Ds.B(0x11D2, 3);       // 0BFE: mov byte [11D2],3
+        Ds.B(0x0006, 0xFF);    // mov byte [6],0xFF
+        Ds.B(0x1FC1, 0x48);    // mov byte [1FC1],0x48
+        Ds.W(0x10BE, 0);       // mov word [10BE],0
+        Ds.B(0x5310, 0);       // mov byte [5310],0
+        Seam("29F9", 0x29F9); // call 29F9 — unported
+        Ds.B(0x11D2, 0);       // mov byte [11D2],0
+    }
+
+    /// <summary>017E:97A2 — SI=0x1440; jmp 97AA. 97AA reads the 4-word
+    /// record at DS:SI (DX=[SI], BX=[SI+2], BP=[SI+4], AX=[SI+6]); when
+    /// BP&gt;DX and AX&gt;BX (unsigned): ES=[5FEC]; push DS; DS=[5FF4];
+    /// call far SS:[443C]; pop DS; ret. The record is loader-built; with the
+    /// stopgap zero fill BP=DX=0 so the first test always fails and the body
+    /// rets early — faithful to the repro's current state.</summary>
+    private void BoxTest97A2()
+    {
+        Si = 0x1440;                    // 97A2: mov SI,0x1440; jmp 97AA
+        Dx = Ds.W(Si);                   // 97AA: mov DX,[SI]
+        Bx = Ds.W((Si + 2) & 0xFFFF);   // mov BX,[SI+2]
+        Bp = Ds.W((Si + 4) & 0xFFFF);   // mov BP,[SI+4]
+        Ax = Ds.W((Si + 6) & 0xFFFF);   // mov AX,[SI+6]
+        ushort bpOrig = Bp;
+        Bp = (ushort)(bpOrig - Dx);      // sub BP,DX
+        if (bpOrig <= Dx)
+        {
+            return; // jbe 97CC (ret) — BP <= DX unsigned
+        }
+        ushort axOrig = Ax;
+        Ax = (ushort)(axOrig - Bx);      // sub AX,BX
+        if (axOrig <= Bx)
+        {
+            return; // jbe 97CC (ret) — AX <= BX
+        }
+        EsSeg = Ds.W(0x5FEC); // mov ES,[5FEC]
+        // push DS; mov DS,[5FF4]; call far SS:[443C]; pop DS — the model's
+        // DS page never leaves, so the juggle is a no-op.
+        FarCall(0x443C);
     }
 }

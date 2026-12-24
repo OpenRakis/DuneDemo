@@ -347,41 +347,44 @@ Address convention: 017E:XXXX, linear 0x17E0+XXXX.
 
 ### unknown_017E_0AE8_022C8 — candidate name: `SelectMapPage0`
 - Address: 017E:0AE8 (linear 0x22C8).
-- What it is: `Word0010=0`, DX=0x2001 → tail 0AF1 (external, in 017E.2).
-- How it works: Clears Word0010 and passes 0x2001 to the external 0AF1.
-- Callers/callees: tail 0AF1 (external).
+- What it is: `Word0010=0`; DX=0x2001; BX=0x180; `jmp short 0AB6` (camera-refresh tail: call 04E3; call 29F9; jmp 9776).
+- How it works: The tail at 0AF1 (`mov BX,0x180; jmp short 0AB6`) is a mid-instruction entry into THIS thunk's own bytes — 0AEF's `mov DX,0x2001` decodes as two instructions when entered at 0AF1. It is not an external tail; 0AF6 shares the same entry.
+- Callers/callees: 0AB6 (camera refresh), which calls 04E3 and 29F9.
 - Untested paths: none.
-- Confidence: low.
+- Confidence: medium (byte-verified via MCP oracle; ported as SceneSystem case 0x0AE8).
 
 ### unknown_017E_0AF6_022D6 — candidate name: `SelectMapPage1F`
 - Address: 017E:0AF6 (linear 0x22D6).
-- What it is: `Word0010=0x1F`, `Byte0094=0`, DX=0x2005 → tail 0AF1 (external).
-- Callers/callees: tail 0AF1 (external).
+- What it is: `Word0010=0x1F`, `Byte0094=0`, DX=0x2005 → `jmp short 0AF1` (mid-instruction entry into 0AE8's own bytes: `mov BX,0x180; jmp short 0AB6`).
+- How it works: Same 0AF1 tail as the 0AE8 entry above — a mid-instruction entry, not an external routine. The camera refresh (04E3, 29F9, 9776) runs, then control returns to the caller of 0AF6 (e.g. 0B07 continues at 0B0A).
+- Callers/callees: 0AB6 (camera refresh), which calls 04E3 and 29F9.
 - Untested paths: none.
-- Confidence: low.
+- Confidence: medium (byte-verified via MCP oracle; ported as SceneSystem case 0x0AF6).
 
 ### unknown_017E_0B07_022E7 — candidate name: `SelectMapPage1FAndPick1`
 - Address: 017E:0B07 (linear 0x22E7).
-- What it is: 0AF6 then AX=1 → tail 0B16 (external).
-- Callers/callees: calls 0AF6; tail 0B16 (external).
+- What it is: `call 0AF6`; then 0B0A: `mov AX,1` (LIVE); 0B0D: `jmp short 0B16` (skips 0B0F's decrement); 0B16: `xor DX,DX; call 0A2D; call 2CFB; jmp 7B9E`.
+- How it works: 0AF6's tail chain (jmp 0AF1 → mov BX,0x180 → jmp 0AB6 → call 04E3; call 29F9; jmp 9776) returns here at 0B0A, so the 0B0A/0B16 bytes are live code, not dead and not an external tail. The sibling 0B0F falls through into 0B16 with AX=0 instead.
+- Callers/callees: calls 0AF6, 0A2D, 2CFB; jmp 7B9E.
 - Untested paths: none.
-- Confidence: low.
+- Confidence: medium (byte-verified via MCP oracle; ported as SceneSystem case 0x0B07).
 
 ### unknown_017E_0B0F_022EF — candidate name: `DecrementWord5423`
 - Address: 017E:0B0F (linear 0x22EF).
-- What it is: `Word5423 -= 0x26`; AX=0 → tail 0B16 (external).
-- How it works: Decrements the Word5423 counter (0x26 = 38; possibly a scroll/timer amount) and passes control to external 0B16 with AX=0.
-- Callers/callees: tail 0B16 (external).
+- What it is: `Word5423 -= 0x26`; `xor AX,AX`; falls through to 0B16: `xor DX,DX; call 0A2D; call 2CFB; jmp 7B9E`.
+- How it works: Decrements the Word5423 counter (0x26 = 38; possibly a scroll/timer amount) with AX=0, then the shared tail at 0B16 — immediately after this body, NOT external — runs the score-add helper 0A2D, calls 2CFB, and jmp 7B9E. The sibling 0B07 jumps over this decrement (0B0D: `jmp short 0B16`) and passes AX=1 instead.
+- Callers/callees: calls 0A2D, 2CFB; jmp 7B9E.
 - Untested paths: none.
-- Confidence: low.
+- Confidence: medium (byte-verified via MCP oracle; ported as SceneSystem case 0x0B0F).
 
 ### unknown_017E_0B24_02304 — candidate name: `MoveCursor8`
 - Address: 017E:0B24 (linear 0x2304).
-- What it is: BL=8 → tail 09D4 (`RestartCountdown`); then 9594(AX=7, DX=0x13, BX=0x4A).
-- How it works: Presets BL=8 and falls into 09D4; the 9594 call plays animation 0x13 at slot 0x4A.
+- What it is: BL=0x0B (partial write; earlier docs said 8 — wrong) → `call 09D4` (`RestartCountdown`); then 9594(AX=7, DX=0x13, BX=0x4A); clc; ret.
+- How it works: Presets BL=0x0B and calls 09D4; the 9594 call plays animation 0x13 at slot 0x4A.
 - Callers/callees: calls 09D4, 9594.
 - Untested paths: none.
-- Confidence: low-medium.
+- Confidence: medium (byte-verified via MCP oracle; ported as SceneSystem case 0x0B24).
+
 ### unknown_017E_0B37_02317 — candidate name: `RegisterCountdown0x10`
 - Address: 017E:0B37 (linear 0x2317).
 - What it is: A tiny shim that registers a countdown callback: it sets SI to the value 0x09F1 (a pointer/table value, like the sibling shim at 0A22) and BP to 0x0010, then transfers into the shared registration routine at segment A590.
@@ -458,6 +461,7 @@ Address convention: 017E:XXXX, linear 0x17E0+XXXX.
 - Callers/callees: called from 07E7 (timer), 0C21 registration; calls 463D, 4530, 4733, 4553, 321E, 4B66.
 - Untested paths: none.
 - Confidence: medium.
+- Repro status: dormant in DuneRepro — the 0C21 registration reaches A590 only as a counting seam, and MainLoop.RunTeardown (07FE) removes the 0x0C4F wheel record each pass, so the repro never executes this routine.
 
 ### unknown_017E_0CF2_024D2 — candidate name: `InitSimulation`
 - Address: 017E:0CF2 (linear 0x24D2).

@@ -121,6 +121,17 @@ public sealed class DemoRuntime : IDisposable
         // (`mov ES,[5FEE]; call far [4424]`) now run through the scene model.
         Loop.SceneDsSwapHook = Scenes.SceneDsJuggle;
         Loop.ScratchClearHook = Scenes.ScratchClearStaged;
+        // MainLoop 07BC `clc; call near AX` (W4 dispatch): a direct near call —
+        // no 93F9 DS juggle and no 5FEE staging (unlike the W1 path). The
+        // target clears CF before every W4 call and every W4 body rets with
+        // CF=0 (explicit clc, or 121C's bare ret inheriting it), so the jb at
+        // 07BF never fires and the walk always continues.
+        Loop.DispatchHandlerHook = w4 =>
+        {
+            Scenes.Carry = false; // 07BC: clc
+            Scenes.DispatchW4Handler(w4);
+            return Scenes.Carry;  // 07BF: jb — CF passes through the body's ret
+        };
         Clock = new DemoClock(Chain);
 
         // The pacing loops' clock spin (017E:A97A/A900): the target waits for
