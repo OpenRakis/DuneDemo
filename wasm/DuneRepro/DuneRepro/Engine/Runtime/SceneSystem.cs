@@ -139,6 +139,27 @@ public sealed class SceneSystem
         {
             Ds.B(0x3FD5 + i, directory[i]);
         }
+
+        // Heap-state seed (resource-loading tranche, phase 1): mirror the live
+        // target's engine window (MCP oracle, port 3777, DS=0xD48):
+        //   [54AC] heap cursor      = 0x0000
+        //   [54AE] heap-top segment = 0x9746 (dynamic bump pointer; observed
+        //          0x9746..0x9FB1 across oracle reads — it only grows)
+        //   [54B0] heap limit       = 0x9FFF
+        //   [54B6] embedded gate    = 0x4E — BA15's RleDispatch does
+        //          cmp AL,[54B6] and branches on CF: ids below the gate take
+        //          the target's CF=1 -> BBCE in-memory tail (no file I/O);
+        //          ids at/above take the BB58 file path. All FetchSetElement
+        //          ids (0x02..0x42) and the music one-shot (0x44) are below
+        //          the gate, so with it seeded the wired LoadResourceEntry
+        //          path ends in the BBCE checksum gate (cmp AH,0xAB) rejecting
+        //          the (currently absent) embedded payloads with a clean
+        //          ErrorExit (stc; pops; ret — no writes, no spin), exactly
+        //          as the target exits for a non-resident block.
+        Ds.W(0x54AC, 0x0000);
+        Ds.W(0x54AE, 0x9746);
+        Ds.W(0x54B0, 0x9FFF);
+        Ds.W(0x54B6, 0x004E);
     }
 
     // ------------------------------------------------------------------

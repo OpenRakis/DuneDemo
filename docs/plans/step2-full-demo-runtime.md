@@ -113,22 +113,29 @@ inherit, running natively first.
 - [ ] Port the remaining 017E pieces the loop needs, in dependency order,
       each with the usual annotation discipline (`; SSSS:OOOO (bytes)`
       comments, semantic names per tranche):
-      - [ ] music event interpreter 017E:BA15 (`MusicControl.MusicEventInterpreter`
-            seam — currently null). BA15 itself is ported as
-            `HeapManager.LoadResourceEntry`; the seam wiring is blocked on live
-            heap-state seeding (resource-loading tranche). Empirical (MCP oracle,
-            port 3777): the target's 8472 caller fires exactly once per process
-            lifetime (DS:0x5FE0 = 0x5FE1 = 4; 0 hits across full demo loops),
-            and the wired one-shot `LoadResourceEntry(0x44)` stalls the walk
-            gate — the model's DS:0x54B6 heap cursor is unseeded (0), so
-            Cmp8(0x44,0) → CF=0 → B55D seam → BB58 ReadFileRetry spins on
-            Int21Open(null); the target's one-shot completes because its
-            [54B6] = 0x4E (CF=1 → BBCE tail, no file I/O). Steady-state BA15
-            calls come only from the FetchSetElement path with resource-path ids
-            (0x02..0x42; 0x41/0x42 index the DS:0x4323+ region past the seeded
-            62-entry directory — resource-tranche work). Findings documented at
-            the seam declaration in `MusicControl.cs`.
-      - [ ] buffer allocator 017E:BA52 (`BufferAllocator` seam). BA52 is
+      - [x] music event interpreter 017E:BA15 (`MusicControl.MusicEventInterpreter`
+            seam — was null; now wired in DemoRuntime to
+            `HeapManager.LoadResourceEntry`, together with the FetchSetElement
+            94E2 alloc path via `SceneSystem.HeapAllocateHook`). Phase 1 of the
+            resource-loading tranche: heap-state words seeded from the live
+            target (oracle, port 3777, DS=0xD48): [54AC]=0 cursor,
+            [54AE]=0x9746 heap-top, [54B0]=0x9FFF limit, [54B6]=0x4E embedded
+            gate. With the gate seeded, every demo id (0x02..0x44) is below it,
+            so RleDispatch takes the target's CF=1 → BBCE in-memory tail and the
+            RLE checksum gate rejects the (absent) payloads with a clean
+            ErrorExit (stc; pops; ret) — the pre-seeding stall (Cmp8(0x44,0) →
+            CF=0 → B55D seam → BB58 ReadFileRetry spin on Int21Open(null)) is
+            gone. Empirical (MCP oracle): the target's 8472 caller fires exactly
+            once per process lifetime (DS:0x5FE0 = 0x5FE1 = 4; 0 hits across
+            full demo loops). Remaining (deferred, phase 2): port B55D block
+            manager (017E:B55D, file 0xB75D — block directory with 0x9C-stride
+            entries at CS:[0xB435]) + the embedded-payload sources so real .SQZ
+            content expands. Known divergence until then: the model's RleDispatch
+            calls the B55D seam for ids ≥ gate while the target calls B55D for
+            ids < gate — endpoint-equivalent while B55D is an unported seam
+            (CF=false either way); the polarity fix lands with the B55D port.
+            Findings documented at the seam declaration in `MusicControl.cs`.
+      - [x] buffer allocator 017E:BA52 (`BufferAllocator` seam). BA52 is
             ported as `HeapManager.PublishHeapTop`; the seam stays null on
             purpose: oracle breakpoint watch (10 min, 2+ full demo loops) shows
             neither 845D nor BA52 is ever called in the live demo — the music
@@ -137,10 +144,14 @@ inherit, running natively first.
             linear 0xE4000). The seam's `Func<int,byte[]>` shape also does not
             match the target's register-driven allocator semantics, so wiring
             it would misrepresent the target's call graph. Documented at the
-            seam declaration in `MusicControl.cs`.
-      - [ ] script interpreter + scene table walk (Scheduler/TimingCore exist;
+            seam declaration in `MusicControl.cs`. (Dormancy proven, 3e38465.)
+      - [x] script interpreter + scene table walk (Scheduler/TimingCore exist;
             the script store image `ScriptStoreData.Words` is extracted from the
-            target EXE's file 0x767 via tools\gen_scriptstore.py — 241 words),
+            target EXE's file 0x767 via tools\gen_scriptstore.py — 241 words).
+            Done e1d899d: 28 script thunks ported + walked; walk gate green
+            (2 iterations/140 s, cursor travelled 231 words, peak amplitude
+            7021,1489; clock 200.30 Hz; docs fixes for 0AE8/0AF6/0B07/0B0F/
+            0B24 + 0C4F dormancy note).
       - [ ] event loop / scene state machine (docs\re\017E-part2/3 entries are
             the spec; 392/392 functions documented).
 - [ ] Video presentation: framebuffer from the ported 1CFC blitters
@@ -159,9 +170,14 @@ inherit, running natively first.
 - [ ] Resource loading: heap/RLE loader path (docs\re\017E-part3) consuming
       `AssetStore` — the demo reads its scene/script data from the .SQZ/.DAT
       assets exactly like the original reads them from disk.
-      (Prep: the static resource directory DS:0x3FD5..0x4322 — 62
+      (Phase 1 DONE: the static resource directory DS:0x3FD5..0x4322 — 62
       {size,name} records + 62-word offset table — is oracle-verified and
-      seeded via `ResourceDirectoryData.cs`; dormant until the loader activates.)
+      seeded via `ResourceDirectoryData.cs`; heap-state words seeded
+      ([54AC]=0, [54AE]=0x9746, [54B0]=0x9FFF, [54B6]=0x4E gate); both BA15
+      call sites wired to `HeapManager.LoadResourceEntry` — ids below the gate
+      take the clean BBCE checksum-gated ErrorExit path. Phase 2 deferred:
+      port B55D block manager + embedded-payload sources for real .SQZ
+      content expansion.)
 - [ ] Gate: the desktop runtime runs the **complete original demo loop**
       (all scenes, in order, looping) with music; Esc resets to the loop
       start; Ctrl-C exits cleanly.

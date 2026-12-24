@@ -11,13 +11,13 @@
 //     decodes DUNEADL.SQZ at runtime, loads it into a memory segment and
 //     executes it — overlay architecture).
 //
-// The two remaining 017E-side callees of MusicControl are NOT wired and stay
-// null (their default no-op paths in MusicControl):
+// The two remaining 017E-side callees of MusicControl:
 //   * MusicEventInterpreter (017E:BA15) — the 017E event interpreter.
-//     BA15 is ported as HeapManager.LoadResourceEntry; the seam stays null
-//     because the target's 8472 caller fires exactly once per process
-//     lifetime and the wired one-shot stalls the walk gate on the unseeded
-//     DS:0x54B6 heap cursor (see MusicControl's seam doc).
+//     BA15 is ported as HeapManager.LoadResourceEntry; DemoRuntime wires
+//     this seam to it. The heap-state seed (gate [54B6]=0x4E, oracle-
+//     verified) keeps every demo id (0x02..0x44) on the target's CF=1 ->
+//     BBCE in-memory tail, so the wired one-shot exits cleanly instead of
+//     stalling the walk gate (see MusicControl's seam doc).
 //   * BufferAllocator (017E:BA52) — MusicControl defaults to a zeroed array.
 //     BA52 is ported as HeapManager.PublishHeapTop; the seam stays null
 //     because neither 845D nor BA52 is ever called in the live demo (the

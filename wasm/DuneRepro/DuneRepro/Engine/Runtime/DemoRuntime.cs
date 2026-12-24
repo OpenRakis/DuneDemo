@@ -71,6 +71,16 @@ public sealed class DemoRuntime : IDisposable
         get { lock (_unhandledSceneWords) { return new System.Collections.Generic.Dictionary<ushort, int>(_unhandledSceneWords); } }
     }
 
+    /// <summary>Merged seam histogram (scene-system + heap-manager unported-callee
+    /// reports) for the 2C diagnostics: "name@addr" -> occurrences.</summary>
+    public System.Collections.Generic.Dictionary<string, int> SeamHistogram()
+    {
+        var merged = new System.Collections.Generic.Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var (k, v) in Scenes.SeamCounts) merged[k] = v;
+        foreach (var (k, v) in Heap.SeamCounts) merged[k] = v;
+        return merged;
+    }
+
     /// <param name="oplPortWrite">Injected OPL port-write sink; when null the
     /// runtime creates its own real-backend <see cref="OplSinkAdapter"/>.</param>
     /// <param name="options">Initial option word (DS:0x3EBF). Default: the
@@ -98,16 +108,30 @@ public sealed class DemoRuntime : IDisposable
         // family's int 21 AH=3D opens (BB58/BB8D -> HeapManager.Int21Open) are
         // served by AssetStore.OpenRaw. The faithful BA15 loader consumes raw
         // packed .SQZ bytes and expands the RLE itself (017E:BBCE), so OpenRaw
-        // returns the compressed input, not the decoded set. Still dormant: the
-        // loader is only reached once SceneSystem.HeapAllocateHook is routed to
-        // HeapManager.LoadResourceEntry and the 42A7 resource directory + heap
-        // cursor (DS:0x54AC/0x54AE) prerequisites are established.
+        // returns the compressed input, not the decoded set.
         Scenes.Heap.FileOpener = AssetStore.OpenRaw;
-        // The MusicEventInterpreter seam (017E:8472 -> 017E:BA15, plan 2C) stays
-        // null on purpose — see the seam declaration in MusicControl.cs for the
-        // empirical findings (8472 fires exactly once per process lifetime; the
-        // wired one-shot stalls the walk gate on the unseeded DS:0x54B6 heap
-        // cursor, a resource-loading-tranche prerequisite).
+        // Resource-loading tranche (phase 1): both BA15 call sites now run the
+        // real 017E:BA15 loader family instead of the bump stopgap / null seam.
+        //   * FetchSetElement's 94E2 alloc path (HeapAllocateHook) — returns the
+        //     live heap pair {cursor [54AC], heap-top [54AE]} the way the bump
+        //     model shaped it, so the 94E5 caller sees the same state either way.
+        //   * The music-event one-shot (8472 -> event+0x44 -> BA15).
+        // With the heap-state seed (SceneSystem ctor: gate [54B6]=0x4E, oracle-
+        // verified), every id in the demo (0x02..0x44) is below the gate, so
+        // RleDispatch takes the target's CF=1 -> BBCE in-memory tail and the
+        // RLE expander's checksum gate rejects the (currently absent) embedded
+        // payloads with a clean ErrorExit — no spin, no corruption. Real .SQZ
+        // content still needs the B55D block manager + payload sources (deferred;
+        // see plan 2C). Note: the model's RleDispatch calls the B55D seam for
+        // ids >= gate while the target calls B55D for ids < gate — endpoint-
+        // equivalent while B55D is an unported seam (CF=false either way); the
+        // polarity fix lands with the B55D port.
+        Scenes.HeapAllocateHook = id =>
+        {
+            Heap.LoadResourceEntry(id);
+            return (Scenes.Ds.W(0x54AC), Scenes.Ds.W(0x54AE));
+        };
+        Music.Control.MusicEventInterpreter = id => Heap.LoadResourceEntry((ushort)id);
         // The W1 084F path keeps its music-start trigger through the scene
         // system's PumpEvent4 seam hook (counted for the 2C diagnostics).
         Scenes.PumpEvent4Hook = () =>

@@ -298,6 +298,10 @@ internal static class Program
         {
             Console.WriteLine($"      W1 0x{word:X4} x{count}");
         }
+        foreach (var (seam, count) in runtime.SeamHistogram().OrderBy(kv => kv.Key))
+        {
+            Console.WriteLine($"      seam {seam} x{count}");
+        }
 
         bool progressing = finalIterations > 0 && cursorMax > cursorMin;
         bool audible = peakAmplitude > 0f;

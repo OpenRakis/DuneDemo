@@ -99,18 +99,18 @@ public sealed class MusicControl
 
     /// <summary>017E:BA15 — the music event interpreter, called with
     /// SI = event + 0x44 (it indexes the word table at DS:0x42A7).
-    /// BA15 itself is ported as HeapManager.LoadResourceEntry, but this seam
-    /// stays null on purpose: empirically (MCP oracle) the target's 8472
-    /// caller fires exactly once per process lifetime (DS:0x5FE0 = 0x5FE1 = 4;
-    /// 0 hits across full demo loops), and the wired one-shot
-    /// LoadResourceEntry(0x44) stalls the walk gate — the model's DS:0x54B6
-    /// heap cursor is unseeded (0), so Cmp8(0x44, 0) → CF=0 → the B55D seam →
-    /// BB58 ReadFileRetry spins on Int21Open(null). The target's one-shot
-    /// completes because its [54B6] = 0x4E (CF=1 → BBCE tail, no file I/O).
-    /// Wiring prerequisite: live heap-state seeding (resource-loading tranche).
-    /// Steady-state BA15 calls come only from the FetchSetElement path with
-    /// resource-path ids (0x02..0x42; 0x41/0x42 index the DS:0x4323+ region
-    /// past the seeded 62-entry directory — also resource-tranche work).</summary>
+    /// BA15 itself is ported as HeapManager.LoadResourceEntry; this seam is
+    /// wired in DemoRuntime to LoadResourceEntry(event + 0x44). Empirically
+    /// (MCP oracle) the target's 8472 caller fires exactly once per process
+    /// lifetime (DS:0x5FE0 = 0x5FE1 = 4; 0 hits across full demo loops).
+    /// The one-shot 0x44 is below the seeded embedded gate ([54B6]=0x4E),
+    /// so it takes the target's CF=1 -> BBCE in-memory tail and the RLE
+    /// checksum gate rejects the (absent) payload with a clean ErrorExit —
+    /// the pre-seeding stall (Cmp8(0x44,0) -> CF=0 -> B55D seam -> BB58
+    /// ReadFileRetry spin on Int21Open(null)) is gone. Steady-state BA15
+    /// calls come from the FetchSetElement path with resource-path ids
+    /// (0x02..0x42; ids 0x3E+ index past the seeded 62-entry directory ->
+    /// size word 0 -> grower skipped -> same clean BBCE exit).</summary>
     public Action<int>? MusicEventInterpreter { get; set; }
 
     /// <summary>017E:BA52 — the demo's heap allocator, tail-called by
