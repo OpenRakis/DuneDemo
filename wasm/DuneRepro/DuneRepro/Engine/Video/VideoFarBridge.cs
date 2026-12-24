@@ -9,8 +9,8 @@
 // and translates register-file state into their value arguments at call time.
 //
 // Slot map (oracle-decoded; veneer -> real function -> native port):
-//   0x4418 -> 1CFC:010F  DecodeRleNibblesByteSource front end
-//                        [SEAMED — front end not ported natively yet]
+//   0x4418 -> 1CFC:010F  RleDispatch front end -> 1CFC:0D99
+//                        -> RleDecoder.Dispatch0D99 (12BC/0CF7/0BC7/0C52)
 //   0x4424 -> 1CFC:0118  ScratchClear              -> 1CFC:1630 -> Blitter.ScratchClear
 //   0x442C -> 1CFC:011E  FillScratchBufferWithColor -> 1CFC:15B4 -> BlockOps.FillPatternBuffer
 //   0x443C -> 1CFC:012A  CopyStridedRowsCall        -> 1CFC:176A -> BlockOps.CopyStridedRows
@@ -35,8 +35,6 @@
 // (verified empirically: the walk gate stays green with the bridge attached).
 //
 // Deferred (video tranche, later commits):
-//   * 0x4418 front end (1CFC:010F: branches on DI, computes row counts,
-//     tail-jumps to 12BC/0CF7) — port natively, then register the handler.
 //   * 0x4498/0x44A0/0x44A4 native ports (ScaleImageDouble,
 //     QuantizePixelsDivide, CopyBlockAndMarkDirty).
 //   * The 64000-byte scratch->framebuffer present (the target's hot
@@ -67,11 +65,33 @@ public sealed class VideoFarBridge
     {
         _scenes = scenes;
         _source = scenes.Ds.Image; // DS:SI window (base 0): Image[off] == B(off)
+        scenes.RegisterFarHandler(0x4418, OnRleDispatch0D99);
         scenes.RegisterFarHandler(0x4424, OnScratchClear);
         scenes.RegisterFarHandler(0x4454, OnEmptyStub);
         scenes.RegisterFarHandler(0x442C, OnFillPatternBuffer);
         scenes.RegisterFarHandler(0x443C, OnCopyStridedRows);
         scenes.RegisterFarHandler(0x4490, OnRle0CF7);
+    }
+
+    // 0x4418 -> 1CFC:010F -> 1CFC:0D99 — RLE dispatcher: DI's sign selects
+    // the backwards (0C47/0BBC family) or forwards (12BC/0CF7 family) row
+    // advance; sets the decode globals ([12BD], [0CF3], [0BBD], [0BC4],
+    // [0C48], [0C4F]) and tail-jumps into the matching row loop.
+    //
+    // Degenerate-data guard: the row loops are 8086 `loop`-driven (CX=0 would
+    // spin 65536 rows x 65536 inner dec-BP iterations ~ 2^32). The real target
+    // never sees CX=0 (live set-block headers); the model's stopgap-empty EsPage
+    // does, so CX=0 calls are skipped here (same philosophy as the div-by-zero
+    // guard in SceneSystem.LocalPath95D2). Lands for real with the loader tranche.
+    private void OnRleDispatch0D99()
+    {
+        HandlerCalls++;
+        if (_scenes.Cx == 0)
+        {
+            return; // degenerate row count from the empty stopgap scene page
+        }
+        RleDecoder.Dispatch0D99(Screen, Globals, _source, _scenes.Si, _scenes.Di,
+            _scenes.Bx, _scenes.Cx, _scenes.Dx);
     }
 
     // 0x4424 -> 1CFC:1630 — clear the scratch screen.
