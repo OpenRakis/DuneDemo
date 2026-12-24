@@ -158,8 +158,15 @@ inherit, running natively first.
             (2 iterations/140 s, cursor travelled 231 words, peak amplitude
             7021,1489; clock 200.30 Hz; docs fixes for 0AE8/0AF6/0B07/0B0F/
             0B24 + 0C4F dormancy note).
-      - [ ] event loop / scene state machine (docs\re\017E-part2/3 entries are
-            the spec; 392/392 functions documented).
+      - [x] event loop / scene state machine — DONE at the port level:
+            `MainLoop` (017E:0749 driver: RunIteration/WalkScript/RunTeardown/
+            FetchScriptWord, 40 six-word passes + 0xFFFF sentinel) and
+            `SceneSystem.DispatchSceneHandler` (the large W1 scene-handler
+            switch) are genuinely ported with per-address `; SSSS:OOOO` comments;
+            scene hooks wired in `DemoRuntime` (:149-166). Walk gate green on its
+            actual criteria (iterations advancing + audio flowing). Remaining
+            gaps are unported *callees*, not the loop itself: unknown-word dispatch
+            seam, W3 group handlers (944D/9439/2C7E), scene-DS ownership.
 - [ ] Video presentation: framebuffer from the ported 1CFC blitters
       (`BlockOps`/`VideoMode`/`RleDecoder`) -> Avalonia `WriteableBitmap`
       (desktop) — VGA mode used by the demo (confirm from the target: mode
