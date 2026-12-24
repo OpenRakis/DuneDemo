@@ -99,7 +99,18 @@ public sealed class MusicControl
 
     /// <summary>017E:BA15 — the music event interpreter, called with
     /// SI = event + 0x44 (it indexes the word table at DS:0x42A7).
-    /// Not yet ported; the hook models its effect.</summary>
+    /// BA15 itself is ported as HeapManager.LoadResourceEntry, but this seam
+    /// stays null on purpose: empirically (MCP oracle) the target's 8472
+    /// caller fires exactly once per process lifetime (DS:0x5FE0 = 0x5FE1 = 4;
+    /// 0 hits across full demo loops), and the wired one-shot
+    /// LoadResourceEntry(0x44) stalls the walk gate — the model's DS:0x54B6
+    /// heap cursor is unseeded (0), so Cmp8(0x44, 0) → CF=0 → the B55D seam →
+    /// BB58 ReadFileRetry spins on Int21Open(null). The target's one-shot
+    /// completes because its [54B6] = 0x4E (CF=1 → BBCE tail, no file I/O).
+    /// Wiring prerequisite: live heap-state seeding (resource-loading tranche).
+    /// Steady-state BA15 calls come only from the FetchSetElement path with
+    /// resource-path ids (0x02..0x42; 0x41/0x42 index the DS:0x4323+ region
+    /// past the seeded 62-entry directory — also resource-tranche work).</summary>
     public Action<int>? MusicEventInterpreter { get; set; }
 
     /// <summary>017E:BA52 — the demo's heap allocator, tail-called by

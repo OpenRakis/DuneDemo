@@ -103,6 +103,11 @@ public sealed class DemoRuntime : IDisposable
         // HeapManager.LoadResourceEntry and the 42A7 resource directory + heap
         // cursor (DS:0x54AC/0x54AE) prerequisites are established.
         Scenes.Heap.FileOpener = AssetStore.OpenRaw;
+        // The MusicEventInterpreter seam (017E:8472 -> 017E:BA15, plan 2C) stays
+        // null on purpose — see the seam declaration in MusicControl.cs for the
+        // empirical findings (8472 fires exactly once per process lifetime; the
+        // wired one-shot stalls the walk gate on the unseeded DS:0x54B6 heap
+        // cursor, a resource-loading-tranche prerequisite).
         // The W1 084F path keeps its music-start trigger through the scene
         // system's PumpEvent4 seam hook (counted for the 2C diagnostics).
         Scenes.PumpEvent4Hook = () =>
