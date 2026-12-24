@@ -128,9 +128,19 @@ inherit, running natively first.
             (0x02..0x42; 0x41/0x42 index the DS:0x4323+ region past the seeded
             62-entry directory — resource-tranche work). Findings documented at
             the seam declaration in `MusicControl.cs`.
-      - [ ] buffer allocator 017E:BA52 (`BufferAllocator` seam),
+      - [ ] buffer allocator 017E:BA52 (`BufferAllocator` seam). BA52 is
+            ported as `HeapManager.PublishHeapTop`; the seam stays null on
+            purpose: oracle breakpoint watch (10 min, 2+ full demo loops) shows
+            neither 845D nor BA52 is ever called in the live demo — the music
+            buffer arrives via the EMS manager (017E:B763 maps DS:0x5FDC/0x5FDE
+            to the EMS page frame; oracle: [5FDC]=0x4000, [5FDE]=0xE000 →
+            linear 0xE4000). The seam's `Func<int,byte[]>` shape also does not
+            match the target's register-driven allocator semantics, so wiring
+            it would misrepresent the target's call graph. Documented at the
+            seam declaration in `MusicControl.cs`.
       - [ ] script interpreter + scene table walk (Scheduler/TimingCore exist;
-            the script store image comes from the demo's data files),
+            the script store image `ScriptStoreData.Words` is extracted from the
+            target EXE's file 0x767 via tools\gen_scriptstore.py — 241 words),
       - [ ] event loop / scene state machine (docs\re\017E-part2/3 entries are
             the spec; 392/392 functions documented).
 - [ ] Video presentation: framebuffer from the ported 1CFC blitters

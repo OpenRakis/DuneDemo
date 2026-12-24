@@ -11,10 +11,17 @@
 //     decodes DUNEADL.SQZ at runtime, loads it into a memory segment and
 //     executes it — overlay architecture).
 //
-// The two remaining 017E-side callees of MusicControl are NOT ported and stay
+// The two remaining 017E-side callees of MusicControl are NOT wired and stay
 // null (their default no-op paths in MusicControl):
 //   * MusicEventInterpreter (017E:BA15) — the 017E event interpreter.
+//     BA15 is ported as HeapManager.LoadResourceEntry; the seam stays null
+//     because the target's 8472 caller fires exactly once per process
+//     lifetime and the wired one-shot stalls the walk gate on the unseeded
+//     DS:0x54B6 heap cursor (see MusicControl's seam doc).
 //   * BufferAllocator (017E:BA52) — MusicControl defaults to a zeroed array.
+//     BA52 is ported as HeapManager.PublishHeapTop; the seam stays null
+//     because neither 845D nor BA52 is ever called in the live demo (the
+//     music buffer arrives via the EMS manager; oracle-verified).
 //
 // The OPL chip itself (DuneRepro.Audio's Opl3Fm) needs the full audio-backend
 // stack (AudioRuntimeOptions/SoftwareMixer/emulated clock/port dispatcher),

@@ -115,8 +115,21 @@ public sealed class MusicControl
 
     /// <summary>017E:BA52 — the demo's heap allocator, tail-called by
     /// <see cref="EnsureMusicBuffer"/> with CX = 0x9C50 when the music
-    /// buffer is not yet mapped. Not yet ported; the default model
-    /// allocates a zeroed array.</summary>
+    /// buffer is not yet mapped. BA52 itself is ported as
+    /// HeapManager.PublishHeapTop (publishes the heap-top far pair
+    /// {ES:[54AC],ES:[54AE]} to ES:DI, advances [54AE] by the paragraph
+    /// count (CX+15)&gt;&gt;4, limit-checks against [54B0] → BB32). This seam
+    /// stays null on purpose: empirically (MCP oracle breakpoint watch, 10 min
+    /// across 2+ full demo loops) neither 845D nor BA52 is ever called in the
+    /// live demo — the music buffer arrives through the EMS manager instead
+    /// (017E:B763 maps DS:0x5FDC/0x5FDE to the EMS page frame; oracle shows
+    /// [5FDC]=0x4000, [5FDE]=0xE000 → linear 0xE4000). The seam's
+    /// Func&lt;int,byte[]&gt; shape also does not match the target's
+    /// register-driven semantics (a tail-jmp allocator writing ES:DI and
+    /// bumping the heap top, not a size→buffer factory), so wiring it would
+    /// misrepresent the target's call graph. The default zeroed-array path in
+    /// <see cref="EnsureMusicBuffer"/> is likewise never exercised (no
+    /// callers).</summary>
     public Func<int, byte[]>? BufferAllocator { get; set; }
 
     // --- observed state (DS slots, read-only views) -----------------------
