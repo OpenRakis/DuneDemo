@@ -16,9 +16,12 @@
 //   0x443C -> 1CFC:012A  CopyStridedRowsCall        -> 1CFC:176A -> BlockOps.CopyStridedRows
 //   0x4454 -> 1CFC:013C  EmptyStub (no-op)
 //   0x4490 -> 1CFC:0169  DecodeRleLineThunk         -> 1CFC:0CF7 -> RleDecoder.Rle0CF7
-//   0x4498 -> 1CFC:0172  ScaleImageDouble           [SEAMED — native port unconfirmed]
-//   0x44A0 -> 1CFC:0175  QuantizePixelsDivide       [SEAMED — native port unconfirmed]
-//   0x44A4 -> 1CFC:0178  CopyBlockAndMarkDirty      [SEAMED — native port unconfirmed]
+//   0x4498 -> 1CFC:016F  ScaleImage dispatcher -> 1CFC:399C
+//                        [SEAMED — jump-table @398C port unconfirmed; cold: x2/walk]
+//   0x44A0 -> 1CFC:0175  QuantizePixelsDivide -> 1CFC:0A69
+//                        [SEAMED — cold: x0/walk]
+//   0x44A4 -> 1CFC:0178  CopyBlockAndMarkDirty -> 1CFC:0A3C
+//                        [SEAMED — cold: x3/walk]
 //
 // Register contracts (what the real function reads out of the register file;
 // the native ports take value args, so the bridge snapshots them per call):
