@@ -1,12 +1,21 @@
+using System;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media.Imaging;
+using Avalonia.Threading;
+using DuneRepro.Engine.Video;
 using DuneRepro.ViewModels;
 
 namespace DuneRepro.Views;
 
 public partial class MainView : UserControl
 {
+    private readonly DispatcherTimer _frameTimer;
+    private FramePresenter? _presenter;
+    private WriteableBitmap? _videoBitmap;
+
     public MainView()
     {
         InitializeComponent();
@@ -15,9 +24,15 @@ public partial class MainView : UserControl
         // events are only raised while something in the window holds focus, so make
         // this view focusable and take focus once it is in the visual tree.
         Focusable = true;
-        Loaded += (_, _) => Focus();
+        Loaded += (_, _) => { Focus(); _frameTimer.Start(); };
         AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel | RoutingStrategies.Bubble);
         AddHandler(KeyUpEvent, OnKeyUp, RoutingStrategies.Tunnel | RoutingStrategies.Bubble);
+        // Step 2C video presentation: sample the Mode 13h framebuffer at ~30 Hz.
+        // The engine loop thread mutates it continuously (the target's VGA
+        // scan-out does the same), so torn frames are expected and harmless.
+        _frameTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
+        _frameTimer.Tick += OnFrameTick;
+        Unloaded += (_, _) => _frameTimer.Stop();
         // DataContext arrives after the constructor (set by App via object
         // initializer), so hook the change rather than reading it in the ctor.
         DataContextChanged += (_, _) =>
@@ -25,6 +40,40 @@ public partial class MainView : UserControl
             if (DataContext is MainViewModel vm)
                 _ = vm.LoadAssetsAsync();
         };
+    }
+
+    // Push the runtime's framebuffer into the WriteableBitmap. The presenter
+    // (and with it the bitmap) is created lazily once the runtime appears —
+    // asset loading is asynchronous.
+    private void OnFrameTick(object? sender, EventArgs e)
+    {
+        var runtime = ViewModel?.Runtime;
+        if (runtime is null) return;
+        if (_presenter is null)
+        {
+            _presenter = new FramePresenter(runtime.Video.Screen);
+            _videoBitmap = new WriteableBitmap(
+                new PixelSize(VgaScreen.Width, VgaScreen.Height),
+                new Vector(96, 96),
+                Avalonia.Platform.PixelFormat.Bgra8888,
+                Avalonia.Platform.AlphaFormat.Premul);
+            VideoImage.Source = _videoBitmap;
+        }
+        _presenter.Render();
+        // Avalonia 12's WriteableBitmap exposes CopyPixels(rect, IntPtr dest,
+        // destStride, rowBytes) — pin the presenter's reused buffer for the
+        // copy instead of allocating a fresh array per frame.
+        var handle = System.Runtime.InteropServices.GCHandle.Alloc(_presenter.BgraArray,
+            System.Runtime.InteropServices.GCHandleType.Pinned);
+        try
+        {
+            _videoBitmap!.CopyPixels(new PixelRect(0, 0, VgaScreen.Width, VgaScreen.Height),
+                handle.AddrOfPinnedObject(), _presenter.Stride, _presenter.Stride);
+        }
+        finally
+        {
+            handle.Free();
+        }
     }
 
     // Key-down presents the Set-1 make code to the INT 9 model (KeyboardHandler

@@ -12,5 +12,13 @@
     <vm:MainViewModel />
   </Design.DataContext>
 
-  <TextBlock Text="{Binding Status}" HorizontalAlignment="Center" VerticalAlignment="Center" FontFamily="Cascadia Mono, monospace"/>
+  <Grid RowDefinitions="*,Auto">
+    <!-- Step 2C video presentation: the Mode 13h framebuffer (320x200 packed
+         DAC-index pixels + 6-bit DAC palette) rendered through FramePresenter
+         into a WriteableBitmap; see MainView.axaml.cs for the feed. -->
+    <Image x:Name="VideoImage" Grid.Row="0" Stretch="Uniform"
+           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+    <TextBlock Grid.Row="1" Text="{Binding Status}" HorizontalAlignment="Center"
+               VerticalAlignment="Center" FontFamily="Cascadia Mono, monospace"/>
+  </Grid>
 </UserControl>

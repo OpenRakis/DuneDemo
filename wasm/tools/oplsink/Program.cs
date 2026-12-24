@@ -34,6 +34,14 @@
 //       ~1 row/s) to climb past the script's W2 pacing words (up to 0x470),
 //       exactly as the live target does; use >= 120 s for a PASS.
 //
+//   vshot [seconds] [outPng]
+//       Step 2C video-presentation verification: runs the DemoRuntime for the
+//       requested duration, then converts the live Mode 13h framebuffer
+//       (320x200 packed DAC-index pixels + 6-bit DAC palette) through
+//       FramePresenter and dumps it as an RGB PNG (default framebuffer.png).
+//       The first iteration legitimately takes ~90 s; use >= 130 s to catch a
+//       full demo iteration.
+//
 // Usage: dotnet run --project wasm\tools\oplsink -c Release -- <mode> ...
 
 using System;
@@ -60,6 +68,7 @@ internal static class Program
             Console.Error.WriteLine("usage: oplsink stream <ticks> <outFile> [--dummy] [refFile]");
             Console.Error.WriteLine("       oplsink samples [seconds]");
             Console.Error.WriteLine("       oplsink loop [seconds]");
+            Console.Error.WriteLine("       oplsink vshot [seconds] [outPng]");
             return 2;
         }
         switch (args[0])
@@ -67,6 +76,7 @@ internal static class Program
             case "stream": return StreamMode(args);
             case "samples": return await SamplesMode(args).ConfigureAwait(false);
             case "loop": return await LoopMode(args).ConfigureAwait(false);
+            case "vshot": return await VShotMode(args).ConfigureAwait(false);
             default:
                 Console.Error.WriteLine($"unknown mode '{args[0]}'");
                 return 2;
@@ -313,6 +323,33 @@ internal static class Program
             ? $"LOOP WALKING + AUDIO FLOWING (iterations advancing, cursor travelled {cursorMax - cursorMin} words, peak amplitude {peakAmplitude:F4})"
             : $"FAIL: progressing={progressing} audible={audible}");
         return progressing && audible ? 0 : 1;
+    }
+
+    // ------------------------------------------------------------------
+    // vshot mode: dump the live Mode 13h framebuffer as a PNG (2C video gate)
+    // ------------------------------------------------------------------
+    private static async Task<int> VShotMode(string[] args)
+    {
+        double seconds = args.Length > 1 ? double.Parse(args[1]) : 130.0;
+        string outPath = args.Length > 2 ? args[2] : "framebuffer.png";
+
+        await AssetStore.LoadAsync();
+        using var runtime = new DemoRuntime();
+        runtime.Start();
+        await Task.Delay(TimeSpan.FromSeconds(seconds));
+        long iterations = runtime.Iterations;
+        var (fbNonZero, fbFirst, fbLast, fbHash) = runtime.Video.FramebufferStats();
+        runtime.Stop();
+
+        // The presenter applies the demo's DAC palette (6-bit -> 8-bit) —
+        // the same conversion the Avalonia WriteableBitmap path uses.
+        var presenter = new FramePresenter(runtime.Video.Screen);
+        presenter.Render();
+        PngDump.WriteRgb24(outPath, presenter.BgraArray, VgaScreen.Width, VgaScreen.Height, presenter.Stride);
+
+        Console.WriteLine($"vshot: {iterations:N0} iterations over {seconds:F0}s; framebuffer nonZero={fbNonZero:N0}/{VgaScreen.FramebufferSize:N0} first={fbFirst} last={fbLast} fnv1a={fbHash:X16}; farHandlerCalls={runtime.Video.HandlerCalls:N0}");
+        Console.WriteLine($"       PNG written: {Path.GetFullPath(outPath)} ({new FileInfo(outPath).Length:N0} bytes, {VgaScreen.Width}x{VgaScreen.Height})");
+        return 0;
     }
 
     private static int RunAsync(Func<Task> body)

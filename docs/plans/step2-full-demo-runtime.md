@@ -167,10 +167,22 @@ inherit, running natively first.
             actual criteria (iterations advancing + audio flowing). Remaining
             gaps are unported *callees*, not the loop itself: unknown-word dispatch
             seam, W3 group handlers (944D/9439/2C7E), scene-DS ownership.
-- [ ] Video presentation: framebuffer from the ported 1CFC blitters
+- [x] Video presentation: framebuffer from the ported 1CFC blitters
       (`BlockOps`/`VideoMode`/`RleDecoder`) -> Avalonia `WriteableBitmap`
-      (desktop) — VGA mode used by the demo (confirm from the target: mode
-      init family already ported; record actual mode/resolution/palette).
+      (desktop). Done: oracle-confirmed mode is VGA Mode 13h — packed
+      planar->packed 320x200x8bpp, 64,000-byte framebuffer at 0xA000 with a
+      768-byte tail scratch (`read_video_state_detailed` on the live target:
+      StartSegment 40960, BufferSize 64000; oracle screenshot shows the real
+      purple desert scene). New `Engine\Video\FramePresenter.cs` converts
+      VgaScreen framebuffer+palette (6-bit DAC) -> packed BGRA32 with a
+      64-entry expansion LUT; `MainView.axaml.cs` samples it on a 33 ms
+      DispatcherTimer into a pinned WriteableBitmap via CopyPixels. Headless
+      proof: oplsink `vshot` mode dumps the framebuffer as a PNG
+      (`wasm\tools\oplsink\PngDump.cs`, dependency-free encoder) — currently
+      all-zero (nonZero=0/64 000) while RLE payloads are absent, with the
+      blitter far-call path executing (farHandlerCalls=55 777/150 s), so the
+      presentation path is live and will show content once phase-2 resource
+      loading lands.
 - [x] Input: `KeyboardHandler` (INT 09 B959/BA03) wired to the runtime;
       Esc resets the demo loop, Ctrl-C exits (non-interactive demo contract).
       (Done a47c3c3: `Views\ScancodeMap.cs` maps Avalonia `Key` -> PS/2 Set-1
