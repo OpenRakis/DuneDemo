@@ -71,6 +71,26 @@ inherit, running natively first.
         not attainable (it has run for hours, so its stored-frequency state and
         event-cursor phase differ from a cold model start); this gate stays open
         pending a cold-oracle restart comparison.
+      - **Cold-oracle restart comparison done** (true-cold-oracle.txt, cycle-0
+        instance, deduped): root-caused and fixed the F3/F4/F5 divergence. The
+        target's SendVoiceRegisters write2 value SOURCE differs per pass — pass 1
+        (slotLow) falls through 209E:0813 `mov AH,[SI+0x1A]` (SI=recBase) →
+        `M[recBase+0x1A]&3`; pass 2 (slotHigh) is entered at the 07F3 prologue
+        `xchg DH,DL; mov AH,[SI+0x1B]; add SI,0x0D; jmp 0816`, which preloads
+        AH=`M[recBase+0x1B]` with SI=recBase *before* the increment and then
+        jumps to 0816 (`and AH,3`), **skipping** the 0813 reload. The model had
+        used `M[recBase+0x27]&3` for pass 2. Fixed in EventDispatch.cs
+        (`pass == 1 ? ModuleByteAt(recBase + 0x1B) : ModuleByteAt(si + 0x1A)`);
+        the model's head now emits F3:01/F4:01 matching the oracle, and the
+        post-burst stream (`C6:00 F0:02 50:DB 70:11 90:F4 30:60 F3:01 …`) is
+        byte-identical between model and oracle.
+      - Remaining cold-start difference (deferred to 2C): the oracle emits the
+        all-voice frequency-reset burst (InitializeAllVoiceFrequencies,
+        209E:07D3) **twice** before music begins; the model emits it once. The
+        second burst is the 055A full-restart block's QueryStatus, reachable only
+        when the pump's event counter hits 0 (mode-bit seed = 1) — an engine-drive
+        detail. It is cold-start-only; the ongoing stream matches, so it does not
+        affect music fidelity.
 
 ### 2B. Real-time tick loop
 

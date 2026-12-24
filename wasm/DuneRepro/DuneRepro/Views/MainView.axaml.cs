@@ -24,14 +24,14 @@ public partial class MainView : UserControl
         // events are only raised while something in the window holds focus, so make
         // this view focusable and take focus once it is in the visual tree.
         Focusable = true;
-        Loaded += (_, _) => { Focus(); _frameTimer.Start(); };
-        AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel | RoutingStrategies.Bubble);
-        AddHandler(KeyUpEvent, OnKeyUp, RoutingStrategies.Tunnel | RoutingStrategies.Bubble);
         // Step 2C video presentation: sample the Mode 13h framebuffer at ~30 Hz.
         // The engine loop thread mutates it continuously (the target's VGA
         // scan-out does the same), so torn frames are expected and harmless.
         _frameTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
         _frameTimer.Tick += OnFrameTick;
+        Loaded += (_, _) => { Focus(); _frameTimer.Start(); };
+        AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel | RoutingStrategies.Bubble);
+        AddHandler(KeyUpEvent, OnKeyUp, RoutingStrategies.Tunnel | RoutingStrategies.Bubble);
         Unloaded += (_, _) => _frameTimer.Stop();
         // DataContext arrives after the constructor (set by App via object
         // initializer), so hook the change rather than reading it in the ctor.

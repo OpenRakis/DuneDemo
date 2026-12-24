@@ -601,9 +601,14 @@ public sealed partial class AdlibModulePlayer
                 si += 0x0D;
             }
 
-            // write2 (0816): and AH,3 — M[si+0x1A]&3; register 0xE0+DL
+            // write2 (0816): and AH,3 — register 0xE0+DL. The value SOURCE
+            // differs per pass: pass 1 falls through 0813 (mov AH,[SI+0x1A])
+            // with SI=recBase, but pass 2 is entered at 07F3, which preloads
+            // AH=M[SI+0x1B] with SI=recBase BEFORE `add SI,0x0D`, then jumps
+            // to 0816 — skipping 0813 entirely. So pass 2's write2 value is
+            // M[recBase+0x1B]&3, NOT M[recBase+0x27]&3 (the naive si+0x1A).
             {
-                int value = ModuleByteAt(si + 0x1A) & 3;
+                int value = (pass == 1 ? ModuleByteAt(recBase + 0x1B) : ModuleByteAt(si + 0x1A)) & 3;
                 WriteOplRegister(0xE0 + dl, value);
             }
 

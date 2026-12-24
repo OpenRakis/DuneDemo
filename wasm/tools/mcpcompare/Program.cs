@@ -154,8 +154,17 @@ internal static class Program
         string url = $"http://localhost:{port}/mcp";
 
         // Handshake must precede the first tools/call, on this same keep-alive connection.
-        await SendRpc(http, url, "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-03-26\",\"capabilities\":{},\"clientInfo\":{\"name\":\"mcpcompare\",\"version\":\"1.0\"}}}");
-        await SendRpc(http, url, "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}");
+        // Some Spice86 builds answer initialize with HTTP 500 yet still serve tools/call
+        // without it, so a failed handshake is best-effort, not fatal.
+        try
+        {
+            await SendRpc(http, url, "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-03-26\",\"capabilities\":{},\"clientInfo\":{\"name\":\"mcpcompare\",\"version\":\"1.0\"}}}");
+            await SendRpc(http, url, "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"warning: MCP handshake failed ({ex.Message}); continuing without it");
+        }
 
         var bp = await McpCall(http, url, "add_breakpoint",
             new JsonObject { ["address"] = kernelLinear, ["type"] = "CPU_EXECUTION_ADDRESS", ["condition"] = null });
