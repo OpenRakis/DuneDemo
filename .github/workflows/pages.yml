@@ -1,0 +1,76 @@
+name: Deploy Dune demo to GitHub Pages
+
+# Builds the DuneRepro.Browser WASM app and publishes the static site to
+# GitHub Pages (https://openrakis.github.io/DuneDemo/).
+#
+# The .NET browser-WASM SDK publishes its static web assets under
+# <publish>/wwwroot (index.html, main.js, _framework/, assets/). That folder
+# is the self-contained site root and is what gets uploaded as the Pages
+# artifact. The AdLib audio bridge (spice86-audio*.js) is embedded in the
+# managed assembly as an embedded resource, so there is nothing audio-related
+# to ship separately unless a site CSP blocks data: module imports — in which
+# case set BrowserAudioOptions.ScriptBaseUrl to a static copy of the two JS
+# files (see docs/plans/step4-github-pages-100-faithful.md, 4B).
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+# Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Allow only one concurrent deployment; do not cancel in-progress runs.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          # net11.0-browser TFM requires the .NET 11 SDK (matches the SDK the
+          # repo builds with locally; see wasm/DuneRepro/Directory.Packages.props).
+          dotnet-version: '11.0.101'
+
+      - name: Publish browser app (Release)
+        run: dotnet publish wasm/DuneRepro/DuneRepro.Browser -c Release -o publish
+
+      - name: Verify site layout
+        # The WebAssembly SDK nests the static web assets under publish/wwwroot.
+        # Fail loudly (with a listing) if that ever changes, rather than deploying
+        # a broken site.
+        run: |
+          test -f publish/wwwroot/index.html || { echo "::error::publish/wwwroot/index.html missing"; ls -R publish | head -100; exit 1; }
+          echo "site root: publish/wwwroot"
+          ls publish/wwwroot
+          echo "asset files: $(ls publish/wwwroot/assets | wc -l)"
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: publish/wwwroot
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

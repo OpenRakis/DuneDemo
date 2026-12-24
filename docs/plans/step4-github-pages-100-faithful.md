@@ -31,26 +31,39 @@ integration, deployment, and the fidelity verdict.
 
 ### 4B. Deployment pipeline
 
-- [ ] GitHub Actions workflow `.github\workflows\pages.yml` (or
-      `deploy-pages.yml`): on push to `main` (and tag), build the
-      `DuneRepro.Browser` WASM app (`dotnet build -c Release` /
-      `wasm-publish`), assemble `wwwroot` (index host page, `main.js`,
-      `assets\` from `dunedemo\` — the audio JS bridge is embedded in the
-      managed assembly, so nothing audio-related to ship unless a site CSP
-      blocks `data:` imports, in which case set `ScriptBaseUrl` to a static
-      copy of the two `spice86-audio*.js` files), deploy to Pages via
-      the official `actions/deploy-pages` flow.
+- [x] GitHub Actions workflow `.github\workflows\pages.yml`: on push to
+      `main` (and `v*` tag) + `workflow_dispatch`, sets up the .NET 11 SDK
+      (pinned `11.0.101`, matching the local build SDK), `dotnet publish`
+      `DuneRepro.Browser` Release, then uploads the static site to Pages via
+      `actions/upload-pages-artifact` + `actions/deploy-pages`. **DONE** —
+      YAML validated; the WebAssembly SDK nests the self-contained site under
+      `<publish>/wwwroot` (index.html, main.js, `_framework/`, `assets/`),
+      which is the uploaded artifact root (a "Verify site layout" step fails
+      loudly if that ever changes). The audio JS bridge is embedded in the
+      managed assembly, so nothing audio-related ships separately unless a
+      site CSP blocks `data:` imports (then set `ScriptBaseUrl`). *Not yet
+      exercised end-to-end:* the first push to `main` is the real test of
+      CI SDK availability (`.NET 11` is preview) and the Pages environment.
 - [ ] Host page: `wwwroot\index.html` shell (canvas + loading progress; the
       "click for sound" affordance from Step 3B is now optional — upstream
-      resumes audio on the first trusted input automatically).
-- [ ] Repo hygiene: confirm `wwwroot\assets\` (generated) stays gitignored;
-      the workflow copies from the tracked `dunedemo\` source of truth.
+      resumes audio on the first trusted input automatically). *Currently the
+      default Avalonia template splash (canvas via `#out`); a loading-progress
+      UI + attribution footer is outstanding (ties to the licensing decision
+      below).*
+- [x] Repo hygiene: confirmed `DuneRepro.Browser/wwwroot/assets/` (generated)
+      is gitignored (`wasm/DuneRepro/.gitignore:457`); the workflow's
+      `CopyDemoAssets` target copies from the tracked `dunedemo\` source of
+      truth (47 files: 32 .SQZ + raw .DAT/.HIF/.SAL/.BIN).
 - [ ] **Licensing note (decide before going public):** the demo *data*
       (fonts, graphics, music module) is Cryo's. The repo already tracks
       `dunedemo\` as reference; publishing it on a public site should carry
       attribution and ideally the original's freeware/distribution terms.
       Record the decision (ATTRIBUTION.md + page footer) — this is a
       content-licensing question for the repo owner, not a code question.
+      **Status: PENDING — owner decision required; deliberately not decided
+      here.** The deployment pipeline (4B) is otherwise ready; this is the
+      only item gating a public launch. Once decided, add `ATTRIBUTION.md`
+      and the page footer, then flip this box.
 
 ### 4C. The "100% faithful" verdict checklist
 
