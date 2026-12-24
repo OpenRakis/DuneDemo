@@ -126,13 +126,13 @@
   },
   "Spice86.Audio\\Backend\\Audio\\AudioPlayer.cs": {
     "src": "C:\\Users\\noalm\\source\\repos\\Spice86.Audio\\src\\Spice86.Audio\\Backend\\Audio\\AudioPlayer.cs",
-    "sha256": "e2639d85835b9487724a5cae7630c4340fa751bd18e548236ded361f0931bbc3",
-    "bytes": 2453
+    "sha256": "6d87a988c26878487a48219d0fe9b6d27af7c86466b84558a681ad9c8a760084",
+    "bytes": 4847
   },
   "Spice86.Audio\\Backend\\Audio\\AudioPlayerFactory.cs": {
     "src": "C:\\Users\\noalm\\source\\repos\\Spice86.Audio\\src\\Spice86.Audio\\Backend\\Audio\\AudioPlayerFactory.cs",
-    "sha256": "f61c3e3f85e41d9ba290048925ce4ae279454d2b650d3aad1e91299ddb9324fc",
-    "bytes": 2673
+    "sha256": "581c68df79c7660d52cf4d0bb453dd1f32f57fc0ca0a85f7037b81aa1403b64a",
+    "bytes": 3769
   },
   "Spice86.Audio\\Backend\\Audio\\CrossPlatform\\AudioBackendFactory.cs": {
     "src": "C:\\Users\\noalm\\source\\repos\\Spice86.Audio\\src\\Spice86.Audio\\Backend\\Audio\\CrossPlatform\\AudioBackendFactory.cs",
@@ -144,10 +144,40 @@
     "sha256": "47a904688fb37f980dbdba1b522e7bae896cceb0d2c43c021c7e5e08543ef3d8",
     "bytes": 2660
   },
+  "Spice86.Audio\\Backend\\Audio\\CrossPlatform\\Browser\\BrowserAudio.cs": {
+    "src": "C:\\Users\\noalm\\source\\repos\\Spice86.Audio\\src\\Spice86.Audio\\Backend\\Audio\\CrossPlatform\\Browser\\BrowserAudio.cs",
+    "sha256": "69d9965c0dc9ec7a775306c82ffea302d173f8656e8c18807cf14b60dd56c085",
+    "bytes": 2165
+  },
+  "Spice86.Audio\\Backend\\Audio\\CrossPlatform\\Browser\\BrowserAudioInterop.cs": {
+    "src": "C:\\Users\\noalm\\source\\repos\\Spice86.Audio\\src\\Spice86.Audio\\Backend\\Audio\\CrossPlatform\\Browser\\BrowserAudioInterop.cs",
+    "sha256": "b83e8082d1745481e49a35067a8a206e60dbed02bdc16eaa2ba7f46758f4b28c",
+    "bytes": 3470
+  },
+  "Spice86.Audio\\Backend\\Audio\\CrossPlatform\\Browser\\BrowserAudioOptions.cs": {
+    "src": "C:\\Users\\noalm\\source\\repos\\Spice86.Audio\\src\\Spice86.Audio\\Backend\\Audio\\CrossPlatform\\Browser\\BrowserAudioOptions.cs",
+    "sha256": "8dab0fd419bf0b1ba26a67deb08f7c866a1eb386a39c9dd1f1ab8b22a26a0812",
+    "bytes": 1247
+  },
+  "Spice86.Audio\\Backend\\Audio\\CrossPlatform\\Browser\\BrowserAudioPlayer.cs": {
+    "src": "C:\\Users\\noalm\\source\\repos\\Spice86.Audio\\src\\Spice86.Audio\\Backend\\Audio\\CrossPlatform\\Browser\\BrowserAudioPlayer.cs",
+    "sha256": "965e30f4da78cee8fd7e96b469a49a090932904087a42163aeb7d2181791f0d3",
+    "bytes": 6715
+  },
+  "Spice86.Audio\\Backend\\Audio\\CrossPlatform\\Browser\\spice86-audio-worklet.js": {
+    "src": "C:\\Users\\noalm\\source\\repos\\Spice86.Audio\\src\\Spice86.Audio\\Backend\\Audio\\CrossPlatform\\Browser\\spice86-audio-worklet.js",
+    "sha256": "9e23720c7648b24697e097b308ebca2fdb102c0984ce5a70057690e1a627577c",
+    "bytes": 2945
+  },
+  "Spice86.Audio\\Backend\\Audio\\CrossPlatform\\Browser\\spice86-audio.js": {
+    "src": "C:\\Users\\noalm\\source\\repos\\Spice86.Audio\\src\\Spice86.Audio\\Backend\\Audio\\CrossPlatform\\Browser\\spice86-audio.js",
+    "sha256": "4ad005caa32bffa03e302b6d65ffaeb4a63680079a6339acc2bb9b912e2b24d6",
+    "bytes": 6348
+  },
   "Spice86.Audio\\Backend\\Audio\\CrossPlatform\\CrossPlatformAudioPlayer.cs": {
     "src": "C:\\Users\\noalm\\source\\repos\\Spice86.Audio\\src\\Spice86.Audio\\Backend\\Audio\\CrossPlatform\\CrossPlatformAudioPlayer.cs",
-    "sha256": "cc300cb08f62e784015ac3d7238d9c157d350488ab79b98076c63fa1a535ee2a",
-    "bytes": 4059
+    "sha256": "d80259aad4395162902f5669bfa0b079a04373f474902770ffd084b940fa6501",
+    "bytes": 4929
   },
   "Spice86.Audio\\Backend\\Audio\\CrossPlatform\\IAudioBackend.cs": {
     "src": "C:\\Users\\noalm\\source\\repos\\Spice86.Audio\\src\\Spice86.Audio\\Backend\\Audio\\CrossPlatform\\IAudioBackend.cs",
@@ -221,8 +251,8 @@
   },
   "Spice86.Audio\\Backend\\Audio\\DummyAudio\\DummyAudioPlayer.cs": {
     "src": "C:\\Users\\noalm\\source\\repos\\Spice86.Audio\\src\\Spice86.Audio\\Backend\\Audio\\DummyAudio\\DummyAudioPlayer.cs",
-    "sha256": "8bfb6e9e296e38724f672b61986bebc17923d80fce5e3e0d4fda3a9b1f0dea32",
-    "bytes": 1908
+    "sha256": "50e83d9823882cb8ab9137b0d76cac27262253bf75e52b088a92be6221dd9f3a",
+    "bytes": 4207
   },
   "Spice86.Audio\\Backend\\Audio\\SampleFormat.cs": {
     "src": "C:\\Users\\noalm\\source\\repos\\Spice86.Audio\\src\\Spice86.Audio\\Backend\\Audio\\SampleFormat.cs",
@@ -231,8 +261,8 @@
   },
   "Spice86.Audio\\Backend\\RWQueue.cs": {
     "src": "C:\\Users\\noalm\\source\\repos\\Spice86.Audio\\src\\Spice86.Audio\\Backend\\RWQueue.cs",
-    "sha256": "4431708e6a3b66a470e2633ab46dad8a6e43caebca89cf08c636b42d6baca639",
-    "bytes": 14459
+    "sha256": "95293da6d278b32bb1ea8fd3f116cfc3d94f34332a070aed7c07f8d6046ef2cb",
+    "bytes": 17556
   },
   "Spice86.Audio\\Common\\AudioFrame.cs": {
     "src": "C:\\Users\\noalm\\source\\repos\\Spice86.Audio\\src\\Spice86.Audio\\Common\\AudioFrame.cs",
@@ -458,5 +488,12 @@
     "src": "C:\\Users\\noalm\\source\\repos\\Spice86.Audio\\src\\Spice86.Audio\\Filters\\Speex\\SpeexResamplerCSharp.cs",
     "sha256": "5e556bdb9317a3e9aa17d62113b0a909c1e410f8bb33473b567dfa6b417efe9f",
     "bytes": 33093
+  },
+  "_manifest": {
+    "upstream": {
+      "Spice86.Audio": "a13cb48628b1f818b3499e5cc08d24392f3b0868",
+      "Spice86.Core.Sound": "4eb927c4a8c1214ec5ffaf183cf385b6bd428a5c"
+    },
+    "note": "as-is copies; per-file sha256 is the drift gate. '_manifest' is metadata, not a copied file."
   }
 }

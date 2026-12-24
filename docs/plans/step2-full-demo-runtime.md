@@ -91,6 +91,24 @@ inherit, running natively first.
         when the pump's event counter hits 0 (mode-bit seed = 1) — an engine-drive
         detail. It is cold-start-only; the ongoing stream matches, so it does not
         affect music fidelity.
+      - **OPL control-register divergence (open, engine parity).** A fresh
+        model-vs-live-oracle value-set comparison (`wasm\tools\mcpcompare\
+        subsetcheck.py`; model 20 000 ticks, oracle 120 s breakpoint-captured)
+        shows 109/120 OPL indices with oracle⊆model (throttling-consistent), but
+        **11 control registers where the oracle writes values the model never
+        does**: `0x40, 0x41, 0x43, 0x44, 0x45, 0x4B, 0x4D, 0x50, 0x53, 0x54,
+        0x55` (the 0x40-0x45 block and the 0x50-0x55 block). Because the
+        oracle capture is breakpoint-throttled (~57 writes/s), throttling can only
+        *reduce* the oracle's distinct-value counts — so any index where the
+        oracle has MORE distinct values than the model is a genuine engine
+        divergence, not a capture artifact. These registers dispatch through
+        NukedOPL3 (`Opl3Fm.WriteReg` -> `_chip.WriteRegisterBuffered`); they are
+        the model's MusicStack emitting a different control-register sequence than
+        the real demo. This is engine-parity work (this §2A gate), **not** an
+        audio-backend regression — the OPL write stream is backend-independent,
+        so the browser build inherits whatever desktop parity reaches. Tracked
+        here as part of the open 2A gate; the identical-stream gate (step 3 §3D)
+        cannot close until this is resolved.
 
 ### 2B. Real-time tick loop
 

@@ -454,6 +454,7 @@ tools/re_inventory.db
 /wasm/tools/mcpcompare/m-*.txt
 /wasm/tools/mcpcompare/*-capture*.txt
 /wasm/tools/mcpcompare/fresh*.txt
+/wasm/tools/mcpcompare/*-fresh.txt
 /wasm/tools/mcpcompare/esc-*.txt
 /wasm/tools/mcpcompare/viol-*.txt
 /wasm/tools/mcpcompare/model-stream.txt

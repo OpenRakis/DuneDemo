@@ -31,4 +31,18 @@
          via NukedOPL3Sharp; its version is pinned in Directory.Packages.props. -->
     <PackageReference Include="NukedOPL3Sharp" />
   </ItemGroup>
+
+  <!--
+    The Browser backend's two Web Audio scripts are loaded at runtime by
+    BrowserAudioInterop.ReadResource, which looks them up in
+    typeof(BrowserAudioInterop).Assembly (this assembly) under the logical names
+    "Spice86.Audio.spice86-audio.js" and "Spice86.Audio.spice86-audio-worklet.js".
+    The LogicalName mapping below mirrors upstream's Spice86.Audio.csproj
+    (Spice86.Audio.%(Filename)%(Extension)); the files themselves are copied
+    verbatim into Copied\ by ..\tools\copy_audio_sources.py.
+  -->
+  <ItemGroup>
+    <EmbeddedResource Include="Copied\Spice86.Audio\Backend\Audio\CrossPlatform\Browser\*.js"
+                      LogicalName="Spice86.Audio.%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>

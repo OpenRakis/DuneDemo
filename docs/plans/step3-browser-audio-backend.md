@@ -98,7 +98,7 @@ Superseded by `Backend\Audio\CrossPlatform\Browser\` + the two `*.js` files
 
 ### 3C. Build & host integration
 
-- [ ] Local copy: extend `wasm\tools\copy_audio_sources.py` to also copy the
+- [x] Local copy: extend `wasm\tools\copy_audio_sources.py` to also copy the
       two Browser `*.js` files (it copies `*.cs` only today), refresh
       `Copied\` + `manifest.json`, and record upstream commit `a13cb48`.
       `DuneRepro.Audio.csproj` embeds them with the `Spice86.Audio.*`
@@ -106,30 +106,56 @@ Superseded by `Backend\Audio\CrossPlatform\Browser\` + the two `*.js` files
       compile under `net11.0` (JSImport /
       `System.Runtime.InteropServices.JavaScript` — upstream gets it via the
       `Spice86.Shared` 11.1.0 package; verify at build).
-- [ ] Host wiring: nothing to load before app start anymore — the JS module
+      **DONE:** copy_audio_sources.py now copies `*.js`; `Copied\` refreshed
+      (98 files, `--verify` green); manifest.json records upstream provenance
+      (`_manifest.upstream`: Spice86.Audio `a13cb48`, Spice86.Core.Sound
+      `4eb927c`); browser app builds 0 errors / 0 warnings under plain
+      `net11.0-browser` (JSImport resolves without the extra package).
+- [x] Host wiring: nothing to load before app start anymore — the JS module
       is imported dynamically by `BrowserAudioInterop` (data:/blob: URLs).
       Only the worker scenario needs the documented port handshake in
       `main.js` (see the `spice86-audio.js` header comment); call
       `await BrowserAudio.InitializeAsync()` once at startup.
+      **DONE:** `DuneRepro.Browser\Program.cs` `Main` is `async Task` and
+      best-effort `await BrowserAudio.InitializeAsync()` before
+      `StartBrowserAppAsync`. `main.js` runs .NET on the page (not a worker),
+      so the PageHost path applies and no worker handshake is needed.
 - [x] Runtime selection: already handled upstream — `AudioPlayerFactory`
       branches on `OperatingSystem.IsBrowser()`; engine code
       (`MusicStack`, `OplSinkAdapter`) stays backend-agnostic.
 - [ ] Mute/NOS options word (DS:0x3EBF equivalents) honoured in-browser
       exactly as on desktop (Step 2A gate applies to both).
+      **Inherited by construction** (engine is backend-agnostic, so mute/NOS
+      behave identically in-browser); browser-side audible confirmation folds
+      into the 3D audible gate below.
 
 ### 3D. Gates
 
 - [ ] **Identical-stream gate:** the browser build's OPL write stream and
       the Step 1 harness capture match for the same tick counts (the write
       stream is backend-independent; this proves engine parity, not audio).
+      **Status: inherits step 2's open 2A gate.** The write stream is captured
+      via callback in `mcpcompare` model mode and never touches the audio
+      backend, so the browser build inherits desktop parity exactly — this gate
+      cannot pass until engine parity is complete. A fresh model-vs-live-oracle
+      comparison (`subsetcheck.py`: model 20 000 ticks = 16 059 writes; oracle
+      120 s = 6 862 writes, breakpoint-throttled) shows **109/120 registers
+      oracle⊆model** (throttling-consistent) and **11 true-divergence control
+      registers** where the oracle writes values the model never does:
+      `0x40-0x45, 0x4B, 0x4D, 0x50, 0x53-0x55`. These are engine-parity work
+      (step 2 §2A), **not** a step-3 regression. The walk gate
+      (`oplsink loop 140`) passes — audio flows (peak amplitude 7136/1768).
 - [ ] **Audible gate:** music plays in Chrome and Firefox (resume is
       automatic on the first trusted input);
       no clicks/dropouts over a 5-minute loop; tempo matches desktop.
+      *(Manual browser gate — pending.)*
 - [ ] **Waveform gate (spot check):** capture `AudioContext` output (e.g.
       MediaStreamRecorder or worklet tap) for a fixed tick window; compare
       against the desktop capture — differences explained by resampling only.
+      *(Manual browser gate — pending.)*
 - [ ] Memory/perf: no unbounded JS-side buffers (ring buffer capped);
       audio survives tab suspend/resume (visibilitychange -> suspend/resume).
+      *(Manual browser gate — pending.)*
 
 ## Dependencies
 
