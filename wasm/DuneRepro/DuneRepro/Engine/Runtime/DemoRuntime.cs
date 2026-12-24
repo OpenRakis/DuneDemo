@@ -20,6 +20,7 @@ using System.Threading;
 using DuneRepro.Engine.Audio;
 using DuneRepro.Engine.Core;
 using DuneRepro.Engine.Music;
+using DuneRepro.Engine.Resources;
 
 namespace DuneRepro.Engine.Runtime;
 
@@ -93,6 +94,15 @@ public sealed class DemoRuntime : IDisposable
         Timing = new TimingCore(Chain, Keyboard, Scheduler, Random);
         Loop = new MainLoop(Chain, Timing, Scheduler, Music.Control, ScriptStoreData.Words);
         Scenes = new SceneSystem();
+        // Scene-data seam (resource-loading tranche, plan line 136): the loader
+        // family's int 21 AH=3D opens (BB58/BB8D -> HeapManager.Int21Open) are
+        // served by AssetStore.OpenRaw. The faithful BA15 loader consumes raw
+        // packed .SQZ bytes and expands the RLE itself (017E:BBCE), so OpenRaw
+        // returns the compressed input, not the decoded set. Still dormant: the
+        // loader is only reached once SceneSystem.HeapAllocateHook is routed to
+        // HeapManager.LoadResourceEntry and the 42A7 resource directory + heap
+        // cursor (DS:0x54AC/0x54AE) prerequisites are established.
+        Scenes.Heap.FileOpener = AssetStore.OpenRaw;
         // The W1 084F path keeps its music-start trigger through the scene
         // system's PumpEvent4 seam hook (counted for the 2C diagnostics).
         Scenes.PumpEvent4Hook = () =>

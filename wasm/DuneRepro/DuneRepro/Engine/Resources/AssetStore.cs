@@ -63,6 +63,27 @@ public static class AssetStore
     public static IReadOnlyDictionary<string, byte[]> Decoded =>
         _decoded ?? throw new InvalidOperationException("LoadAsync not called");
 
+    /// <summary>Resolve a loader file request to the raw packed .SQZ bytes.
+    /// The demo's loader reaches DOS through int 21 AH=3D (open) with an ASCIIZ
+    /// path at DS:DX; <see cref="Engine.Runtime.HeapManager.FileOpener"/> is the
+    /// seam that serves it. The faithful BA15 loader expands the RLE itself
+    /// (017E:BBCE), so it needs the <b>compressed</b> input — not
+    /// <see cref="Decoded"/>. Returns null when the name does not resolve to a
+    /// known .SQZ asset (the loader then observes CF=1, identical to a null
+    /// FileOpener). Mapping is by base file name; <see cref="Raw"/> is
+    /// case-insensitive, so "attack.sqz", "ATTACK.SQZ" and a bare "ATTACK"
+    /// all resolve.</summary>
+    public static byte[]? OpenRaw(string path)
+    {
+        string name = System.IO.Path.GetFileName(path);
+        if (name.Length == 0) return null;
+        var raw = _raw;
+        if (raw is null) return null;
+        if (raw.TryGetValue(name, out byte[]? data)) return data;
+        if (name.IndexOf('.') < 0 && raw.TryGetValue(name + ".SQZ", out data)) return data;
+        return null;
+    }
+
     public static async Task LoadAsync(CancellationToken ct = default)
     {
         var raw = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
