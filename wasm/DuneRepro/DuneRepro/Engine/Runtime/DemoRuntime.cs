@@ -21,6 +21,7 @@ using DuneRepro.Engine.Audio;
 using DuneRepro.Engine.Core;
 using DuneRepro.Engine.Music;
 using DuneRepro.Engine.Resources;
+using DuneRepro.Engine.Video;
 
 namespace DuneRepro.Engine.Runtime;
 
@@ -42,6 +43,10 @@ public sealed class DemoRuntime : IDisposable
     /// <summary>The 017E scene system (94A7/950F/9580/9594 + the W1 family).
     /// Owns the DS=SS=0xD48 page model and the ES set-block page.</summary>
     public SceneSystem Scenes { get; }
+
+    /// <summary>The SS far-table (0x44xx) -> native 1CFC video bridge. Owns
+    /// the VgaScreen/CsGlobals the wired far handlers write through.</summary>
+    public VideoFarBridge Video { get; }
 
     /// <summary>The 017E heap/RLE loader family (BA15..BBCE), reachable via
     /// <see cref="SceneSystem.Heap"/>. Dormant until the resource-loading
@@ -104,6 +109,7 @@ public sealed class DemoRuntime : IDisposable
         Timing = new TimingCore(Chain, Keyboard, Scheduler, Random);
         Loop = new MainLoop(Chain, Timing, Scheduler, Music.Control, ScriptStoreData.Words);
         Scenes = new SceneSystem();
+        Video = new VideoFarBridge(Scenes);
         // Scene-data seam (resource-loading tranche, plan line 136): the loader
         // family's int 21 AH=3D opens (BB58/BB8D -> HeapManager.Int21Open) are
         // served by AssetStore.OpenRaw. The faithful BA15 loader consumes raw
@@ -145,6 +151,13 @@ public sealed class DemoRuntime : IDisposable
         // (`mov ES,[5FEE]; call far [4424]`) now run through the scene model.
         Loop.SceneDsSwapHook = Scenes.SceneDsJuggle;
         Loop.ScratchClearHook = Scenes.ScratchClearStaged;
+        // MainLoop 0749 `mov AX,0x18; call far [4488]` (row-scale setter) and
+        // 0755/077B `call far [44A8]` (scratch->display present): the far
+        // targets are unproven; the natural native wirings are attached here.
+        // The 64000-byte present (CopyFullScratchBuffer) lands with the
+        // memory-model reconciliation tranche — see VideoFarBridge's header.
+        Loop.SetRowScaleHook = ax => Blitter.SetRowScale(Video.Globals, ax);
+        Loop.CopyScratchToDisplayHook = () => Blitter.CopyScratchToDisplay(Video.Globals);
         // MainLoop 07BC `clc; call near AX` (W4 dispatch): a direct near call —
         // no 93F9 DS juggle and no 5FEE staging (unlike the W1 path). The
         // target clears CF before every W4 call and every W4 body rets with

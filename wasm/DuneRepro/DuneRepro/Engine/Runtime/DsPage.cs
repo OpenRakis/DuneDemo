@@ -42,6 +42,11 @@ public sealed class DsPage
     /// <summary>The segment this window is anchored at (DS value on the target).</summary>
     public int BaseSegment => _base >> 4;
 
+    /// <summary>The raw 1 MiB image backing this window. Native 1CFC ports
+    /// index their `source` parameter by 16-bit offset; for a base-0 window
+    /// this array is the window itself (Image[off] == B(off)).</summary>
+    public byte[] Image => _mem.Raw;
+
     public ushort W(int off) => _mem.RdW(_base + off);
 
     public void W(int off, ushort value) => _mem.WrW(_base + off, value);

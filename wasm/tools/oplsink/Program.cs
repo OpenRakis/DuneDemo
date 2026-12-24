@@ -48,6 +48,7 @@ using DuneRepro.Engine.Core;
 using DuneRepro.Engine.Music;
 using DuneRepro.Engine.Resources;
 using DuneRepro.Engine.Runtime;
+using DuneRepro.Engine.Video;
 using Spice86.Core.Emulator.Devices.Sound;
 
 internal static class Program
@@ -302,6 +303,9 @@ internal static class Program
         {
             Console.WriteLine($"      seam {seam} x{count}");
         }
+        var (fbNonZero, fbFirst, fbLast, fbHash) = runtime.Video.FramebufferStats();
+        Console.WriteLine($"      video: framebuffer nonZero={fbNonZero:N0}/{VgaScreen.FramebufferSize:N0} " +
+                          $"first={fbFirst} last={fbLast} fnv1a={fbHash:X16}; farHandlerCalls={runtime.Video.HandlerCalls:N0}");
 
         bool progressing = finalIterations > 0 && cursorMax > cursorMin;
         bool audible = peakAmplitude > 0f;
