@@ -1,0 +1,5 @@
+# Analysis captures — intentionally untracked (convention: gates are
+# build.bat + verify_re_docs.py; captures are ephemeral evidence).
+*.txt
+*.err
+*.dec

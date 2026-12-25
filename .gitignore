@@ -463,3 +463,6 @@ tools/re_inventory.db
 /wasm/tools/mcpcompare/shiftprobe-samples.txt
 /m-canary.txt
 /oracle-canary.txt
+
+# Spice86 emulator build byproducts (native runtimes, ~580 MB)
+Spice86/runtimes/
