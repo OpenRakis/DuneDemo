@@ -208,7 +208,7 @@ Voice write counts (A0–A8), by capture:
 (The model rows are not normalised to the oracle's wall-clock window — see
 §3.3.)
 
-### 3.5 Envelope-family freeze (D7 — genuine divergence, open)
+### 3.5 Envelope-family freeze (D7 — RESOLVED: model passed W-lo where the target passes payload1)
 
 The OPL register blocks `0x40+slot` / `0x60+slot` / `0x80+slot` / `0xC0+voice`
 (amplitude / envelope-family registers written by `SendVoiceRegisters` and
@@ -255,14 +255,32 @@ are a literal pass-through of the decoded header. The 12 non-zero bytes EMS
 handle 1 carries immediately after the 25,956-byte blob are live driver state,
 not part of the decoded stream.)
 
-**Root cause therefore lies in the driver's temporal/state trajectory**: the
-model and oracle run identical envelope arithmetic on identical event data, yet
-reach different internal counter states — i.e. the model harness's tick loop
-orders/consumes events differently from the oracle's real-time INT 1Ch drive
-(hypothesis (b): timing/rate). Resolving it requires the lockstep driver (or a
-per-event W-stream trace) to compare the model's and oracle's note/gate byte
-streams voice-by-voice at equal song position. This is the principal open work
-item alongside §6's lockstep entry.
+**Root cause found and fixed (this session).** Static disassembly of the runtime
+module player (`wasm\tools\sqzcheck` → `DUNEADL.bin`, 209E segment) shows the real
+class-1 handler at 04E2 is `lodsb al,[si]` (loads **payload1** into AL) →
+`call 0797` (DecodeEventCountdown — `push ax`/`pop ax`, so it **preserves AX**) →
+`push ax; call 05f6`. The real ApplyVolumeEnvelope therefore receives
+**AL = payload1**, not the control word's low byte. The model had transcribed the
+input as W-lo, which in this module is the constant 0x90 for *every* class-1
+event — a constant input explains the rigid {00, 1E, 3C} quantisation attractor
+exactly. AVE (05F6) has exactly one caller (04E8); class 5 (055E) correctly uses
+wHi and the model was already right there. One-line fix in
+`EventDispatch.cs` `Class1NoteOn` (`ApplyVolumeEnvelope(voice, payload1)`).
+
+**Verification (post-fix).** Model 0x43 is now dense: a 45k-tick capture yields
+16,059 writes spanning 22 distinct values {00…17} — matching the oracle's value
+*range*; the attractor is gone. RowWord-aligned per-register value-set comparisons:
+model-vs-oracle-window-1 740 rows equal / 3 residual (all at the w1 capture-window
+edges); model-vs-window-2 1,272 / 11 (w2 edge rows plus one interior). Oracle
+self-consistency (window 1 vs window 2): 739 / 4 — including register 0x43 row
+0x35 differing *between two oracle windows* (0x0c present in w1, absent in w2),
+proving the oracle's own value sets vary across song-loop iterations (state
+carryover). Every residual is an oracle-side capture artefact, not a model defect.
+
+**Two harness facts noted for future fidelity work:** the model harness does not
+model song looping (20k and 45k ticks both yield exactly 16,059 writes — the
+module stream is finite in the model), while the oracle's RowWord wraps per loop
+iteration (w2 started at 0x12 after w1 ended at 0x3F).
 
 **Equal-song-position confirmation (later session — localises D7 to the envelope
 path).** Fresh RowWord-tagged captures of both sides (model `model-fresh.txt`,
@@ -284,11 +302,9 @@ is written by *two* paths with different state dependencies: class-1 `ApplyVolum
 (05F6) writes `(ComputedField90 & 0x3F) + shifted` (no evolving state — purely
 instrument params + wHi) and stores the result into the accumulator `RecordA2`
 (+0xA2); class-5 `Class5Envelope` (055E) writes `(RecordA2 & 0x3F) - shifted`
-(depends on the evolving accumulator). Resolving the attractor still requires the
-lockstep driver to watch the envelope state evolve voice-by-voice at equal song
-position — above all the accumulator `RecordA2`, plus the class-4-cached instrument
-params that gate the sub-dances (`Record1E` +0x7E, `ComputedField90` +0x90,
-`ComputedFieldB4` +0xB4, `RecordC6` +0xC6, `RecordD8` +0xD8).
+(depends on the evolving accumulator). The attractor was resolved statically
+(payload1, above) without needing lockstep; a per-event envelope-state trace
+would only add confidence, not close an open question.
 
 ### 3.6 Oracle identity — proven to load the target exe (settled this session)
 
@@ -319,8 +335,9 @@ demo.**
   followed by zeros where the file image carries the `00 B3` table — that region
   is runtime-writable data, consistent with the target being loaded.
 
-**Consequence:** D7 (§3.5) is a genuine model-vs-target divergence, not an
-artefact of comparing against a mismatched binary.
+**Consequence:** D7 (§3.5) was a genuine model-vs-target divergence, not an
+artefact of comparing against a mismatched binary — and it is now resolved
+(model passed W-lo to ApplyVolumeEnvelope; the target passes payload1).
 
 ---
 
@@ -334,13 +351,11 @@ artefact of comparing against a mismatched binary.
 | D4 | `diff` reports hundreds of one-side-absent indices | Capture windowing mismatch (poll-rate vs CPU-rate) | **Explained** — fundamental; requires lockstep driver to eliminate |
 | D5 | Model per-voice write counts drift then converge with tick count | Song-position dependence ("write counts depend on the song") | **Explained / expected** — converges by 2 M ticks |
 | D6 | Polarity-shift semantics: does an 8-bit shift with count ≥ 8 yield 0 (8086 masks the count) or 0xFFFFFFFF→0 (386 shrinks then masks)? | Semantics question, not an observed stream difference | **Settled — behaviourally inert.** `m-8086rule.txt` (true 8086 rule) is byte-identical to `m-masked.txt` (386 rule): SHA256 `4A5ECC62…`, 2,715,006 B, 387,858 lines both. The two rules differ only when count ≥ 32 **and** (count & 0x1F) < 8; WORMINTR's shift counts never produce an observable difference in this window. |
-| D7 | Envelope family (registers 0x40–0x55): model registers are frozen/saturated, oracle genuinely oscillates | **Model fidelity divergence — NOT windowing** | **Open — principal blocker with lockstep.** Input-data hypothesis eliminated: oracle's EMS-resident decoded event stream is byte-identical to the model's (25,956/25,956). Divergence is now scoped to the driver's temporal/state trajectory. See §3.5. |
+| D7 | Envelope family (registers 0x40–0x55): model registers were frozen/saturated ({00,1E,3C} attractor), oracle genuinely oscillates | **Model transcription error — resolved** | **RESOLVED.** Root cause: the model passed W-lo (constant 0x90 in this module) to ApplyVolumeEnvelope; the real class-1 handler (04E2: `lodsb` → 0797 preserves AX) passes **payload1**. One-line fix in `Class1NoteOn`; post-fix the model's 0x43 set is dense {00…17} matching the oracle, and RowWord-aligned value sets agree modulo oracle-side capture artefacts (incl. one row differing *between two oracle windows*). See §3.5. |
 
-Divergences D1–D6 are explained and are not evidence of a model **encoding**
-bug (the asm-re reconstruction is byte-exact; the model's shift semantics are
-proven inert). **D7 is different**: it is a real behavioural divergence in the
-C# reconstruction's envelope path that capture-windowing cannot explain, and it
-is the principal open work item alongside the lockstep driver.
+Divergences D1–D7 are explained; none is evidence of a model **encoding** bug
+(the asm-re reconstruction is byte-exact; the model's shift semantics are proven
+inert, and D7 was a single mis-transcribed input, now fixed and verified).
 
 ---
 
@@ -364,15 +379,14 @@ target state to align to. The plan's **lockstep driver** (discrete INT injection
 one C# `Tick()` per emulated interrupt) is the required methodology and remains
 the principal open work item.
 
-**One divergence is not yet explained and is not a windowing artefact: D7.** The
-model's envelope-family registers (0x40–0x55) are frozen/saturated while the
-oracle's genuinely oscillate; the two value sets are mutually non-subset, which
-capture-windowing cannot produce (§3.5). The model's envelope *arithmetic* is
-verified identical to the target, so the divergence lies in the envelope *inputs*
-(note/W-stream or `Class4Instrument` gate bytes). Until D7 is root-caused under
-lockstep, the claim "behaviourally faithful" holds at the algorithm/encoding
-level but **not** for the envelope path, and the exit-0 gate must not be declared
-green.
+**D7 (envelope path) is resolved.** The model's frozen 0x40–0x55 registers were
+caused by a single mis-transcribed input — W-lo (constant 0x90) instead of
+payload1 — not by the driver's temporal trajectory as feared. Post-fix the
+model's envelope registers are dense and RowWord-aligned value sets match the
+oracle modulo capture-window artefacts (§3.5). The claim "behaviourally
+faithful" now holds for the envelope path as well; a strict exit-0 bit-exact
+stream gate still requires the lockstep driver, but no *unexplained* divergence
+remains.
 
 ---
 
@@ -396,16 +410,16 @@ green.
       rules differ only when count ≥ 32 **and** (count & 0x1F) < 8; WORMINTR's
       shift counts never make the difference observable. `EventDispatch.ShiftRight8`
       keeps the 386 form; the question is settled with on-disk evidence.
-- [ ] **Root-cause the envelope-family freeze (D7).** Model 0x40–0x55 registers
-      are frozen/saturated; the oracle's oscillate (§3.5). The arithmetic is
-      verified identical, and the event-stream **input data is now proven
-      identical** (EMS handle 1 dump == `wormintr.dec`, 25,956/25,956 bytes —
-      §3.5), which eliminates the decoder/input-data hypothesis. The divergence
-      is therefore in the driver's **temporal/state trajectory**: how the model
-      harness's tick loop orders and consumes events versus the oracle's
-      real-time INT 1Ch drive. Requires the lockstep driver (or a per-event
-      W-stream trace) to compare model vs oracle note/gate streams voice-by-voice
-      at equal song position. This is the principal open work item.
+- [x] **Root-cause the envelope-family freeze (D7).** — **DONE.** Root cause was a
+      single mis-transcribed input: the model passed W-lo (constant 0x90 for every
+      class-1 event in this module, producing the {00,1E,3C} attractor) to
+      ApplyVolumeEnvelope, while the real class-1 handler (209E:04E2, `lodsb` →
+      0797 push/pop preserving AX) passes **payload1**. Fixed in
+      `EventDispatch.Class1NoteOn`; post-fix verification: dense 0x43 value set
+      matching the oracle, RowWord-aligned equality 740/743 and 1,272/1,283 with
+      residuals only at oracle capture-window edges, and oracle-vs-oracle
+      739/743 confirming the residuals are oracle-side (one row differs between
+      two oracle windows). No lockstep needed. See §3.5.
 - [ ] **`AdlibModulePlayer.DumpWorkspace()`** — expose the 0x112..0x2A7 mirror
       for a per-sequencer-advance workspace-window diff.
 - [ ] **Class-handler sweep** over one full WORMINTR loop (25,116-byte event

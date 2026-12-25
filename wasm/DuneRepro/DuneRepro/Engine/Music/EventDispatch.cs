@@ -120,10 +120,10 @@ public sealed partial class AdlibModulePlayer
 
     /// <summary>
     /// 209E:04E2 — class 1: note-on. Fetch the payload byte, decode the
-    /// countdown kernel (which preserves AX=W), apply the volume envelope
-    /// (with AL=W-lo — the payload byte is consumed by the kernel call),
-    /// then the note-on bookkeeping: mute if a pending note is outstanding,
-    /// otherwise store the pending note and write the note's frequency.
+    /// countdown kernel (which preserves AX, so AL still holds the payload
+    /// byte), apply the volume envelope with AL=payload1, then the note-on
+    /// bookkeeping: mute if a pending note is outstanding, otherwise store
+    /// the pending note and write the note's frequency.
     /// </summary>
     private void Class1NoteOn(int voice, int controlWord)
     {
@@ -133,12 +133,14 @@ public sealed partial class AdlibModulePlayer
         int payload1 = ModuleByteAt(_moduleCursor);
         _moduleCursor = (_moduleCursor + 1) & 0xFFFF;
 
-        DecodeEventCountdown(); // 04E4: call 0797 — preserves AX=W (push AX ... pop AX)
+        DecodeEventCountdown(); // 04E4: call 0797 — preserves AX (push AX ... pop AX)
 
-        // 04E7: call 05F6 — AVE entry: AL=W-lo. The payload byte in AL was
-        // destroyed by 0797's preserved-AX return, so the envelope sees the
-        // control word's low byte, not payload1.
-        ApplyVolumeEnvelope(voice, controlWord & 0xFF);
+        // 04E7: push AX; 04E8: call 05F6 — AVE entry: AL=payLoad1, NOT W-lo.
+        // 0797 preserves the caller's AX via push/pop, so the payload byte loaded
+        // into AL at 04E2 (`lodsb al, es:[si]`) is what the envelope sees.
+        // (An earlier transcription claimed W-lo here; that error produced the
+        // D7 quantisation attractor {00,1E,3C} on OPL 0x40+slot.)
+        ApplyVolumeEnvelope(voice, payload1);
 
         ref VoiceState state = ref _voices[voice];
 
@@ -321,17 +323,19 @@ public sealed partial class AdlibModulePlayer
     }
 
     /// <summary>
-    /// 209E:05F6 — ApplyVolumeEnvelope. Entered from class 1 with AL=W-lo.
-    /// Three gated sub-dances over Record1E / ComputedFieldB4; the tail
-    /// stores the mutated BX back into RecordA2 and may write RecordD9.
-    /// The polarity dance is the same rule as class 5's, but the operand
-    /// polarity is opposite: here AL=0x80-(W-lo) and AH=W-lo.
+    /// 209E:05F6 — ApplyVolumeEnvelope. Entered from class 1 with
+    /// AL=payload1 (the event's first payload byte, preserved through
+    /// DecodeEventCountdown's push/pop). Three gated sub-dances over
+    /// Record1E / ComputedFieldB4; the tail stores the mutated BX back into
+    /// RecordA2 and may write RecordD9. The polarity dance is the same rule
+    /// as class 5's, but the operand polarity is opposite: here
+    /// AL=0x80-payload1 and AH=payload1.
     /// </summary>
     private void ApplyVolumeEnvelope(int voice, int alIn)
     {
         ref VoiceState state = ref _voices[voice];
 
-        // 05F6: mov AH,AL — AH=W-lo; 05F9: mov AL,0x80; sub AL,AH — AL=0x80-(W-lo)
+        // 05F6: mov AH,AL — AH=payload1; 05F9: mov AL,0x80; sub AL,AH — AL=0x80-payload1
         int ah = alIn & 0xFF;
         int al = (0x80 - ah) & 0xFF;
 
