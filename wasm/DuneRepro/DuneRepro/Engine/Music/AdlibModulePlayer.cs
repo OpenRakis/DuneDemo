@@ -27,9 +27,13 @@ namespace DuneRepro.Engine.Music;
 ///   0x112 module header base word   — always 2; dissolved into the constant
 ///   0x114/0x118 ES tags            — dissolved (module image is indexed directly)
 ///   0x116 instrument table base     — module word 0 (0x621C for this module)
-///   0x11A dead accumulator          — written, never read: DROPPED (graph rule)
-///   0x11B sequencer gate byte       — _gateByte; dec wraps 0xFF, drives the
-///                                      every-other-128-ticks sequencer advance
+///   0x11A tick accumulator word     — _tickAccumulator; AdvanceSequencer adds
+///                                      the module's tempo word (offset 0x32)
+///   0x11B sequencer gate byte       — HIGH byte of _tickAccumulator: the two
+///                                      words are ONE 3-byte field; Tick's dec
+///                                      hits only 0x11B (8-bit wrap) and the
+///                                      per-advance += feeds it back — this
+///                                      overlap IS the tempo control
 ///   0x11C current row word          — _rowWord
 ///   0x11E rows-remaining byte       — _rowsRemainingByte
 ///   0x120 backup-count word         — _backupCountWord
@@ -75,10 +79,14 @@ public sealed partial class AdlibModulePlayer
     /// oscillates it 0 -&gt; 0xFF -&gt; 0.</summary>
     private byte _eventCounterByte;
 
-    /// <summary>DS:0x11B — sequencer gate. Decrement wraps 0x00 -&gt; 0xFF; the
-    /// sequencer advances only while the decrement result is negative (SF=1),
-    /// i.e. 128 consecutive ticks advance, then 128 skip.</summary>
-    private byte _gateByte;
+    /// <summary>DS:0x11A — tick accumulator word; its HIGH byte is the gate byte
+    /// DS:0x11B. Tick's per-tick dec hits only the high byte (8-bit wrap 0x00 -&gt;
+    /// 0xFF); AdvanceSequencer adds the module's tempo word (module offset 0x32,
+    /// 0x0409 for WORMINTR) to the whole word, so the gate gains (AX&gt;&gt;8)+carry
+    /// per advance and settles into a short cycle: advance ≈ 200.3 Hz / (AX&gt;&gt;8)
+    /// ≈ 49.6 Hz for this module, rows ≈ 0.52/s. Dropping the accumulator (a
+    /// free-running gate at 50% duty) doubles the tempo.</summary>
+    private ushort _tickAccumulator;
 
     /// <summary>DS:0x11C — current row word.</summary>
     private int _rowWord;

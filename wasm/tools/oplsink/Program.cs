@@ -31,7 +31,7 @@
 //       is observably progressing rather than hung.
 //       NOTE: the first iteration legitimately takes ~90 s. The busy-pacing
 //       gates (017E:A937) wait for the music row word ([5FE4], target-verified
-//       ~1 row/s) to climb past the script's W2 pacing words (up to 0x470),
+//       ~0.5 row/s) to climb past the script's W2 pacing words (up to 0x470),
 //       exactly as the live target does; use >= 120 s for a PASS.
 //
 //   vshot [seconds] [outPng]
@@ -66,6 +66,7 @@ internal static class Program
         if (args.Length == 0)
         {
             Console.Error.WriteLine("usage: oplsink stream <ticks> <outFile> [--dummy] [refFile]");
+            Console.Error.WriteLine("       oplsink rows [seconds]");
             Console.Error.WriteLine("       oplsink samples [seconds]");
             Console.Error.WriteLine("       oplsink loop [seconds]");
             Console.Error.WriteLine("       oplsink vshot [seconds] [outPng]");
@@ -74,6 +75,7 @@ internal static class Program
         switch (args[0])
         {
             case "stream": return StreamMode(args);
+            case "rows": return RowsMode(args);
             case "samples": return await SamplesMode(args).ConfigureAwait(false);
             case "loop": return await LoopMode(args).ConfigureAwait(false);
             case "vshot": return await VShotMode(args).ConfigureAwait(false);
@@ -81,6 +83,60 @@ internal static class Program
                 Console.Error.WriteLine($"unknown mode '{args[0]}'");
                 return 2;
         }
+    }
+
+    // ------------------------------------------------------------------
+    // rows mode: row-rate probe (tempo verification)
+    // ------------------------------------------------------------------
+
+    /// <summary>
+    /// Drives the INT-8 chain for <c>seconds</c> worth of PIT ticks (200.30 Hz)
+    /// and counts music-row-word transitions — the tempo the user hears. The
+    /// chain and player are pure state machines per tick, so the count is
+    /// deterministic; oracle ground truth: ~0.5 rows/s (20 rows in 40 s,
+    /// re-measured twice) driven by the 0x11A accumulator whose HIGH byte is
+    /// the 0x11B gate (advance adds the module's 0x32 tempo word, 0x0409 for
+    /// WORMINTR -&gt; ~49.6 advances/s -&gt; 0.517 rows/s).
+    /// </summary>
+    private static int RowsMode(string[] args)
+    {
+        double seconds = args.Length > 1
+            ? double.Parse(args[1], System.Globalization.CultureInfo.InvariantCulture)
+            : 60.0;
+        int ticks = (int)Math.Round(seconds * PitTimerChain.TicksPerSecond);
+        return RunAsync(async () =>
+        {
+            await AssetStore.LoadAsync();
+            using var sink = new OplSinkAdapter(realBackend: false);
+            var stack = MusicStack.FromLoadedAssets(sink.PortWrite);
+            stack.StartMusic();
+            stack.Player.Pump(0);
+
+            int row = stack.Chain.MusicValue1;
+            int transitions = 0;
+            var sw = Stopwatch.StartNew();
+            for (int i = 0; i < ticks; i++)
+            {
+                stack.Chain.Tick();
+                int r = stack.Chain.MusicValue1;
+                if (r != row)
+                {
+                    transitions++;
+                    row = r;
+                }
+            }
+            sw.Stop();
+
+            // The tick count IS the time base (200.30 Hz): the chain is a pure
+            // state machine, so 12,018 ticks = 60 s of demo time regardless of
+            // wall-clock speed. Rate must use the simulated duration, not sw.
+            double rate = transitions / seconds;
+            bool pass = rate > 0.3 && rate < 0.8;
+            Console.WriteLine($"rows: {ticks:N0} ticks ({seconds:F1}s @ {PitTimerChain.TicksPerSecond:F2} Hz) " +
+                              $"-> {transitions} row transitions = {rate:F3} rows/s " +
+                              $"(oracle ground truth ~0.5) [{(pass ? "PASS" : "FAIL")}]");
+            Environment.ExitCode = pass ? 0 : 1;
+        });
     }
 
     // ------------------------------------------------------------------
@@ -313,6 +369,11 @@ internal static class Program
         {
             Console.WriteLine($"      seam {seam} x{count}");
         }
+        foreach (var (name, count) in AssetStore.OpenRawRequests.OrderBy(kv => kv.Key))
+        {
+            Console.WriteLine($"      open {name} x{count}");
+        }
+        Console.WriteLine($"      seen element ids: {string.Join(" ", runtime.Scenes.SeenElementIds.Distinct().OrderBy(x => x).Select(x => "0x" + x.ToString("X2")))}");
         var (fbNonZero, fbFirst, fbLast, fbHash) = runtime.Video.FramebufferStats();
         Console.WriteLine($"      video: framebuffer nonZero={fbNonZero:N0}/{VgaScreen.FramebufferSize:N0} " +
                           $"first={fbFirst} last={fbLast} fnv1a={fbHash:X16}; farHandlerCalls={runtime.Video.HandlerCalls:N0}");

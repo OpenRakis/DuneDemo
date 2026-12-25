@@ -88,7 +88,8 @@ public sealed partial class AdlibModulePlayer
         _instrumentTableBase = _moduleCursor; // 02DB: mov word ptr DS:[0x0116],SI
         RelocateAndRestartVoices();        // 02DE: call 02FC (which falls into 032D)
 
-        _backupCountWord = 0;              // 02EA: mov word ptr DS:[0x0120],0 (0x011A dead accumulator dropped)
+        _tickAccumulator = 0;              // 02EC: xor AX,AX; mov word ptr DS:[0x011A],AX
+        _backupCountWord = 0;              // 02EF: mov word ptr DS:[0x0120],AX
         AdvanceSequencer();                 // 02EF: call 0388
 
         _statusByte = 0x80;                // 02F5: mov byte ptr DS:[0x0197],0x80
@@ -223,9 +224,12 @@ public sealed partial class AdlibModulePlayer
     /// 209E:035C — the music tick the PIT timer chain drives at ~200.3 Hz.
     ///
     /// Gate: while the status byte is negative (0x80 after a pump), the gate
-    /// byte at DS:0x11B is decremented; the sequencer advance runs only while
-    /// the decrement result is negative (SF=1) — i.e. 128 consecutive ticks
-    /// advance, then 128 skip. The advance is one sequencer walk (0388).
+    /// byte — the HIGH byte of the 0x11A accumulator word — is decremented;
+    /// the sequencer advance runs only while the decrement result is negative
+    /// (SF=1). Each advance adds the module's tempo word to the accumulator,
+    /// feeding the gate back, so it settles into a short cycle (~4 ticks for
+    /// WORMINTR's 0x0409 word): advance ≈ 49.6 Hz, rows ≈ 0.52/s. The
+    /// advance is one sequencer walk (0388).
     /// Returns (status, row, rows-remaining) for the engine's watchdog.
     /// </summary>
     public MusicTickResult Tick()
@@ -234,10 +238,12 @@ public sealed partial class AdlibModulePlayer
         if ((_statusByte & 0x80) != 0)
         {
             // 1681 (0368): dec byte ptr DS:[0x011B]; jns short 0x037E — the
-            // gate decrements with 8-bit wrap (0x00 -> 0xFF); the advance runs
+            // gate byte is the HIGH byte of the 0x11A accumulator word; the dec
+            // touches only it (8-bit wrap 0x00 -> 0xFF) and the advance runs
             // only while the result is negative.
-            _gateByte = (byte)(_gateByte - 1);
-            if ((_gateByte & 0x80) != 0)
+            int gate = ((_tickAccumulator >> 8) - 1) & 0xFF;
+            _tickAccumulator = (ushort)((_tickAccumulator & 0x00FF) | (gate << 8));
+            if ((gate & 0x80) != 0)
             {
                 // 1687 (036E): push DX,SI,DI,BP,ES; call 0388 — one sequencer
                 // advance. The register pushes are dissolved (the handler state
@@ -270,9 +276,14 @@ public sealed partial class AdlibModulePlayer
     /// </summary>
     private void AdvanceSequencer()
     {
-        // 1695 (0388): les BX,[0112] — BX=2, ES=module tag (dissolved)
-        // AX=ES:[BX+0x30] — module word 0x32 (0x0409); [011A]+=AX is the dead
-        // accumulator (written, never read — dropped per the graph rule).
+        // 1695 (0388): les BX,[0112] — BX=Word0112=2 (module data offset),
+        // ES=Word0114 (module segment); mov AX,ES:[BX+0x30] — the module's
+        // tempo word at image offset 0x32 (0x0409 for WORMINTR); add word
+        // ptr DS:[0x011A],AX — the accumulator's HIGH byte is the gate byte
+        // 0x11B, so this add feeds the gate (AX>>8)+carry per advance,
+        // pinning the advance rate at ~200.3/(AX>>8) Hz. Per-track: each
+        // module's 0x32 word encodes its own tempo.
+        _tickAccumulator = (ushort)(_tickAccumulator + ModuleWordAt(0x32));
         _currentVoice = 0;            // 0398: mov DI,0x019A
         ApplyRowMarker();             // 039B: call 040C
 
