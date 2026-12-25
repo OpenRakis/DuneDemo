@@ -161,11 +161,17 @@ public sealed class MainLoop
     /// Early exits (pacing CF, dispatch CF, Esc) jump to 07CD; the walk then
     /// ends and the outer iteration restarts from word 0.
     /// </summary>
+    // Diagnostics: which phase of the walk the loop thread is in (stall analysis).
+    private volatile string _phase = "not-started";
+    public string Phase => _phase;
+    public int PhaseCursor => _scriptCursor;
+
     private WalkOutcome WalkScript()
     {
         while (true)
         {
             // 0762: fetch W0.
+            _phase = $"W0-fetch(cursor={_scriptCursor})";
             ushort w0 = FetchScriptWord(); // 080A: mov SI,[547D]; lods AX,word CS:[SI] → 0810: mov [547D],SI; ret.
 
             // 0765: mov BX,AX; inc AX; jne 0773 — W0 != 0xFFFF → busy pacing.
@@ -189,13 +195,16 @@ public sealed class MainLoop
             }
 
             // 0778: call 07E7 — teardown (see RunTeardown).
+            _phase = $"teardown(cursor={_scriptCursor})";
             RunTeardown();
 
             // 077B: call far [44A8] — present the scratch buffer.
+            _phase = $"present(cursor={_scriptCursor})";
             CopyScratchToDisplayHook?.Invoke();
 
             // 077F: fetch W1; 0782: mov BP,AX; call 93F9 — scene handler with DS juggling.
             ushort w1 = FetchScriptWord();
+            _phase = $"W1(0x{w1:X4},cursor={_scriptCursor})";
             SceneHandlerHook?.Invoke(w1);
 
             // 0787: and byte [5410],0x7F; call 2BEB — clear bit 7, remove the scene-pump callback.
@@ -204,6 +213,7 @@ public sealed class MainLoop
 
             // 078F: fetch W2; 0792: mov BX,AX; call A92D; 0797 jb 07CD.
             ushort w2 = FetchScriptWord();
+            _phase = $"W2pace(0x{w2:X4},cursor={_scriptCursor})";
             if (_timing.PaceWhileMusicBusy(w2))
             {
                 return WalkOutcome.ExitViaScratchClear;
@@ -211,6 +221,7 @@ public sealed class MainLoop
 
             // 0799: fetch W3; 079C: or AX,AX; js 07AC — negative W3 skips the 944D group.
             ushort w3 = FetchScriptWord();
+            _phase = $"W3(0x{w3:X4},cursor={_scriptCursor})";
             if ((short)w3 >= 0)
             {
                 // 07A0: mov BP,0x121C; call 944D — the W3 word rides AX through the veneer chain.

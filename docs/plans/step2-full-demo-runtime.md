@@ -333,3 +333,44 @@ inherit, running natively first.
   guidance: `WriteData` blocks when the `RWQueue<float>` is full — call it
   from a dedicated mixer thread; where blocking is not acceptable (browser),
   use `TryWriteData`/`WaitForSpaceAsync`.
+## Findings log — model stall root cause & oracle liveness
+
+- **The "frozen oracle" was an artifact**: Spice86 MCP inspection tools
+  (read_cpu_state / read_memory) auto-pause, and the emulator was left
+  PAUSED between sessions — not stalled. `resume_emulator` restored full
+  motion (music row word advancing, CPU back at 017E code). Always call
+  `resume_emulator` after an inspection burst; a static [5FE4] + CS=F000
+  means paused, not hung.
+- **Row tempo now matches**: model `oplsink rows 60` = 0.533 rows/s vs
+  oracle live measurement 0.39–0.5 rows/s (same 60 s window). The row-rate
+  metric is confounded by module section tempo (the oracle's row word
+  wrapped 0x58→1 mid-window and ran at different rates in different
+  sections), so row-count comparisons must be RowWord-aligned per the
+  standing rule before declaring a tempo deviation. The user's "too fast"
+  feedback predates the DemoClock exact-tempo work; re-judge against the
+  live oracle with an aligned capture, not raw rates.
+- **Model spin root cause identified**: real CompactHeap BA8F scan1 reads
+  the 61 words @0x5E69+4k (offset fields of table-A entries 1..61),
+  skipping zero words; ZERO-WINNER therefore requires the table region to
+  be EMPTY at compaction time. The model reaches ZERO-WINNER ∞ because its
+  table is empty (occ=0) when EnsureHeapSpace first compacts; the oracle's
+  table region is continuously repopulated by script traffic (live nonzero
+  words observed at entries 8, 9, 44–47, 53, 57 and changing every sample).
+  The model only ever fetches element ids 0x2C/0x2D/0x36 (slots 44/45/54);
+  the oracle fetches many more. Missing fetch traffic = the unported
+  dispatch seams (W3 group 944D/9439/2C7E, 9776/7B9E/29F9 jmp seams,
+  BA15, 950F-scan) — plan item "Port the remaining 017E pieces" is the
+  fix, not a CompactHeap change.
+- **004D decoded**: 017E:004D (file 0x24D) = `xor ax,ax; int 33h` — the
+  Mouse Driver Interface reset. The target's BB32 escalation tail-jumps
+  there (mouse re-init) then falls into the untraced cleanup/exit region
+  (file 0x232..0x27A). The real target provably never executes BB32 in
+  normal operation (execution breakpoints at BB32 and 004D never fired in
+  75 s while the mechanism was sanity-verified), so porting the 004D path
+  semantics is NOT the fix — keeping the table populated is.
+- **Oracle stable-state words (live, healthy)**: [54AC]=0, [54AE] top
+  oscillates 0x994D–0x9E4D (limit [54B0]=0x9FFF), [54B6]=3–4,
+  [54BB]=0x0202, [54BC]=0x0202–0x0226, [54BD]=0x0002–0x0026,
+  [6033]=0–2, [00CF]=2. The model seeds [54AE]=0x9746 / [54B6]=0 (older
+  oracle observation) — revisit seeding once the fetch-traffic divergence
+  is fixed; premature escalation may be partly seeding-driven.

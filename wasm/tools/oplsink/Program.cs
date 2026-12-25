@@ -317,6 +317,8 @@ internal static class Program
         int cursorMin = int.MaxValue;
         int cursorMax = int.MinValue;
         int maxCallbacks = 0;
+        int maxTickWord1 = 0;
+        var rowSeries = new List<int>();
         int musicStatusSamples = 0;
         float peakAmplitude = 0f;
         int probes = 0;
@@ -336,6 +338,8 @@ internal static class Program
             int cursor = runtime.Loop.ScriptCursor;
             cursorMin = Math.Min(cursorMin, cursor);
             cursorMax = Math.Max(cursorMax, cursor);
+            maxTickWord1 = Math.Max(maxTickWord1, runtime.Chain.MusicValue1);
+            rowSeries.Add(runtime.Chain.MusicValue1);
             maxCallbacks = Math.Max(maxCallbacks, runtime.Scheduler.CallbackCount);
             if (runtime.Chain.MusicStatus >= 0x80) musicStatusSamples++;
 
@@ -351,6 +355,7 @@ internal static class Program
         }
 
         long finalIterations = runtime.Iterations;
+        Console.WriteLine($"      stall phase: {runtime.Loop.Phase}");
         runtime.Stop();
 
         Console.WriteLine($"loop: {finalIterations:N0} iterations over {sw.Elapsed.TotalSeconds:F1}s " +
@@ -360,7 +365,8 @@ internal static class Program
         Console.WriteLine($"      clock: {runtime.Clock.TotalTicksEmitted:N0} ticks => {runtime.Clock.AchievedTicksPerSecond:F2} Hz " +
                           $"(target {DemoClock.TicksPerSecond:F3} Hz); peakAmplitude={peakAmplitude:F4}");
         Console.WriteLine($"      music: recordedStatus=0x{runtime.Music.Control.RecordedStatus:X2} chainMusicStatus=0x{runtime.Chain.MusicStatus:X2} " +
-                          $"playerStatus=0x{runtime.Music.Player.QueryStatus():X2} pumpEvent4Calls={runtime.PumpEvent4Calls}");
+                          $"playerStatus=0x{runtime.Music.Player.QueryStatus():X2} pumpEvent4Calls={runtime.PumpEvent4Calls} " +
+                          $"tickWords=[{runtime.Chain.MusicValue1:X4}/{runtime.Chain.MusicValue2:X4}] maxRowWord={maxTickWord1} series=[{string.Join(",", rowSeries)}]");
         foreach (var (word, count) in runtime.UnhandledSceneWords.OrderBy(kv => kv.Key))
         {
             Console.WriteLine($"      W1 0x{word:X4} x{count}");
@@ -368,6 +374,15 @@ internal static class Program
         foreach (var (seam, count) in runtime.SeamHistogram().OrderBy(kv => kv.Key))
         {
             Console.WriteLine($"      seam {seam} x{count}");
+        }
+        Console.WriteLine($"      heap: growEscalations={runtime.Heap.EscalationsFromGrow:N0} compactZeroEscalations={runtime.Heap.EscalationsFromCompactZero:N0} " +
+                          $"compactCalls={runtime.Heap.CompactHeapCalls:N0} ensureCalls={runtime.Heap.EnsureHeapSpaceCompacts:N0} " +
+                          $"tableAoccupied={runtime.Heap.TableAOccupancy()}/61 spinState: {runtime.Heap.SpinState}");
+        Console.WriteLine($"      fetch: calls={runtime.Scenes.FetchSetElementCalls:N0} earlyRet={runtime.Scenes.FetchEarlyRet:N0} swapPath={runtime.Scenes.FetchSwapPath:N0} tableAWrites={runtime.Scenes.TableAWrites:N0} " +
+                          $"writes=[{string.Join(" ", runtime.Scenes.LastTableAWrites.Take(8).Select(x => $"Si=0x{x.Si:X4}(D=0x{x.Di:X4},ES=0x{x.Es:X4})"))}]");
+        foreach (var line in runtime.Heap.HeapTrace)
+        {
+            Console.WriteLine($"      trace: {line}");
         }
         foreach (var (name, count) in AssetStore.OpenRawRequests.OrderBy(kv => kv.Key))
         {

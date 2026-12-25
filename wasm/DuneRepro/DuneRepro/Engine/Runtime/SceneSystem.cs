@@ -85,14 +85,28 @@ public sealed class SceneSystem
     {
         lock (_seamLock)
         {
-            _seamCounts[name + "@" + address.ToString("X4")] =
-                _seamCounts.TryGetValue(name + "@" + address.ToString("X4"), out int n) ? n + 1 : 1;
+            string key = name + "@" + address.ToString("X4");
+            _seamCounts[key] = _seamCounts.TryGetValue(key, out int n) ? n + 1 : 1;
+            // One-shot diagnostic: dump the calling stack when a seam spins hot.
+            if (_seamCounts[key] == 1_000_000)
+            {
+                Console.Error.WriteLine($"SEAM-HOT {key} stack:");
+                foreach (var fr in new System.Diagnostics.StackTrace(1, false).GetFrames())
+                {
+                    Console.Error.WriteLine("  " + fr);
+                }
+            }
         }
         SeamCalled?.Invoke(name, address);
     }
 
     // ---- stats (loop-thread only; no locking needed) ----
     public long FetchSetElementCalls;
+    public long FetchEarlyRet;
+    public long FetchSwapPath;
+    public long TableAWrites;
+    public readonly List<(ushort Si, ushort Di, ushort Es)> LastTableAWrites = new();
+    public readonly List<ushort> SwapOldIds = new();
     public long WalkWordListCalls;
     public long DispatchPairCalls;
     public long ExpandSetEntriesCalls;
@@ -180,22 +194,27 @@ public sealed class SceneSystem
         FetchSetElementCalls++;
         SeenElementIds.Add(id);
 
-        ushort old = Ds.W(0x3E0C);      // 94AA: xchg word [3E0C],bx (BX=AX=id)
+        ushort old = Ds.W(0x3E0C);      // 94AA: xchg word [3E0C],bx — BX←old, [3E0C]←id; AX stays =id
         Ds.W(0x3E0C, id);
-        Ax = old;                        // 94AE: cmp ax,bx / 94B0: je ret
-        if (Ax == id)
+        Ax = id;                        // 94AE: cmp ax,bx / 94B0: je ret (AX never mutated by 94A7)
+        if (Ax == old)
         {
-            return Ax;                     // same element: 94B0 -> 9503 tail -> ret
+            FetchEarlyRet++;
+            return Ax;                     // same element: 94B0 -> 970D pop bx; ret
         }
+        FetchSwapPath++;
+        SwapOldIds.Add(old);
 
-        if ((id & 0x4000) == 0)        // 94B4: shl bx,1; 94B6: js (skip push)
+        if ((old & 0x4000) == 0)       // 94B4: shl bx,1; 94B6: js — BX=old, skips when old >= 0x4000
         {
             Si = Ds.W(0x54C0);               // 94B8: mov si,[54C0] (free head)
-            Ds.W(0x5F5B + ((id << 1) & 0xFFFF), Si); // 94BC: mov [bx+5F5B],si
+            Ds.W(0x5F5B + ((old << 1) & 0xFFFF), Si); // 94BC: mov [bx+5F5B],si — free-list push for OLD
         }
 
         // 94C0: mov si,ax; shl si,1; shl si,1; add si,5E63; les di,[si]
-        Si = (ushort)(((old << 1) << 1) + 0x5E63); // 16-bit wrap, as the 8086
+        // AX = the NEW id here (the xchg loaded old into BX, not AX), so the
+        // table entry resolved is entry[new] — not entry[old].
+        Si = (ushort)(((id << 1) << 1) + 0x5E63); // 16-bit wrap, as the 8086
         Di = Ds.W(Si & 0xFFFF);
         EsSeg = Ds.W((Si + 2) & 0xFFFF);
 
@@ -212,16 +231,21 @@ public sealed class SceneSystem
             // cmp word es:[di],2; jbe; call 950F; pop si; mov di,[es:di];
             // sub cx,di; mov [si],di; mov [si+2],es; mov ax,[3E0C];
             // call far [4454]; pop bp/dx/cx.
-            Si = old;                     // 94E0: mov si,ax (the swapped-out id)
+            // NOTE: 94DF pushes SI (=entry[new] address) and 94EE pops it back,
+            // so the 94F4/94F6 writes land in table entry[new], NOT in DS:[old].
+            Si = id;                      // 94E0: mov si,ax — AX=id (the target passes the NEW id to BA15)
             (Di, EsSeg) = HeapAllocate(id); // 94E2: call 0xBC15 (BA15) — seamed
             if (EsPage.W(Di & 0xFFFF) > 2) // 94E5: cmp word es:[di],2; jbe 94EE
             {
                 ExpandSetEntries();        // 94EB: call 950F
             }
+            Si = (ushort)(((id << 1) << 1) + 0x5E63); // 94EE: pop si — restores the entry[new] address
             Di = EsPage.W(Di & 0xFFFF);   // 94EF: mov di,word es:[di]
             Cx = (ushort)(Cx - Di);       // 94F2: sub cx,di
-            Ds.W(Si & 0xFFFF, Di);        // 94F4: mov word [si],di
+            Ds.W(Si & 0xFFFF, Di);        // 94F4: mov word [si],di — SI = entry[new] address
             Ds.W((Si + 2) & 0xFFFF, EsSeg); // 94F6: mov word [si+2],es
+            TableAWrites++;
+            LastTableAWrites.Add((Si, Di, EsSeg));
             Ax = Ds.W(0x3E0C);             // 94F9: mov ax,[3E0C]
             FarCall(0x4454);                // 94FC: call far [4454]
         }

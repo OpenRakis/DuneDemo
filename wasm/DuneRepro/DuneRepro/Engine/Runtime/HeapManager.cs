@@ -104,6 +104,32 @@ public sealed class HeapManager
     /// <summary>Seam invocation counts (name@address -> count), shared with SceneSystem.</summary>
     public IReadOnlyDictionary<string, int> SeamCounts => _s.SeamCounts;
 
+    // ---- phase-2 spin diagnostics (step2 plan: complete-demo-loop gate) ----
+    /// <summary>HeapLimitEscalation calls from GrowAllocationArea (BA6F ja path).</summary>
+    public long EscalationsFromGrow { get; private set; }
+    /// <summary>HeapLimitEscalation calls from CompactHeap's zero-winner path (BD31).</summary>
+    public long EscalationsFromCompactZero { get; private set; }
+    /// <summary>CompactHeap invocations (BA8F).</summary>
+    public long CompactHeapCalls { get; private set; }
+    /// <summary>EnsureHeapSpace (BA7B) while-loop iterations that called CompactHeap.</summary>
+    public long EnsureHeapSpaceCompacts { get; private set; }
+    /// <summary>State captured at the first CompactHeap zero-winner escalation.</summary>
+    public string SpinState { get; private set; } = "(none)";
+    /// <summary>Ordered trace of heap-pressure events (first 24): load/compact/spin.</summary>
+    public List<string> HeapTrace { get; } = new();
+
+    /// <summary>Count of nonzero words in the 61-entry set-element table
+    /// (DS:0x5E69+4k, k=0..60 — the words CompactHeap scan 1 reads).</summary>
+    public int TableAOccupancy()
+    {
+        int n = 0;
+        for (int k = 0; k < 61; k++)
+        {
+            if (DsW((ushort)(0x5E69 + 4 * k)) != 0) n++;
+        }
+        return n;
+    }
+
     public HeapManager(SceneSystem s)
     {
         _s = s;
@@ -372,9 +398,12 @@ public sealed class HeapManager
         _cx = _ax;              // BA26: mov cx,ax
         ushort dxSaved = _dx;    // BA28: push dx — CompactHeap clobbers DX; the
                                  // target protects the name pointer across BA7B
+        if (HeapTrace.Count < 24) HeapTrace.Add($"load id=0x{id:X2} size=0x{_ax:X4} top=0x{DsW(0x54AE):X4} occ={TableAOccupancy()}");
         EnsureHeapSpace();       // BA29: call 0xBC7B (BA7B)
         _dx = dxSaved;           // BA2E: pop dx
+        if (HeapTrace.Count < 24) HeapTrace.Add($"  post-ensure id=0x{id:X2} top=0x{DsW(0x54AE):X4} occ={TableAOccupancy()}");
         RleDispatch();           // BA2D: call 0xBC32 (BA32)
+        if (HeapTrace.Count < 24) HeapTrace.Add($"  post-rle   id=0x{id:X2} cx=0x{_cx:X4} top=0x{DsW(0x54AE):X4} occ={TableAOccupancy()}");
         GrowAllocationArea(); // BA30: jmp 0xBC5B (BA5B)
     }
 
@@ -462,6 +491,8 @@ public sealed class HeapManager
         Cmp16(DsW(0x54AE), DsW(0x54B0)); // BA6C: mov ax,[54AE]; cmp ax,[54B0]
         if (!_carry)                     // BA6F: ja 0xBD32 (top > limit, unsigned)
         {
+            EscalationsFromGrow++;
+            if (HeapTrace.Count < 24) HeapTrace.Add($"GROW-ESCALATE top=0x{DsW(0x54AE):X4} limit=0x{DsW(0x54B0):X4}");
             HeapLimitEscalation();        // escalate; BB32 ends with a jmp into 024D (seam tail)
         }
     }
@@ -476,6 +507,7 @@ public sealed class HeapManager
     /// <summary>017E:BA7B — ensure CX bytes fit under the heap limit.</summary>
     public void EnsureHeapSpace()
     {
+        EnsureHeapSpaceCompacts++;
         while (true)
         {
             // BA7B: les di,[54AC] → ES←[54AE], DI←[54AC]
@@ -504,6 +536,8 @@ public sealed class HeapManager
     /// <summary>017E:BA8F — compact the heap (move the window down, shrink the top).</summary>
     public void CompactHeap()
     {
+        CompactHeapCalls++;
+        if (HeapTrace.Count < 24) HeapTrace.Add($"compact#{CompactHeapCalls} cx=0x{_cx:X4} top=0x{DsW(0x54AE):X4} occ={TableAOccupancy()}");
         // BA8F: push cx
         ushort savedCx = _cx;
         // BA90: mov bp,[00CF]  (DS-relative; the engine's "current heap" cursor)
@@ -539,6 +573,13 @@ public sealed class HeapManager
         if (_zero)
         {
             _cx = savedCx;                      // BD31: pop cx
+            EscalationsFromCompactZero++;
+            if (HeapTrace.Count < 24) HeapTrace.Add($"ZERO-WINNER cx=0x{savedCx:X4} top=0x{DsW(0x54AE):X4}");
+            if (EscalationsFromCompactZero == 1)
+            {
+                // Capture the exact state that pins the spin (first occurrence).
+                SpinState = $"cx=0x{savedCx:X4} top=0x{DsW(0x54AE):X4} limit=0x{DsW(0x54B0):X4} bp=0x{DsW(0x00CF):X4} cursor=0x{DsW(0x54AC):X4} freeHead=0x{DsW(0x54C0):X4} elem3E0C=0x{DsW(0x3E0C):X4}";
+            }
             HeapLimitEscalation();               // BB32: falls through (0xBD32)
             return;
         }
