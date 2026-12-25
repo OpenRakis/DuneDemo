@@ -246,7 +246,7 @@
             <summary>Gets or sets the index number within the track.</summary>
         </member>
         <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CueEntry.IndexMsf">
-            <summary>Gets or sets the index position expressed as absolute CD frames (minutes*60*75 + seconds*75 + frames).</summary>
+            <summary>Gets or sets the index position in the file, in CD frames (minutes*60*75 + seconds*75 + frames).</summary>
         </member>
         <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CueEntry.Pregap">
             <summary>Gets or sets the pregap length in frames.</summary>
@@ -286,17 +286,9 @@
         </member>
         <member name="T:Spice86.Shared.Emulator.Storage.CdRom.CueFrameMapper">
             <summary>
-            Converts a parsed <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.CueSheet"/> into a list of resolved
-            <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.CueTrackLayout"/> entries, applying Red Book frame padding,
-            INDEX 00 (in-file pregap) accounting, and last-track length derivation
-            from the backing file size. Mirrors DOSBox Staging's <c>AddTrack</c>
-            "skip" semantics so that the previous track's TOC length terminates at
-            the next track's INDEX 00 when one is declared.
-            </summary>
-        </member>
-        <member name="F:Spice86.Shared.Emulator.Storage.CdRom.CueFrameMapper.RedbookPreGapFrames">
-            <summary>
-            Red Book pre-gap offset in frames (2 seconds * 75 frames/second).
+            Converts a parsed <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.CueSheet"/> into the disc position, length and file position of each track.
+            INDEX times count from the start of the FILE they follow. The files, and the gaps of PREGAP and POSTGAP
+            directives, follow each other on the disc, and LBA 0 is the first sector of the first file.
             </summary>
         </member>
         <member name="M:Spice86.Shared.Emulator.Storage.CdRom.CueFrameMapper.BuildLayout(Spice86.Shared.Emulator.Storage.CdRom.CueSheet,System.Func{System.String,System.Int64})">
@@ -305,9 +297,7 @@
             </summary>
             <param name="sheet">Parsed CUE sheet whose entries will be grouped per track.</param>
             <param name="fileLengthProvider">
-            Delegate returning the byte length of a given file path. Invoked only for
-            tracks whose length cannot be inferred from a following track in the same
-            file (typically the last track).
+            Delegate returning the byte length of a given file path. Invoked for the last track of each file.
             </param>
             <returns>One <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.CueTrackLayout"/> per declared track, in CUE order.</returns>
         </member>
@@ -336,7 +326,7 @@
         <member name="T:Spice86.Shared.Emulator.Storage.CdRom.CueTrackLayout">
             <summary>
             Immutable, file-format-agnostic resolved geometry for a single CUE track,
-            produced by <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.CueFrameMapper"/>. Captures both the absolute MSF
+            produced by <see cref="T:Spice86.Shared.Emulator.Storage.CdRom.CueFrameMapper"/>. Captures both the
             frame positions from the CUE sheet and the derived TOC values (logical LBA,
             sector length, file byte offset) so callers do not need to repeat the
             Red Book conversion arithmetic.
@@ -355,16 +345,16 @@
             <summary>Gets the CUE TRACK mode token (e.g. <c>MODE1/2048</c>, <c>AUDIO</c>).</summary>
         </member>
         <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CueTrackLayout.Index01Frames">
-            <summary>Gets the absolute INDEX 01 position in CUE frames (75 per second).</summary>
+            <summary>Gets the INDEX 01 position in the backing file, in CUE frames (75 per second).</summary>
         </member>
         <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CueTrackLayout.Index00Frames">
             <summary>
-            Gets the absolute INDEX 00 (in-file pregap) position in CUE frames,
-            or <see langword="null"/> when the track does not declare INDEX 00.
+            Gets the INDEX 00 (in-file pregap) position in the backing file, in CUE frames,
+            or <see langword="null"/> when the track does not declare INDEX 00. It is 0 for the first track of a file.
             </summary>
         </member>
         <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CueTrackLayout.StartLba">
-            <summary>Gets the logical LBA at which this track's INDEX 01 maps (Red Book offset already subtracted).</summary>
+            <summary>Gets the logical LBA of this track's INDEX 01.</summary>
         </member>
         <member name="P:Spice86.Shared.Emulator.Storage.CdRom.CueTrackLayout.LengthSectors">
             <summary>Gets the number of sectors this track occupies in the TOC.</summary>

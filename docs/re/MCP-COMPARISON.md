@@ -42,6 +42,33 @@ additionally checked when the two captures happen to have equal length).
 
 ### Oracle (Spice86 + MCP)
 
+**Invocation (verified 2026-12-25 against master `1661b16d9`):**
+
+```bat
+dotnet Spice86\Spice86.dll -e dunedemo\DUNEDEM.EXE -a "FRA VGA ADL" -c dunedemo --Debug --McpHttpPort 3777 --HttpApiPort 0 --GdbPort 0
+```
+
+Gotchas discovered the hard way:
+
+1. **The initial program (`-e`) must live INSIDE the emulated C: drive folder
+   (`-c`).** The loader (`DosProgramLoader.TryGetDosPathOnCDrive`) rejects
+   anything outside it with `[EROR] Cannot start …: it is outside of the C:
+   drive folder` — and older emulator builds did this **silently** (exit 0,
+   "Emulation exited"), which is what killed the oracle for hours. Master
+   `488777d19` now reports failed starts loudly. `dunedemo\DUNEDEM.EXE` is
+   byte-identical to `build\DUNEDEM.EXE`, so `-e dunedemo\DUNEDEM.EXE` loses
+   nothing. `run.bat` now uses this invocation.
+2. **Grep logs for `[EROR]`, not `[ERROR]`.** Serilog abbreviates the level to
+   five characters; the rejection above was invisible to `ERROR` searches.
+3. **The emulated program starts PAUSED** on new master ("Starting the emulated
+   program in paused state") — call `resume_emulator` once via MCP after launch.
+4. **`read_cfg_cpu_graph` requires `nodeLimit`** (nullable int). Calling with
+   `{}` args returns isError; `{"nodeLimit": null}` returns the full graph
+   (2503 blocks / 13 entry points at the time of writing, truncated=false).
+5. Args: `FRA VGA ADL` — **EMS 386 removed** per owner (the demo runs the same
+   loop with it; DUNE.BAT's own `EMS 386` args remain the reference for the
+   A43A6F7F… dump identity).
+
 The oracle in this investigation ran on **port 3777**. Unlike the skill's
 default 8081 endpoint, the 3777 server accepted plain `tools/call` JSON-RPC
 **without** the `initialize` / `notifications/initialized` handshake (verified
