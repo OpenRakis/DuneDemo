@@ -264,11 +264,31 @@ per-event W-stream trace) to compare the model's and oracle's note/gate byte
 streams voice-by-voice at equal song position. This is the principal open work
 item alongside §6's lockstep entry.
 
-> Flagged, unverified side observation: a quick per-register distinct-value scan
-> suggested the model has *more* distinct frequency-register (0xA0/0xB0…) values
-> than the oracle (e.g. A0: 91 vs 21). That scan is confounded by capture length
-> (model 2 M ticks vs oracle 60 s) and one reading was internally inconsistent;
-> it is **not** relied on anywhere and should be re-measured under lockstep.
+**Equal-song-position confirmation (later session — localises D7 to the envelope
+path).** Fresh RowWord-tagged captures of both sides (model `model-fresh.txt`,
+16,059 writes, RowWord 0x00–0x58; oracle `oracle-long.txt`, 7,463 hits at 82.9/s,
+RowWord 0x2B–0x50) allow comparison at *equal song position* rather than by raw
+count. In the RowWord overlap every aligned row tells the same story: the model's
+0x43 is a single constant (0x3C) while the oracle's 0x43 oscillates through 5–9
+distinct low-amplitude values per row (row 0x2C: model `{3C}` vs oracle
+`{02,05,08,0C,0E,10,13}`). Crucially, the frequency/tremolo-index registers
+(0xA0, 0xA1, 0xA2, 0xA4, 0xB0, 0xB1) have **identical value sets at 36–37 of 38
+aligned rows** (the residue is the sparse oracle capture simply missing writes the
+model also made — the model's set is a superset, never a conflict). This settles
+the flagged side-observation above: the frequency path is faithful and RowWord
+alignment is correct, so D7 is confined to the **envelope-path state** — exactly
+the temporal/state-trajectory scope above, now measured rather than inferred.
+The model's 0x43 value set is exactly `{00, 1E, 3C}` (multiples of 30) — a rigid
+quantisation attractor — versus the oracle's dense 0x00–0x17 range. Note 0x40+slot
+is written by *two* paths with different state dependencies: class-1 `ApplyVolume`
+(05F6) writes `(ComputedField90 & 0x3F) + shifted` (no evolving state — purely
+instrument params + wHi) and stores the result into the accumulator `RecordA2`
+(+0xA2); class-5 `Class5Envelope` (055E) writes `(RecordA2 & 0x3F) - shifted`
+(depends on the evolving accumulator). Resolving the attractor still requires the
+lockstep driver to watch the envelope state evolve voice-by-voice at equal song
+position — above all the accumulator `RecordA2`, plus the class-4-cached instrument
+params that gate the sub-dances (`Record1E` +0x7E, `ComputedField90` +0x90,
+`ComputedFieldB4` +0xB4, `RecordC6` +0xC6, `RecordD8` +0xD8).
 
 ### 3.6 Oracle identity — proven to load the target exe (settled this session)
 

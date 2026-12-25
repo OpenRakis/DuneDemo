@@ -3,7 +3,7 @@ param(
     [double]$DurationSeconds = 15,
     [string]$OutFile = "",
     [int]$MaxHits = 2000000,
-    [int]$KernelLinear = 135868   # 0x209E:0x08DC -- the single OPL write kernel entry
+    [int]$KernelLinear = 135932   # 0x20A2:0x08DC -- OPL write kernel entry (runtime base 0x20A2; the demo relocates the player +4 paragraphs above the 0x209E image address)
 )
 # Windows PowerShell 5.1 does not auto-load System.Net.Http; load it explicitly so
 # the script works under both 5.1 and 7+.

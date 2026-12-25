@@ -24,6 +24,9 @@ namespace DuneRepro.Engine.Music;
 /// </summary>
 public sealed partial class AdlibModulePlayer
 {
+    /// <summary>Diagnostic toggle (DUNE_DIAG env): when set, DispatchEvent logs every control word. Temporary D7 scaffolding.</summary>
+    private static readonly bool DiagEvents = Environment.GetEnvironmentVariable("DUNE_DIAG") != null;
+
     /// <summary>
     /// 209E:03B9 (fetch loop) — `mov BX,AX; and BX,0x70; shr BX,1` x3 gives
     /// BX=(W&amp;0x70)&gt;&gt;3 = class*2, then `call near word ptr DS:[BX+0x122]`.
@@ -37,6 +40,7 @@ public sealed partial class AdlibModulePlayer
         int w = controlWord & 0xFFFF;
         int wHi = (w >> 8) & 0xFF;
         _currentVoice = voice;
+        if (DiagEvents) Console.Error.WriteLine($"EV class={(w & 0x70) >> 4} voice={voice} w={w:X4} wHi={wHi:X2}");
         switch ((w & 0x70) >> 4)
         {
             case 0: Class0NoteMatch(voice, wHi); break;

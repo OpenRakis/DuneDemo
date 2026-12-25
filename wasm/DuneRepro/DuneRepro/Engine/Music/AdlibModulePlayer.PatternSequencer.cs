@@ -53,6 +53,11 @@ public sealed partial class AdlibModulePlayer
     /// <summary>209E:02C3 — read the player status byte (DS:0x197).</summary>
     public byte ReadPlayerStatus() => _statusByte;
 
+    /// <summary>DS:0x11C — current row word (song-position probe for lockstep
+    /// comparison against the live oracle; the oracle exposes the same word at
+    /// its runtime player segment 0x20A2:0x11C).</summary>
+    public int RowWord => _rowWord;
+
     // ------------------------------------------------------------------
     // 209E:02C8 (blocks 6535 -> 6718 -> 7440) — the pump
     // ------------------------------------------------------------------

@@ -7,12 +7,15 @@
 //
 // Modes:
 //   model   <ticks> [outFile]   drive the C# model with N pure INT-08 ticks, dump
-//                                its OPL write stream as "index:value" lines.
+//                                its OPL write stream as "index:value:row" lines.
 //   oracle  <seconds> [outFile] [kernelLinear] [port]
 //                                attach to a live Spice86 MCP server, capture the
 //                                real OPL write stream via the 08DC kernel breakpoint.
-//                                Writes "index:value:cycles:cs:ip" lines.
+//                                Writes "index:value:row:cycles:cs:ip" lines.
 //   diff    <modelFile> <oracleFile>  align + compare the two streams.
+//   diffrows <modelFile> <oracleFile>
+//                                row-aligned comparison: group both streams by
+//                                (register, song row word) and compare value sets.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -39,6 +42,7 @@ internal static class Program
             case "model": return ModelMode(args);
             case "oracle": return await OracleMode(args).ConfigureAwait(false);
             case "diff": return DiffMode(args);
+            case "diffrows": return DiffRowsMode(args);
             case "diag": return await DiagMode(args).ConfigureAwait(false);
             case "dumpmodule": return DumpModuleMode(args);
             default:
@@ -53,7 +57,7 @@ internal static class Program
     private static async Task<int> DiagMode(string[] args)
     {
         int port = args.Length > 1 ? int.Parse(args[1], CultureInfo.InvariantCulture) : 3777;
-        int kernelLinear = args.Length > 2 ? int.Parse(args[2], CultureInfo.InvariantCulture) : 135868;
+        int kernelLinear = args.Length > 2 ? int.Parse(args[2], CultureInfo.InvariantCulture) : 135932; // 0x20A2:08DC (runtime base)
         using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
         http.DefaultRequestHeaders.TryAddWithoutValidation("Accept", "application/json, text/event-stream");
         string url = $"http://localhost:{port}/mcp";
@@ -113,8 +117,13 @@ internal static class Program
         return RunAsync(async () =>
         {
             await AssetStore.LoadAsync();
-            var writes = new List<(int Port, int Value)>();
-            var stack = MusicStack.FromLoadedAssets((port, value) => writes.Add((port, value)));
+            var writes = new List<(int Port, int Value, int Row)>();
+            // Row-tag every write with the player's current row word (DS:0x11C) so the
+            // stream can be compared against the oracle at equal song position. The
+            // holder indirection lets the callback see the player after construction.
+            AdlibModulePlayer? player = null;
+            var stack = MusicStack.FromLoadedAssets((port, value) => writes.Add((port, value, player?.RowWord ?? -1)));
+            player = stack.Player;
             stack.StartMusic();
             // The target's music only advances while the player status byte is
             // 0x80; the demo reaches that state through its glue (StatusPump ->
@@ -132,7 +141,7 @@ internal static class Program
                 // sanity: index port then value port
                 if (writes[i].Port != 0x388 || writes[i + 1].Port != 0x389)
                     throw new InvalidOperationException($"non-alternating write pair at {i}: {writes[i]} {writes[i + 1]}");
-                w.WriteLine($"{writes[i].Value:X2}:{writes[i + 1].Value:X2}");
+                w.WriteLine($"{writes[i].Value:X2}:{writes[i + 1].Value:X2}:{writes[i].Row:X4}");
             }
             Console.WriteLine($"model: {ticks:N0} ticks -> {pairs:N0} OPL register writes -> {outFile}");
             Console.WriteLine($"  musicStatus={stack.Chain.MusicStatus:X2} playerStatus={stack.PlayerStatus:X2}");
@@ -146,7 +155,11 @@ internal static class Program
     {
         int seconds = args.Length > 1 ? int.Parse(args[1], CultureInfo.InvariantCulture) : 15;
         string outFile = args.Length > 2 ? args[2] : "oracle-stream.txt";
-        int kernelLinear = args.Length > 3 ? int.Parse(args[3], CultureInfo.InvariantCulture) : 135868; // 0x209E:08DC
+        // 0x20A2:08DC — the runtime player segment base is 0x20A2 (the demo relocates
+        // DUNEADL.SQZ +4 paragraphs above the documented 0x209E image address; verified
+        // live via DS:44C0 far pointer and breakpoint hits). 135868 (0x209E:08DC) lands
+        // 64 bytes earlier at a *different* instruction boundary and captures wrong EAX.
+        int kernelLinear = args.Length > 3 ? int.Parse(args[3], CultureInfo.InvariantCulture) : 135932;
         int port = args.Length > 4 ? int.Parse(args[4], CultureInfo.InvariantCulture) : 3777;
 
         using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
@@ -192,7 +205,10 @@ internal static class Program
                 long cyc = ToInt64(st, "Cycles");
                 int index = (int)(eax & 0xFF);
                 int value = (int)((eax & 0xFF00) >> 8);
-                hits.Add($"{index:X2}:{value:X2}:{cyc}:{cs:X4}:{ip:X4}");
+                // Row word DS:0x11C of the runtime player segment (0x20A2) — the
+                // song-position probe; same quantity as the model's RowWord.
+                int row = await ReadRowWord(http, url);
+                hits.Add($"{index:X2}:{value:X2}:{row:X4}:{cyc}:{cs:X4}:{ip:X4}");
                 if (lastCycles >= 0) cycleAdvance += (cyc - lastCycles);
                 lastCycles = cyc;
                 await McpCall(http, url, "resume_emulator", null);
@@ -228,6 +244,20 @@ internal static class Program
             if (jsonValue.TryGetValue(out string s)) return Convert.ToInt64(s, CultureInfo.InvariantCulture);
         }
         return 0;
+    }
+
+    // Read the 16-bit row word at 0x20A2:0x11C (runtime player segment DS:0x11C)
+    // — the same song-position quantity the model exposes as RowWord.
+    private static async Task<int> ReadRowWord(HttpClient http, string url)
+    {
+        var r = await McpCall(http, url, "read_memory",
+            new JsonObject { ["segment"] = 0x20A2, ["offset"] = 0x11C, ["length"] = 2 });
+        var data = r?["Data"]?.GetValue<string>();
+        if (string.IsNullOrEmpty(data) || data.Length < 4) return -1;
+        // Data is a hex string, little-endian byte order (low byte first).
+        int lo = Convert.ToInt32(data.Substring(0, 2), 16);
+        int hi = Convert.ToInt32(data.Substring(2, 2), 16);
+        return lo | (hi << 8);
     }
 
     private static async Task<JsonNode?> SendRpc(HttpClient http, string url, string body)
@@ -383,8 +413,8 @@ internal static class Program
         return divergent == 0 ? 0 : 1;
     }
 
-    // Parse an OPL write capture. Model lines are "II:VV"; oracle lines are
-    // "II:VV:cycles:cs:ip". Only the first two fields matter here.
+    // Parse an OPL write capture. Model lines are "II:VV:RRRR"; oracle lines are
+    // "II:VV:RRRR:cycles:cs:ip". Only the first two fields matter here.
     private static List<(int Index, int Value)> ReadWriteStream(string path)
     {
         var list = new List<(int, int)>();
@@ -399,6 +429,119 @@ internal static class Program
             list.Add((index, value));
         }
         return list;
+    }
+
+    // Parse a row-tagged capture: "II:VV:RRRR[:...]" -> (index, value, row).
+    private static List<(int Index, int Value, int Row)> ReadRowTaggedStream(string path)
+    {
+        var list = new List<(int, int, int)>();
+        foreach (var raw in File.ReadLines(path))
+        {
+            string line = raw.Trim();
+            if (line.Length == 0) continue;
+            var parts = line.Split(':');
+            if (parts.Length < 3) continue;
+            if (!int.TryParse(parts[0], NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int index)) continue;
+            if (!int.TryParse(parts[1], NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int value)) continue;
+            if (!int.TryParse(parts[2], NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int row)) continue;
+            list.Add((index, value, row));
+        }
+        return list;
+    }
+
+    // ------------------------------------------------------------------
+    // diffrows mode: row-aligned comparison of two row-tagged captures.
+    //
+    // Both sides tag every OPL write with the player's row word (DS:0x11C),
+    // the same song-position quantity on each side. For every (register, row)
+    // cell visited by BOTH captures we compare the set of values written;
+    // cells visited by only one side are window artifacts (the two captures
+    // cover different song-position ranges) and are reported separately.
+    // ------------------------------------------------------------------
+    private static int DiffRowsMode(string[] args)
+    {
+        if (args.Length < 3)
+        {
+            Console.Error.WriteLine("usage: mcpcompare diffrows <modelFile> <oracleFile>");
+            return 2;
+        }
+        if (!File.Exists(args[1])) { Console.Error.WriteLine($"no such model file: {args[1]}"); return 2; }
+        if (!File.Exists(args[2])) { Console.Error.WriteLine($"no such oracle file: {args[2]}"); return 2; }
+
+        var model = ReadRowTaggedStream(args[1]);
+        var oracle = ReadRowTaggedStream(args[2]);
+        Console.WriteLine($"model  stream: {args[1]}  ({model.Count:N0} writes)");
+        Console.WriteLine($"oracle stream: {args[2]}  ({oracle.Count:N0} writes)");
+
+        // Row-word coverage per side.
+        var modelRows = new SortedSet<int>();
+        var oracleRows = new SortedSet<int>();
+        foreach (var w in model) modelRows.Add(w.Row);
+        foreach (var w in oracle) oracleRows.Add(w.Row);
+        Console.WriteLine($"model  rows: {modelRows.Count} distinct  [{(modelRows.Count > 0 ? modelRows.Min + "..." + modelRows.Max : "-")}]");
+        Console.WriteLine($"oracle rows: {oracleRows.Count} distinct  [{(oracleRows.Count > 0 ? oracleRows.Min + "..." + oracleRows.Max : "-")}]");
+
+        // Cells: (register, row) -> value set.
+        var modelCells = new Dictionary<(int, int), SortedSet<int>>();
+        var oracleCells = new Dictionary<(int, int), SortedSet<int>>();
+        AddCell(modelCells, model);
+        AddCell(oracleCells, oracle);
+
+        var allIdx = new SortedSet<int>();
+        foreach (var (idx, _) in modelCells.Keys) allIdx.Add(idx);
+        foreach (var (idx, _) in oracleCells.Keys) allIdx.Add(idx);
+
+        int bothMatch = 0, bothDivergent = 0, modelOnly = 0, oracleOnly = 0;
+        Console.WriteLine();
+        Console.WriteLine("idx | cellsBoth match divergent | cellsOneSided (model/oracle) | modelVals oracleVals");
+        foreach (int idx in allIdx)
+        {
+            int match = 0, divergent = 0;
+            var mVals = new SortedSet<int>();
+            var oVals = new SortedSet<int>();
+            // per-row set comparison over the union of rows seen for this register
+            var allRows = new SortedSet<int>();
+            foreach (var (i, row) in modelCells.Keys) if (i == idx) allRows.Add(row);
+            foreach (var (i, row) in oracleCells.Keys) if (i == idx) allRows.Add(row);
+            foreach (int row in allRows)
+            {
+                bool hasM = modelCells.TryGetValue((idx, row), out var ms);
+                bool hasO = oracleCells.TryGetValue((idx, row), out var os);
+                if (hasM) foreach (var v in ms) mVals.Add(v);
+                if (hasO) foreach (var v in os) oVals.Add(v);
+                if (hasM && hasO)
+                {
+                    if (ms.SetEquals(os)) match++; else divergent++;
+                }
+                else if (hasM) modelOnly++;
+                else oracleOnly++;
+            }
+            bothMatch += match; bothDivergent += divergent;
+            Console.WriteLine($"{idx:X2} | {match + divergent,6} {match,5} {divergent,9} | {modelOnly,4}/{oracleOnly,-4} | {mVals.Count,5} {oVals.Count,5}");
+        }
+
+        Console.WriteLine();
+        Console.WriteLine($"TOTAL cells both-sides: match={bothMatch} divergent={bothDivergent}; one-sided cells: model-only={modelOnly} oracle-only={oracleOnly}");
+        if (bothDivergent == 0 && bothMatch > 0)
+            Console.WriteLine("VERDICT: row-aligned value sets are IDENTICAL for every cell both sides visited.");
+        else if (bothMatch == 0 && bothDivergent == 0)
+            Console.WriteLine("VERDICT: no overlapping (register,row) cells — capture windows do not intersect; widen/align them.");
+        else
+            Console.WriteLine($"VERDICT: {bothDivergent} divergent (register,row) cells — real trajectory divergence.");
+        return bothDivergent == 0 ? 0 : 1;
+    }
+
+    private static void AddCell(Dictionary<(int, int), SortedSet<int>> cells, List<(int Index, int Value, int Row)> writes)
+    {
+        foreach (var (idx, val, row) in writes)
+        {
+            if (!cells.TryGetValue((idx, row), out var set))
+            {
+                set = new SortedSet<int>();
+                cells[(idx, row)] = set;
+            }
+            set.Add(val);
+        }
     }
 
     private static Dictionary<int, List<int>> GroupByIdx(List<(int Index, int Value)> writes)
