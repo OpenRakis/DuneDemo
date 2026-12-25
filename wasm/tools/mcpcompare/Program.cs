@@ -491,12 +491,12 @@ internal static class Program
         foreach (var (idx, _) in modelCells.Keys) allIdx.Add(idx);
         foreach (var (idx, _) in oracleCells.Keys) allIdx.Add(idx);
 
-        int bothMatch = 0, bothDivergent = 0, modelOnly = 0, oracleOnly = 0;
+        int bothMatch = 0, bothDivergent = 0, modelOnlyTotal = 0, oracleOnlyTotal = 0;
         Console.WriteLine();
         Console.WriteLine("idx | cellsBoth match divergent | cellsOneSided (model/oracle) | modelVals oracleVals");
         foreach (int idx in allIdx)
         {
-            int match = 0, divergent = 0;
+            int match = 0, divergent = 0, modelOnly = 0, oracleOnly = 0;
             var mVals = new SortedSet<int>();
             var oVals = new SortedSet<int>();
             // per-row set comparison over the union of rows seen for this register
@@ -517,11 +517,12 @@ internal static class Program
                 else oracleOnly++;
             }
             bothMatch += match; bothDivergent += divergent;
+            modelOnlyTotal += modelOnly; oracleOnlyTotal += oracleOnly;
             Console.WriteLine($"{idx:X2} | {match + divergent,6} {match,5} {divergent,9} | {modelOnly,4}/{oracleOnly,-4} | {mVals.Count,5} {oVals.Count,5}");
         }
 
         Console.WriteLine();
-        Console.WriteLine($"TOTAL cells both-sides: match={bothMatch} divergent={bothDivergent}; one-sided cells: model-only={modelOnly} oracle-only={oracleOnly}");
+        Console.WriteLine($"TOTAL cells both-sides: match={bothMatch} divergent={bothDivergent}; one-sided cells: model-only={modelOnlyTotal} oracle-only={oracleOnlyTotal}");
         if (bothDivergent == 0 && bothMatch > 0)
             Console.WriteLine("VERDICT: row-aligned value sets are IDENTICAL for every cell both sides visited.");
         else if (bothMatch == 0 && bothDivergent == 0)
