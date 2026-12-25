@@ -73,16 +73,28 @@ public static class AssetStore
     /// FileOpener). Mapping is by base file name; <see cref="Raw"/> is
     /// case-insensitive, so "attack.sqz", "ATTACK.SQZ" and a bare "ATTACK"
     /// all resolve.</summary>
+    /// <summary>Telemetry: every name the loader family asked OpenRaw for,
+    /// with a hit/miss count. Keys are as requested (case-insensitive); the
+    /// value is the request count, negatives flag misses (count * -1). Used by
+    /// the oplsink harness to diff the model's requested-name set against the
+    /// oracle exec-BP capture.</summary>
+    public static readonly Dictionary<string, int> OpenRawRequests = new(StringComparer.OrdinalIgnoreCase);
+
     public static byte[]? OpenRaw(string path)
     {
         string name = System.IO.Path.GetFileName(path);
-        if (name.Length == 0) return null;
+        if (name.Length == 0) { OpenRawRequests["<empty>"] = IncMiss("<empty>"); return null; }
         var raw = _raw;
-        if (raw is null) return null;
-        if (raw.TryGetValue(name, out byte[]? data)) return data;
-        if (name.IndexOf('.') < 0 && raw.TryGetValue(name + ".SQZ", out data)) return data;
+        if (raw is null) { OpenRawRequests[name] = IncMiss(name); return null; }
+        if (raw.TryGetValue(name, out byte[]? data)) { OpenRawRequests[name] = IncHit(name); return data; }
+        if (name.IndexOf('.') < 0 && raw.TryGetValue(name + ".SQZ", out data)) { OpenRawRequests[name] = IncHit(name); return data; }
+        OpenRawRequests[name] = IncMiss(name);
         return null;
     }
+
+    // Misses are tracked as negative counts so a single dictionary shows both.
+    static int IncHit(string name) => OpenRawRequests.TryGetValue(name, out int v) && v < 0 ? v + 1 : 1;
+    static int IncMiss(string name) => OpenRawRequests.TryGetValue(name, out int v) && v > 0 ? v - 1 : -1;
 
     public static async Task LoadAsync(CancellationToken ct = default)
     {

@@ -130,36 +130,39 @@ public sealed class SceneSystem
             Ds.W(off, 0xFFFF);
         }
 
-        // Resource directory (62 {size,name} records + 62-word table), extracted
-        // verbatim from the live target's DS window (see ResourceDirectoryData).
+        // Resource directory: the full embedded DS region (B3xx pair table,
+        // ASCIIZ name pool, 62 {size,name} records, 92-entry word table, and the
+        // trailing zero-size records), extracted verbatim from the target by
+        // wasm\tools\gen_resource_directory.py (see ResourceDirectoryData).
         // Static; seeded so the loader family (017E:BA15) and the music-event
         // path (event+0x44 -> 42A7 table) can resolve names once activated.
         byte[] directory = ResourceDirectoryData.Bytes;
         for (int i = 0; i < directory.Length; i++)
         {
-            Ds.B(0x3FD5 + i, directory[i]);
+            Ds.B(ResourceDirectoryData.DsBase + i, directory[i]);
         }
 
-        // Heap-state seed (resource-loading tranche, phase 1): mirror the live
-        // target's engine window (MCP oracle, port 3777, DS=0xD48):
+        // Heap-state seed (resource-loading tranche, phase 2): mirror the live
+        // target's engine window (MCP oracle, port 3777, DS=0xD48, no-EMS
+        // config per DUNE.BAT minus "EMS 386"):
         //   [54AC] heap cursor      = 0x0000
-        //   [54AE] heap-top segment = 0x9746 (dynamic bump pointer; observed
-        //          0x9746..0x9FB1 across oracle reads — it only grows)
+        //   [54AE] heap-top word    = 0x9746 (dynamic; written only by the
+        //          heap-manager cluster BA7B/BA8F — see step2 plan recon)
         //   [54B0] heap limit       = 0x9FFF
-        //   [54B6] embedded gate    = 0x4E — BA15's RleDispatch does
-        //          cmp AL,[54B6] and branches on CF: ids below the gate take
-        //          the target's CF=1 -> BBCE in-memory tail (no file I/O);
-        //          ids at/above take the BB58 file path. All FetchSetElement
-        //          ids (0x02..0x42) and the music one-shot (0x44) are below
-        //          the gate, so with it seeded the wired LoadResourceEntry
-        //          path ends in the BBCE checksum gate (cmp AH,0xAB) rejecting
-        //          the (currently absent) embedded payloads with a clean
-        //          ErrorExit (stc; pops; ret — no writes, no spin), exactly
-        //          as the target exits for a non-resident block.
+        //   [54B6] RleDispatch gate = 0x00 — write-breakpoint recon on the
+        //          live target shows [54B6] held constant at 0x00 while the
+        //          demo loops; the adjacent [54B7] is PitTimerChain's loop
+        //          countdown byte (cycles 10→0, observed 0x02..0x04). With
+        //          the gate at 0x00, cmp AL,[54B6] always yields CF=0, so
+        //          RleDispatch skips BOTH the B55D and B47A seams for every
+        //          id and takes the BB58 file-open path — matching the oracle
+        //          capture's strict 1:1 BB58↔BA15 alternation (exec-BP recon,
+        //          session-state\recon_execbp.ps1). The seam hooks stay wired
+        //          for fidelity should the gate ever be non-zero.
         Ds.W(0x54AC, 0x0000);
         Ds.W(0x54AE, 0x9746);
         Ds.W(0x54B0, 0x9FFF);
-        Ds.W(0x54B6, 0x004E);
+        Ds.W(0x54B6, 0x0000);
     }
 
     // ------------------------------------------------------------------

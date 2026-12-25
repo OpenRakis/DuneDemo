@@ -103,14 +103,12 @@ public sealed class MusicControl
     /// wired in DemoRuntime to LoadResourceEntry(event + 0x44). Empirically
     /// (MCP oracle) the target's 8472 caller fires exactly once per process
     /// lifetime (DS:0x5FE0 = 0x5FE1 = 4; 0 hits across full demo loops).
-    /// The one-shot 0x44 is below the seeded embedded gate ([54B6]=0x4E),
-    /// so it takes the target's CF=1 -> BBCE in-memory tail and the RLE
-    /// checksum gate rejects the (absent) payload with a clean ErrorExit —
-    /// the pre-seeding stall (Cmp8(0x44,0) -> CF=0 -> B55D seam -> BB58
-    /// ReadFileRetry spin on Int21Open(null)) is gone. Steady-state BA15
-    /// calls come from the FetchSetElement path with resource-path ids
-    /// (0x02..0x42; ids 0x3E+ index past the seeded 62-entry directory ->
-    /// size word 0 -> grower skipped -> same clean BBCE exit).</summary>
+    /// Phase 2: the gate seed is [54B6]=0x00 (oracle write-BP verified), so
+    /// every id — including the 0x44 one-shot — takes CF=0 -> BB58 file-open
+    /// -> AssetStore -> BBCE expand. The pre-seeding stall (Cmp8 -> B55D seam
+    /// -> BB58 spin on Int21Open(null)) is gone for the faithful reason: the
+    /// gate now matches the live target. Steady-state BA15 calls come from the
+    /// FetchSetElement path with resource-path ids (0x02..0x42).</summary>
     public Action<int>? MusicEventInterpreter { get; set; }
 
     /// <summary>017E:BA52 — the demo's heap allocator, tail-called by

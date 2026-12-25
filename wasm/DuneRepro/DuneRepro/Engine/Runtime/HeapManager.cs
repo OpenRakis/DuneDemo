@@ -369,9 +369,12 @@ public sealed class HeapManager
             return;         // BA5B growth skipped on the size==0 path
         }
 
-        _cx = _ax;          // BA26: mov cx,ax
-        EnsureHeapSpace();   // BA29: call 0xBC7B (BA7B)  [push dx / pop dx around it]
-        RleDispatch();       // BA2D: call 0xBC32 (BA32)
+        _cx = _ax;              // BA26: mov cx,ax
+        ushort dxSaved = _dx;    // BA28: push dx — CompactHeap clobbers DX; the
+                                 // target protects the name pointer across BA7B
+        EnsureHeapSpace();       // BA29: call 0xBC7B (BA7B)
+        _dx = dxSaved;           // BA2E: pop dx
+        RleDispatch();           // BA2D: call 0xBC32 (BA32)
         GrowAllocationArea(); // BA30: jmp 0xBC5B (BA5B)
     }
 
@@ -392,8 +395,8 @@ public sealed class HeapManager
     {
         _ax = DsW(0x54BD);                              // BA32: mov ax,[54BD]
         Cmp8((byte)(_ax & 0xFF), DsB(0x54B6));           // BA35: cmp al,[54B6]
-        if (!_carry)                                      // BA39: jae 0xBC40 (CF=0 → skip B55D)
-        {
+        if (_carry)                                        // BA39: jae 0xBC40 skips the call
+        {                                                    // when CF=0; CF=1 (id < gate) → call B55D
             _carry = InsertBlockEntryHook is not null
                 ? InsertBlockEntryHook(_ax, _cx, _dx)
                 : SeamAndDefaultCF("B55D", 0xB55D);        // BA3B: call 0xB75D (segment B55D)
@@ -407,8 +410,8 @@ public sealed class HeapManager
         ReadFileRetry();                                      // BA40: call 0xBD58 (BB58)
         _ax = DsW(0x54BD);                              // BA43: mov ax,[54BD]
         Cmp8((byte)(_ax & 0xFF), DsB(0x54B6));           // BA46: cmp al,[54B6]
-        if (!_carry)                                      // BA4A: jae 0xBC4F
-        {
+        if (_carry)                                        // BA4A: jae 0xBC4F skips B47A
+        {                                                    // when CF=0; CF=1 (id < gate) → call B47A
             _carry = HeapInsertBlockHook is not null
                 ? HeapInsertBlockHook(_ax, _cx, _dx)
                 : SeamAndDefaultCF("B47A", 0xB47A);        // BA4C: call 0xB67A (segment B47A)
@@ -644,9 +647,15 @@ public sealed class HeapManager
     }
 
     // AH=3D — open file for reading; ASCIIZ name at DS:DX. CF=1 on failure.
+    //
+    // The name string lives in the engine's DS globals, which the model keeps in
+    // the SceneSystem Ds window (base 0, window offset == target DS offset). The
+    // raw _ds<<4 addressing used by the string-op family below targets this
+    // class's heap RealMem — a different memory (see the header note about the
+    // separate-convention windows). Resolve the name through the window instead.
     private void Int21Open()
     {
-        string path = ReadAsciiz(_ds, _dx);
+        string path = ReadAsciizEngine(_dx);
         byte[]? data = FileOpener?.Invoke(path);
         if (data == null) { _carry = true; _ax = 0; return; }
         int handle = _nextHandle++;
@@ -712,6 +721,21 @@ public sealed class HeapManager
             if (b == 0) break;
             sb.Append((char)b);
             linear++;
+        }
+        return sb.ToString();
+    }
+
+    // Read a NUL-terminated ASCIIZ name from the engine's DS window (base 0),
+    // where the window offset equals the target's DS offset. 16-bit wrap at the
+    // window edge; the resource-directory names never approach offset 0xFFFF.
+    private string ReadAsciizEngine(int off)
+    {
+        var sb = new System.Text.StringBuilder();
+        for (int i = 0; ; i++)
+        {
+            byte b = _s.Ds.B((off + i) & 0xFFFF);
+            if (b == 0) break;
+            sb.Append((char)b);
         }
         return sb.ToString();
     }

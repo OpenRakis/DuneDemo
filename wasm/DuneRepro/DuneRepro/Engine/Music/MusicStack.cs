@@ -14,10 +14,10 @@
 // The two remaining 017E-side callees of MusicControl:
 //   * MusicEventInterpreter (017E:BA15) — the 017E event interpreter.
 //     BA15 is ported as HeapManager.LoadResourceEntry; DemoRuntime wires
-//     this seam to it. The heap-state seed (gate [54B6]=0x4E, oracle-
-//     verified) keeps every demo id (0x02..0x44) on the target's CF=1 ->
-//     BBCE in-memory tail, so the wired one-shot exits cleanly instead of
-//     stalling the walk gate (see MusicControl's seam doc).
+//     this seam to it. The heap-state seed (gate [54B6]=0x00, oracle write-
+//     BP verified) keeps every demo id (0x02..0x44) on the target's CF=0 ->
+//     BB58 file-open path, so the wired one-shot loads real content instead
+//     of stalling the walk gate (see MusicControl's seam doc).
 //   * BufferAllocator (017E:BA52) — MusicControl defaults to a zeroed array.
 //     BA52 is ported as HeapManager.PublishHeapTop; the seam stays null
 //     because neither 845D nor BA52 is ever called in the live demo (the

@@ -122,16 +122,14 @@ public sealed class DemoRuntime : IDisposable
         //     live heap pair {cursor [54AC], heap-top [54AE]} the way the bump
         //     model shaped it, so the 94E5 caller sees the same state either way.
         //   * The music-event one-shot (8472 -> event+0x44 -> BA15).
-        // With the heap-state seed (SceneSystem ctor: gate [54B6]=0x4E, oracle-
-        // verified), every id in the demo (0x02..0x44) is below the gate, so
-        // RleDispatch takes the target's CF=1 -> BBCE in-memory tail and the
-        // RLE expander's checksum gate rejects the (currently absent) embedded
-        // payloads with a clean ErrorExit — no spin, no corruption. Real .SQZ
-        // content still needs the B55D block manager + payload sources (deferred;
-        // see plan 2C). Note: the model's RleDispatch calls the B55D seam for
-        // ids >= gate while the target calls B55D for ids < gate — endpoint-
-        // equivalent while B55D is an unported seam (CF=false either way); the
-        // polarity fix lands with the B55D port.
+        // Phase 2 (gate polarity fixed, seed [54B6]=0x00 per oracle write-BP
+        // recon): every demo id (0x02..0x44) is >= the gate, so RleDispatch
+        // takes CF=0 -> skips both the B55D and B47A seams and opens the real
+        // file via BB58 -> Int21Open -> AssetStore.OpenRaw (compressed .SQZ),
+        // which BBCE then RLE-expands into the heap. The B55D block manager is
+        // dead code in the no-EMS config (gate 0x00); the seams stay wired for
+        // fidelity. The oracle exec-BP capture confirms the 1:1 BB58↔BA15
+        // alternation with lowercase directory names.
         Scenes.HeapAllocateHook = id =>
         {
             Heap.LoadResourceEntry(id);
