@@ -262,6 +262,31 @@ inherit, running natively first.
       extractor is committed at wasm\tools\gen_resource_directory.py. Resuming
       phase 2 needs an oracle-side diff of the loaded-id sequence and live
       table-A (DS:0x5E65) residency, not a heap fix.)
+
+      Oracle recon 2026-12-25 (fresh cold oracle, `-a "FRA VGA ADL"` — NO
+      EMS 386, MCP :3777, write-breakpoints on DS:0x54AE / 0x54B6):
+      - [54AE] (heap-top) is written ONLY from the heap-manager cluster
+        (EnsureHeapSpace BA7B ↔ CompactHeap; hits at 017E:BA77/BA8D, the
+        retry-loop ret/jmp). It is NOT a stable constant — it churns with
+        allocation (0x91F6..0x9FCA observed within a minute). The earlier
+        "stable at 0x9746" record was a snapshot of a moving bump pointer,
+        not a fixed value; no hidden mutator exists (Esc-reset / loop
+        iteration do not write it from anywhere else).
+      - [54B6] (embedded gate) reads 0x00 in the no-EMS config (was 0x4E
+        in the earlier oracle session): it is the LOW byte of a word whose
+        high byte [54B7] is the small loop-countdown counter (observed
+        0x02..0x04), written as a word by the same heap-manager cluster.
+        Target RleDispatch semantics: cmp id,[54B6]; CF=1 (id < gate) →
+        B55D. Gate=0x00 → CF=0 for every demo id → the target NEVER takes
+        the B55D branch in this config; all resources load via the BBCE
+        in-memory tail. The model seeds gate=0x4E with the OPPOSITE polarity
+        (model: id >= gate → B55D) — the two are endpoint-equivalent for
+        demo ids 0x02..0x44 (both land every id on BBCE), so behaviour is
+        unaffected, but the SEED values differ. Reconciling them (seed
+        [54B6]=0x00 AND flip the model polarity to the target's id<gate →
+        B55D) must land together with the B55D port, not before: seeding
+        0x00 under the current model polarity would route every id to the
+        unported B55D seam.
 - [ ] Gate: the desktop runtime runs the **complete original demo loop**
       (all scenes, in order, looping) with music; Esc resets to the loop
       start; Ctrl-C exits cleanly.
