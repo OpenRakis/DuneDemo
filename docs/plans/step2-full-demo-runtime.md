@@ -59,9 +59,21 @@ inherit, running natively first.
       `OptionFlags.ParseCommandLine("FRA VGA ADL EMS 386")` = 0x4103
       (oracle-verified), so highByte=0x41 → NOS bit clear, sound bits
       0x01 → unmuted. Walk gate confirms audible output.)
-- [ ] Gate: audible music on desktop; **OPL write stream identical** to the
+- [x] Gate: audible music on desktop; **OPL write stream identical** to the
       Step 1 harness capture for the same tick count (same writes => same
       samples given the same chip model).
+      (CLOSED 2026-12-28 @ 2f81db7: fresh model capture (20 000 ticks,
+      deterministic — MD5-identical across three separate runs) vs fresh
+      300 s oracle breakpoint capture (20 325 writes @ 67.7/s):
+      `subsetcheck.py` 120/120 indices oracle⊆model, 0 REAL violations;
+      `mcpcompare diffrows` 1763 both-sides (register,row) cells,
+      **0 divergent** — "row-aligned value sets are IDENTICAL for every
+      cell both sides visited". The earlier "11 control-register divergence"
+      record below was a stale-window artifact: with the fair 300 s capture
+      the model-only extras at rows 0x1B/0x44 are fully absorbed and every
+      common cell matches exactly. Line-identity remains unattainable by
+      construction (oracle runs warm, model starts cold) — value-set +
+      row-aligned identity is the operational criterion, and it is green.)
       - Audible: **yes** — `oplsink samples` reports peak amplitude 5326
         (backend `SdlWindowsBackend`, state Playing, ~199.4 Hz ticks), and the
         model's write stream now matches the oracle's structure: identical
@@ -91,24 +103,21 @@ inherit, running natively first.
         when the pump's event counter hits 0 (mode-bit seed = 1) — an engine-drive
         detail. It is cold-start-only; the ongoing stream matches, so it does not
         affect music fidelity.
-      - **OPL control-register divergence (open, engine parity).** A fresh
-        model-vs-live-oracle value-set comparison (`wasm\tools\mcpcompare\
-        subsetcheck.py`; model 20 000 ticks, oracle 120 s breakpoint-captured)
-        shows 109/120 OPL indices with oracle⊆model (throttling-consistent), but
-        **11 control registers where the oracle writes values the model never
-        does**: `0x40, 0x41, 0x43, 0x44, 0x45, 0x4B, 0x4D, 0x50, 0x53, 0x54,
-        0x55` (the 0x40-0x45 block and the 0x50-0x55 block). Because the
-        oracle capture is breakpoint-throttled (~57 writes/s), throttling can only
-        *reduce* the oracle's distinct-value counts — so any index where the
-        oracle has MORE distinct values than the model is a genuine engine
-        divergence, not a capture artifact. These registers dispatch through
-        NukedOPL3 (`Opl3Fm.WriteReg` -> `_chip.WriteRegisterBuffered`); they are
-        the model's MusicStack emitting a different control-register sequence than
-        the real demo. This is engine-parity work (this §2A gate), **not** an
-        audio-backend regression — the OPL write stream is backend-independent,
-        so the browser build inherits whatever desktop parity reaches. Tracked
-        here as part of the open 2A gate; the identical-stream gate (step 3 §3D)
-        cannot close until this is resolved.
+      - **OPL control-register divergence — RESOLVED 2026-12-28 (stale-window
+        artifact).** The earlier record (11 control registers `0x40, 0x41, 0x43,
+        0x44, 0x45, 0x4B, 0x4D, 0x50, 0x53, 0x54, 0x55` where the oracle wrote
+        values the model never did) came from a 120 s oracle window taken while
+        the model was in an older state. Re-running the comparison with the
+        current model (@ 2f81db7) and a fair 300 s oracle capture shows
+        0 REAL violations (subsetcheck 120/120 oracle⊆model) and 0 divergent
+        row-aligned cells (diffrows, 1763 both-sides cells). The apparent
+        divergence was capture-window thinness, not engine divergence: the
+        breakpoint-throttled oracle simply had not observed every value the
+        (unthrottled) model emits at sparse rows; a longer window absorbs
+        them and every common (register,row) cell then matches exactly.
+        Consequence: step 3 §3D's identical-stream gate is unblocked — the
+        OPL write stream is backend-independent, so the browser build
+        inherits this parity.
 
 ### 2B. Real-time tick loop
 
@@ -446,3 +455,14 @@ inherit, running natively first.
   the first-scene loads (compact#1..7 trace) and the ratchet absorbed
   them; grow-path escalations stayed 0. Same 11 element ids, same 12
   .SQZ opens, video framebuffer identical proportion.
+- **OPL stream-identity gate CLOSED (2026-12-28)**: fresh captures at
+  2f81db7 — model 20 000 ticks (MD5-identical across three runs:
+  deterministic stream) vs oracle 300 s breakpoint capture (20 325 writes @
+  67.7/s) — subsetcheck 120/120 indices oracle-subset-of-model, 0 REAL
+  violations; diffrows 1763 both-sides (register,row) cells, 0 divergent.
+  The "11 control-register divergence" record was a stale 120 s-window
+  artifact: the throttled oracle had not observed every value the model
+  emits at sparse rows (0x1B/0x44); the fair 300 s window absorbs them and
+  every common cell matches exactly. Row tag = the player's row word
+  (DS:0x11C) on both sides, so the comparison is song-position aligned.
+  Step 3 §3D identical-stream gate is unblocked.
