@@ -145,6 +145,14 @@ public sealed class DemoRuntime : IDisposable
         };
         Scenes.SeamCalled += OnSceneSeam;
         Loop.SceneHandlerHook = DispatchSceneHandler;
+        // W3 driver family (017E:944D/9439 + the 29F9 scene-change family):
+        // MainLoop's W3 group invokes all three hooks; the scene-pump reschedule
+        // hook gives the Region2 2C7E path a real scheduler route (gate
+        // {low==4 && high<0x20} → period-12 ScenePumpRoutine callback).
+        Loop.Handler944DHook = w3 => Scenes.DriverSequence944D(w3);
+        Loop.Handler9439Hook = () => Scenes.DriverCall9439();
+        Loop.ScenePumpHandler = _ => Scenes.ScenePump9418();
+        Scenes.ScenePumpRescheduleHook = () => Scheduler.RescheduleScenePumpCallback(Loop.ScenePumpHandler);
         // MainLoop 07AC `call 93E7` (scene-DS juggle) and 07CD ScratchClear
         // (`mov ES,[5FEE]; call far [4424]`) now run through the scene model.
         Loop.SceneDsSwapHook = Scenes.SceneDsJuggle;

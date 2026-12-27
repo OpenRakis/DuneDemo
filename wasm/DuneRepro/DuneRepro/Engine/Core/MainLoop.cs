@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 
 namespace DuneRepro.Engine.Core;
 
@@ -133,6 +134,7 @@ public sealed class MainLoop
         // 0750: call A989 — consume the Esc latch; 0753 je 07CD when seen.
         if (_timing.ConsumeEsc())
         {
+            _escResets++; // diagnostics: Esc-driven loop resets (input gate)
             ScratchClear(); // 07CD → 0749.
             return;
         }
@@ -166,6 +168,17 @@ public sealed class MainLoop
     public string Phase => _phase;
     public int PhaseCursor => _scriptCursor;
 
+    // Diagnostics: Esc-driven loop resets (input gate test). Incremented at
+    // every walk exit whose trigger is an Esc consumption: 0750 (iteration
+    // boundary), 07AF (walk-level early exit), and the three pacing-gate
+    // carry sites (0773/0792/07C8) — the pacing loops' ActivityCheck
+    // (A88D→A989) is where a pending Esc is ACTUALLY consumed on real
+    // hardware: it sets the 0x552C latch, returns CF=1, and the loop exits
+    // via the gate carry, leaving nothing pending for 0750 to see. All five
+    // sites jump to 07CD, i.e. "reset to loop start".
+    private int _escResets;
+    public int EscResets => Volatile.Read(ref _escResets);
+
     private WalkOutcome WalkScript()
     {
         while (true)
@@ -180,6 +193,7 @@ public sealed class MainLoop
                 // 0773: call A92D — pace while the music channel is busy; 0776 jb 07CD on CF (Esc seen).
                 if (_timing.PaceWhileMusicBusy(w0))
                 {
+                    _escResets++; // the pacing loop's ActivityCheck (A88D→A989) consumed the key
                     return WalkOutcome.ExitViaScratchClear;
                 }
             }
@@ -216,6 +230,7 @@ public sealed class MainLoop
             _phase = $"W2pace(0x{w2:X4},cursor={_scriptCursor})";
             if (_timing.PaceWhileMusicBusy(w2))
             {
+                _escResets++; // pacing carry = Esc seen (see 0773 site)
                 return WalkOutcome.ExitViaScratchClear;
             }
 
@@ -241,6 +256,7 @@ public sealed class MainLoop
             _sceneStateFlags |= 0x80;
             if (_timing.ConsumeEsc())
             {
+                _escResets++; // diagnostics: Esc-driven loop resets (input gate)
                 return WalkOutcome.ExitViaScratchClear;
             }
 
@@ -259,6 +275,7 @@ public sealed class MainLoop
                 // 07C8: call A924 — idle pacing; 07CB jae 0762 (CF=0 continues, CF=1 exits).
                 if (_timing.PaceWhileMusicIdle(w5))
                 {
+                    _escResets++; // pacing carry = Esc seen (see 0773 site)
                     return WalkOutcome.ExitViaScratchClear;
                 }
             }

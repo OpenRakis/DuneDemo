@@ -43,7 +43,7 @@ namespace DuneRepro.Engine.Runtime;
 /// The 017E scene system: set-element fetch/expand, word-list walking,
 /// W1 dispatch, and the 8086 register file the thunks mutate.
 /// </summary>
-public sealed class SceneSystem
+public sealed partial class SceneSystem
 {
     /// <summary>DS = SS = 0xD48 (oracle-verified via read_cpu_state).</summary>
     public readonly DsPage Ds;
@@ -98,6 +98,26 @@ public sealed class SceneSystem
             }
         }
         SeamCalled?.Invoke(name, address);
+    }
+
+    // ---- W3 family entry counters (diagnostics for the loop probe) ----
+    public readonly Dictionary<string, long> FamilyCalls = new(StringComparer.Ordinal);
+    public void CountFamily(string name)
+    {
+        lock (_seamLock)
+        {
+            FamilyCalls[name] = FamilyCalls.TryGetValue(name, out long n) ? n + 1 : 1;
+        }
+    }
+
+    // ---- W1 word histogram (every word reaching DispatchSceneHandler) ----
+    public readonly SortedDictionary<ushort, long> W1WordHistogram = new();
+    public void CountW1Word(ushort w1)
+    {
+        lock (_seamLock)
+        {
+            W1WordHistogram[w1] = W1WordHistogram.TryGetValue(w1, out long n) ? n + 1 : 1;
+        }
     }
 
     // ---- stats (loop-thread only; no locking needed) ----
@@ -177,6 +197,19 @@ public sealed class SceneSystem
         Ds.W(0x54AE, 0x9746);
         Ds.W(0x54B0, 0x9FFF);
         Ds.W(0x54B6, 0x0000);
+
+        // Scene-DS juggle words — oracle snapshot (MCP, port 3777, live demo,
+        // no-EMS config): [5FEC]=0x30D4, [5FEE]=0xA000, [5FF0]=0x30D4,
+        // [5FF4]=0x2134. These words drive the 9439 gate ([5FEC]!=[5FEE] →
+        // far [4484] scan output), the 966D lds SI,[5FD7] walk staging, and
+        // the 944D/9418 ES=[5FEE] staging. Seeding the live snapshot lets the
+        // W3 driver family see meaningful non-zero state from t=0 instead of an
+        // all-zero Ds page (where the 9439 gate could never open). The target
+        // rewrites these as scenes rotate; the model tracks them the same way.
+        Ds.W(0x5FEC, 0x30D4);
+        Ds.W(0x5FEE, 0xA000);
+        Ds.W(0x5FF0, 0x30D4);
+        Ds.W(0x5FF4, 0x2134);
     }
 
     // ------------------------------------------------------------------
@@ -193,6 +226,15 @@ public sealed class SceneSystem
     {
         FetchSetElementCalls++;
         SeenElementIds.Add(id);
+
+        // The target preserves BX/CX/DX/BP/SI/DI across the whole body (MCP
+        // live-verified: push BX @94A7; push SI/DI @94B2-B3; the alloc path
+        // pushes CX/DX/BP/SI @94DC-DF with balanced pops; the tail @950B-950D
+        // pops them; only AX/ES are truly clobbered). The model never writes
+        // Bx/Dx/Bp here, but the swap path writes Si/Di/Cx — preserve those so
+        // callers that rely on them stay faithful (Block2C53's loop count
+        // CX=[52F4]; Block2B94's lea DX,[SI+6]).
+        ushort entrySi = Si, entryDi = Di, entryCx = Cx;
 
         ushort old = Ds.W(0x3E0C);      // 94AA: xchg word [3E0C],bx — BX←old, [3E0C]←id; AX stays =id
         Ds.W(0x3E0C, id);
@@ -250,9 +292,10 @@ public sealed class SceneSystem
             FarCall(0x4454);                // 94FC: call far [4454]
         }
 
-        // 9503 tail: mov [5FD7],di; mov [5FD9],es; pops; ret
+        // 9503 tail: mov [5FD7],di; mov [5FD9],es; pop di; pop si; pop bx; ret
         Ds.W(0x5FD7, Di);
         Ds.W(0x5FD9, EsSeg);
+        Si = entrySi; Di = entryDi; Cx = entryCx; // the target's pops preserve the caller's registers
         return Ax;
     }
 
@@ -506,6 +549,7 @@ public sealed class SceneSystem
     /// </summary>
     public void DispatchSceneHandler(ushort w1)
     {
+        CountW1Word(w1);
         switch (w1)
         {
             // 017E:081B — call 940F; AX=0x36; call 94A7; SI=0x1572; jmp 9580
@@ -684,27 +728,27 @@ public sealed class SceneSystem
             // jmp 7B9E.
             case 0x0A49:
                 DispatchSceneHandler(0x09DF); // call 09DF (fetch 0x2E + walk)
-                Seam("9776", 0x9776);     // call 9776 — unported
+                DriverCall9776();
                 Ax = (ushort)((Ax & 0xFF00) | 7); // mov AL,7 — partial write
                 Dx = 0;                    // xor DX,DX
                 AddScoreAndScroll0A2D();   // call 0A2D
-                Seam("7B9E", 0x7B9E);     // jmp 7B9E — unported
+                RefreshSceneContent7B9E();
                 break;
 
             // 017E:0A4C — call 9776; AL=7; DX=0; call 0A2D; jmp 7B9E.
             // Same shape as 0A49 but WITHOUT the 09DF fetch (verified in the
             // target: E8 27 8D follows the 0A49 jmp directly).
             case 0x0A4C:
-                Seam("9776", 0x9776);
+                DriverCall9776();
                 Ax = (ushort)((Ax & 0xFF00) | 7);
                 Dx = 0;
                 AddScoreAndScroll0A2D();
-                Seam("7B9E", 0x7B9E);
+                RefreshSceneContent7B9E();
                 break;
 
             // 017E:0A59 (W4) — call 9439; byte[5FFC]=6; call 9B88; clc; ret.
             case 0x0A59:
-                Seam("9439", 0x9439);     // call 9439 — unported
+                DriverCall9439();
                 Ds.B(0x5FFC, 6);          // mov byte [5FFC],6
                 Seam("9B88", 0x9B88);     // call 9B88 — unported
                 Carry = false;             // clc; ret
@@ -721,11 +765,11 @@ public sealed class SceneSystem
                 Dx = 0x54;             // mov DX,0x54
                 Bx = 0x0B;             // mov BX,0xB
                 DispatchWordListPair(); // call 9594
-                Seam("9776", 0x9776);
+                DriverCall9776();
                 Ax = (ushort)((Ax & 0xFF00) | 6); // mov AL,6
                 Dx = 0;
                 AddScoreAndScroll0A2D();
-                Seam("7B9E", 0x7B9E);
+                RefreshSceneContent7B9E();
                 break;
 
             // 017E:0A9F — call 0A8B; jmp 09C6 (the 09BA tail).
@@ -757,7 +801,7 @@ public sealed class SceneSystem
                 Ax = (ushort)((Ax & 0xFF00) | 5); // mov AL,5
                 Dx = 0;
                 AddScoreAndScroll0A2D();
-                Seam("7B9E", 0x7B9E);
+                RefreshSceneContent7B9E();
                 break;
 
             // 017E:0AD4 — word[2]=0x1915; word[4]=0x1FC; byte[6]=0xFF;
@@ -766,7 +810,7 @@ public sealed class SceneSystem
                 Ds.W(0x0002, 0x1915); // 0AD4: mov word [2],0x1915
                 Ds.W(0x0004, 0x1FC);  // mov word [4],0x1FC
                 Ds.B(0x0006, 0xFF);   // mov byte [6],0xFF
-                Seam("29F9", 0x29F9); // jmp 29F9 — unported
+                ProcessSceneChange29F9();
                 break;
 
             // 017E:0AE8 — word[0010]=0; DX=0x2001; BX=0x180; jmp short 0AB6.
@@ -801,7 +845,7 @@ public sealed class SceneSystem
                 Dx = 0;              // 0B16: xor DX,DX
                 AddScoreAndScroll0A2D(); // call 0A2D
                 Seam("2CFB", 0x2CFB);     // call 2CFB — unported
-                Seam("7B9E", 0x7B9E);     // jmp 7B9E
+                RefreshSceneContent7B9E();
                 break;
 
             // 017E:0B0F — sub word[5423],0x26; xor AX,AX; xor DX,DX;
@@ -813,7 +857,7 @@ public sealed class SceneSystem
                 Dx = 0;              // xor DX,DX
                 AddScoreAndScroll0A2D(); // call 0A2D
                 Seam("2CFB", 0x2CFB);
-                Seam("7B9E", 0x7B9E);
+                RefreshSceneContent7B9E();
                 break;
 
             // 017E:0B24 — BL=0x0B (partial; docs previously said 8); call 09D4;
@@ -842,11 +886,11 @@ public sealed class SceneSystem
                 FetchSetElement(0x30); // 0B42: mov ax,0x30; call 94A7
                 Si = 0x152A;           // mov SI,0x152A
                 WalkWordListToDriver(); // call 9580
-                Seam("9776", 0x9776);
+                DriverCall9776();
                 Ax = (ushort)((Ax & 0xFF00) | 9); // mov AL,9
                 Dx = 0x52;
                 AddScoreAndScroll0A2D();
-                Seam("7B9E", 0x7B9E);
+                RefreshSceneContent7B9E();
                 break;
 
             // 017E:0B5C — AX=0x30; call 94A7; SI=0x1440; AL=0xDE (partial);
@@ -864,11 +908,11 @@ public sealed class SceneSystem
                 Seam("509A", 0x509A);
                 Si = 0x154C;            // mov SI,0x154C
                 Seam("9691", 0x9691); // call 9691 — unported
-                Seam("9776", 0x9776);
+                DriverCall9776();
                 Ax = (ushort)((Ax & 0xFF00) | 0x0A); // mov AL,0x0A
                 Dx = 0x3A;
                 AddScoreAndScroll0A2D();
-                Seam("7B9E", 0x7B9E);
+                RefreshSceneContent7B9E();
                 break;
 
             // 017E:0B8C (W4) — AX=0x30; call 94A7; call 9776; call 509A;
@@ -877,7 +921,7 @@ public sealed class SceneSystem
             // add DX,0x20; jle loop }; clc; ret. Bodies run DX=-96,-64,-32,0.
             case 0x0B8C:
                 FetchSetElement(0x30);
-                Seam("9776", 0x9776);
+                DriverCall9776();
                 Seam("509A", 0x509A);
                 Dx = 0xFFA0; // mov DX,0xFFA0 (-96 signed)
                 while (true)
@@ -887,9 +931,9 @@ public sealed class SceneSystem
                     Dx = savedDx;        // pop DX
                     Bx = 0x0D;           // mov BX,0xD
                     Ax = 5;              // mov AX,5
-                    Seam("9665", 0x9665);
+                    Dispatch9665();
                     Ax = 6;              // mov AX,6
-                    Seam("9665", 0x9665);
+                    Dispatch9665();
                     Seam("9836", 0x9836); // push DX; call 9836; pop DX
                     Dx = (ushort)(Dx + 0x20); // add DX,0x20
                     if ((short)Dx > 0)
@@ -908,8 +952,8 @@ public sealed class SceneSystem
                 Ds.W(0x0004, 0x3FC);  // mov word [4],0x3FC
                 Ds.B(0x0006, 0xFF);   // mov byte [6],0xFF
                 Ds.W(0x00CF, 0x000D); // mov word [00CF],0xD
-                Seam("29F9", 0x29F9);
-                Seam("9776", 0x9776);
+                ProcessSceneChange29F9();
+                DriverCall9776();
                 Si = 0x3A84;           // mov SI,0x3A84
                 FetchSetElement(0x27); // mov AX,0x27; call 94A7
                 WalkWordListToDriver(); // jmp 9580
@@ -924,7 +968,7 @@ public sealed class SceneSystem
                 CameraRefresh0AB6(); // call 0AB6
                 Ds.B(0x537B, 0); // mov byte [537B],0
                 Cx = 1;          // mov CX,1
-                Seam("2C53", 0x2C53); // jmp 2C53 — unported
+                Block2C53();
                 break;
 
             // 017E:0C21 (W4) — call 3F8B; byte[11D0]=0xE2; SI=word[10BE];
@@ -980,7 +1024,7 @@ public sealed class SceneSystem
                 Si = 0x0D5A;           // mov SI,0x0D5A
                 Bp = 3;                // mov BP,3
                 Seam("A590", 0xA590); // call A590
-                Seam("9776", 0x9776); // jmp 9776
+                DriverCall9776();
                 break;
 
             // 017E:121C — ret (no-op). Appears as both a W1 (pass 31) and
@@ -994,7 +1038,7 @@ public sealed class SceneSystem
             // SI=0x3A8C; AX=0x27; call 94A7; call 9580; call 9439; jmp 9836.
             case 0x13C4:
                 Seam("7C9B", 0x7C9B); // call 7C9B — unported
-                Seam("29F9", 0x29F9);
+                ProcessSceneChange29F9();
                 EsSeg = Ds.W(0x5FF4); // mov ES,[5FF4]
                 // push DS; mov DS,[5FF0] ... pop DS — the model's DS page never
                 // leaves, so the juggle is a no-op.
@@ -1006,7 +1050,7 @@ public sealed class SceneSystem
                 Si = 0x3A8C;         // mov SI,0x3A8C
                 FetchSetElement(0x27); // mov AX,0x27; call 94A7
                 WalkWordListToDriver(); // call 9580
-                Seam("9439", 0x9439);
+                DriverCall9439();
                 Seam("9836", 0x9836); // jmp 9836
                 break;
 
@@ -1152,8 +1196,8 @@ public sealed class SceneSystem
         // 0913/0915 tail: push cx; call 9796; pop ax; push ax; mul al;
         // shr ax,1; mov dx,ax; neg dx; push dx; xor bx,bx; xor ax,ax;
         // call 9665; mov ax,1; add dx,0x130; ... (rest unported).
-        Seam("9796", 0x9796);
-        Seam("9665", 0x9665);
+        DriverCall9796();
+        Dispatch9665();
         Seam("projection-tail", 0x0915);
     }
 
@@ -1162,7 +1206,7 @@ public sealed class SceneSystem
     private void SceneHelper099E()
     {
         Ds.W(0x00CF, 2);           // 099E: mov word [0CF],2
-        Seam("2AA3", 0x2AA3); // call 2CA3(file) = segment 2AA3 — unported
+        Block2AA3();
         FetchSetElement(0x2D); // mov ax,0x2D; call 94A7
         Ax = 0;                    // 09AD: xor ax,ax
         Dx = 0;                    // 09AF: xor dx,dx
@@ -1230,15 +1274,15 @@ public sealed class SceneSystem
     private void CameraRefresh0AB6()
     {
         Seam("04E3", 0x04E3); // call 04E3 — unported
-        Seam("29F9", 0x29F9); // call 29F9 — unported
-        Seam("9776", 0x9776); // jmp 9776 — unported
+        ProcessSceneChange29F9();
+        DriverCall9776();
     }
 
     /// <summary>017E:0A8B — call 2AA3; AX=0x2D; call 94A7; AX=1; DX=0;
     /// BX=0x2B; jmp 9594 (tail). Reached via the 0A9F W1 word.</summary>
     private void ResetViewFlag0A8B()
     {
-        Seam("2AA3", 0x2AA3);       // call 2AA3 — unported
+        Block2AA3();
         FetchSetElement(0x2D);      // mov AX,0x2D; call 94A7
         Ax = 1;                    // mov AX,1
         Dx = 0;                    // xor DX,DX
@@ -1265,7 +1309,7 @@ public sealed class SceneSystem
         Ds.B(0x1FC1, 0x48);    // mov byte [1FC1],0x48
         Ds.W(0x10BE, 0);       // mov word [10BE],0
         Ds.B(0x5310, 0);       // mov byte [5310],0
-        Seam("29F9", 0x29F9); // call 29F9 — unported
+        ProcessSceneChange29F9();
         Ds.B(0x11D2, 0);       // mov byte [11D2],0
     }
 

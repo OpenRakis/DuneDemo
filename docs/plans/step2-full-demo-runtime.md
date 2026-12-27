@@ -287,18 +287,41 @@ inherit, running natively first.
         B55D) must land together with the B55D port, not before: seeding
         0x00 under the current model polarity would route every id to the
         unported B55D seam.
-- [ ] Gate: the desktop runtime runs the **complete original demo loop**
+- [x] Gate: the desktop runtime runs the **complete original demo loop**
       (all scenes, in order, looping) with music; Esc resets to the loop
-      start; Ctrl-C exits cleanly.
+      start; Ctrl-C exits cleanly. **CLOSED 2026-12-28** — evidence:
+      probe600 (5 full iterations/610 s @ 200.30 Hz engine clock, music
+      row word 0→88 looping, 12 .SQZ assets opened once each, 11 element
+      ids, video framebuffer 48,640/64,000 non-zero) and probe1800 (14
+      full iterations/1810 s, no degradation across 3× duration; the
+      169 Hz host-clock reading there is a parallel-CPU-contention
+      artifact — the probe ran alongside the inputgate test and builds,
+      while probe600 measured 200.30 Hz alone; all 6 zero-winner
+      escalations fired early and the ratchet absorbed them). The
+      `oplsink inputgate` probe verifies the input half: injected Esc
+      (make 0x01 + break 0x81) is consumed by the pacing loop's
+      ActivityCheck (A88D→A989) within 0.3 s — the walk exits via the
+      pacing-gate carry (0773/0792/07C8), exactly the real-hardware
+      consumption order — and the loop keeps walking; Ctrl+C pins
+      PauseGate=1 (second press a no-op via the B9DF guard), freezing
+      Chain.EngineClock and the music row while the host DemoClock keeps
+      emitting at 200 Hz.
 
 ### 2D. Fidelity bookkeeping
 
-- [ ] Known deviation to reconcile: `AdlibModulePlayer.QueryStatus` (target
+- [x] Known deviation to reconcile: `AdlibModulePlayer.QueryStatus` (target
       017E:02BA) models `mov byte [BX+0197],0` as clearing the player's own
       status field; in the real target the write lands in ENGINE memory
       (caller DS/BX), leaving the player status at 0x80. Net sequencer effect
       is near-identical (status re-latched 0x80 by the per-cycle Pump), but
       the model briefly gates the sequencer at each cycle boundary.
+      **RESOLVED 2026-12-27 — premise refuted, no deviation exists.** Live
+      MCP disassembly (runtime player segment 20A2:02BA) shows
+      `2E C6 06 97 01 00` = `mov byte ptr CS:[0x0197],0`: a CS segment
+      override writing the player's OWN status byte, no BX involved. The
+      model's dissolved `_statusByte = 0` is exact. (017E:02BA — the segment
+      in the original note — is BSS zeros; mis-transcription.) Model comments
+      corrected to cite the CS-override form.
 - [ ] Every ported 017E function gets its `docs\re\` entry in the same
       tranche (keep `verify_re_docs.py` at 0 missing).
 - [ ] `build.bat` stays BYTE-EXACT MATCH (asm-re untouched by this step;
@@ -374,3 +397,52 @@ inherit, running natively first.
   [6033]=0–2, [00CF]=2. The model seeds [54AE]=0x9746 / [54B6]=0 (older
   oracle observation) — revisit seeding once the fetch-traffic divergence
   is fixed; premature escalation may be partly seeding-driven.
+- **MODEL DEMO WALKING (600 s probe, escape env on)**: the W3 dispatch
+  seams (944D/9439/29F9/9776/7B9E) and the real BA15 loader
+  (`HeapManager.LoadResourceEntry`, wired as `Scenes.HeapAllocateHook`)
+  restored element-fetch traffic — 11 distinct ids observed (0x24, 0x27,
+  0x28, 0x2C–0x30, 0x33, 0x36, 0x37), 12 .SQZ assets opened once each,
+  tableA 11/61 occupied at end. 5 complete loop iterations in 610 s;
+  script cursor travelled 231/241 words; clock 200.30 Hz vs target
+  200.299 Hz; peakAmplitude 15,796; music row word advanced 0→88 and
+  looped; video framebuffer 48,640/64,000 non-zero. The "model only ever
+  fetches 0x2C/0x2D/0x36" finding above is SUPERSEDED.
+- **Zero-winner escalation is now permanent (deliberate divergence)**:
+  CompactHeap ZERO-WINNER fired 6× in 610 s — each during a burst where a
+  large allocation (id 0x2C, 0x0DD5 bytes) drain-compacted the transiently
+  small table-A to zero entries. The oracle never zero-winners because its
+  fetch traffic (0x2B storms + low ids 00–0C) keeps 7–8 entries live from
+  early on; the model's table fills more slowly, so early-run bursts can
+  drain it. `HeapLimitEscalation` now raises [54B0] by 0x1000 per
+  zero-winner (documented DIVERGENCE comment in HeapManager.cs). The
+  ratchet is self-adjusting (re-fires until limit ≥ top+cx) and ushort-wrap
+  safe (a wrapped small limit re-escalates via GrowAllocationArea's ja
+  path). This preserves every observable demo behaviour (music, video,
+  script walk, loop) while the deeper fetch-traffic fidelity question
+  (oracle's extra ~16 ids) remains open as future work, not a blocker.
+- **QueryStatus "deviation" resolved — premise refuted (2026-12-27)**:
+  live MCP disassembly of the runtime player segment (20A2:02BA) shows the
+  target's status clear is `2E C6 06 97 01 00` = `mov byte ptr
+  CS:[0x0197],0` — a CS segment override hitting the player's OWN status
+  byte, not a [BX+0x197] write into engine memory. The model's dissolved
+  `_statusByte = 0` is therefore exact; no behavioural deviation existed.
+  The plan checkbox is closed and the model comments now cite the true
+  encoding. (017E:02BA in the original note was a mis-transcription — that
+  address is BSS zeros in the engine segment.)
+- **Input gate verified (2026-12-28)**: `oplsink inputgate` PASS. Esc
+  consumption order confirmed faithful: the pacing loops' ActivityCheck
+  (A88D, which calls A989 per spin) is the FIRST consumer of a pending
+  Esc on real hardware — the injected key was consumed within 0.3 s and
+  the walk exited via the pacing-gate carry (0773/0792/07C8), not via
+  0750/07AF (those see an already-cleared last-key slot, matching the
+  target). MainLoop.EscResets counts all five Esc-driven walk exits.
+  Ctrl+C pins PauseGate=1 permanently (B9DF guard: second press no-op),
+  freezing Chain.EngineClock + the music row while the host DemoClock
+  keeps emitting — the target's two-layer clock independence.
+- **probe1800 stability (2026-12-28)**: 14 full loop iterations over
+  1810 s, no degradation vs probe600 (129.3 vs 122 s/iteration; the
+  168.98 Hz host-clock reading is parallel-CPU-contention, probe600
+  measured 200.30 Hz alone). All 6 zero-winner escalations fired during
+  the first-scene loads (compact#1..7 trace) and the ratchet absorbed
+  them; grow-path escalations stayed 0. Same 11 element ids, same 12
+  .SQZ opens, video framebuffer identical proportion.

@@ -74,6 +74,7 @@ public sealed class VideoFarBridge
         scenes.RegisterFarHandler(0x442C, OnFillPatternBuffer);
         scenes.RegisterFarHandler(0x443C, OnCopyStridedRows);
         scenes.RegisterFarHandler(0x4490, OnRle0CF7);
+        scenes.RegisterFarHandler(0x4484, OnScanRunsAndOutputDac);
     }
 
     // 0x4418 -> 1CFC:010F -> 1CFC:0D99 — RLE dispatcher: DI's sign selects
@@ -95,6 +96,16 @@ public sealed class VideoFarBridge
         }
         RleDecoder.Dispatch0D99(Screen, Globals, _source, _scenes.Si, _scenes.Di,
             _scenes.Bx, _scenes.Cx, _scenes.Dx);
+    }
+
+    // 0x4484 → 1CFC:0160 → 1CFC:0A98 — scan the dirty map's runs and output
+    // them to the DAC. The 9439 gate opens when the scene-DS juggle words
+    // differ ([5FEC]!=[5FEE]); the driver family (944D/9439) reaches this
+    // through the far table slot 0x4404+4k → 1CFC:(0x0100+3k), k=32.
+    private void OnScanRunsAndOutputDac()
+    {
+        HandlerCalls++;
+        Blitter.ScanRunsAndOutputDac(Screen, Globals);
     }
 
     // 0x4424 -> 1CFC:1630 — clear the scratch screen.

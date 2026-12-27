@@ -42,15 +42,24 @@ public sealed partial class AdlibModulePlayer
     /// this driver: nothing on this path ever sets the status byte non-zero
     /// after the clear (only the pump's tail at 02F5 does, and it is not on
     /// this path).
+    ///
+    /// Oracle-verified 2026-12-27 (MCP disassembly, runtime player segment
+    /// 20A2:02BA): the clear/read use a CS SEGMENT OVERRIDE
+    /// (`2E C6 06 97 01 00` = `mov byte ptr CS:[0x0197],0`), NOT a DS or
+    /// [BX+0x197] form — the write always lands in the player's own segment
+    /// regardless of the caller's DS, so the dissolved-field model below is
+    /// exact. (The step2 plan's "write lands in engine memory via BX" premise
+    /// was a mis-transcription; 017E:02BA is BSS zeros.)
     /// </summary>
     public byte QueryStatus()
     {
-        _statusByte = 0;                    // 02BA: mov byte ptr DS:[0x0197],0
+        _statusByte = 0;                    // 02BA: mov byte ptr CS:[0x0197],0 (2E-prefix)
         InitializeAllVoiceFrequencies();     // 02BD: call 07D3
-        return _statusByte;                  // 02C3: mov AL,byte ptr DS:[0x0197]
+        return _statusByte;                  // 02C3: mov AL,byte ptr CS:[0x0197]
     }
 
-    /// <summary>209E:02C3 — read the player status byte (DS:0x197).</summary>
+    /// <summary>209E:02C3 — read the player status byte (player-segment
+    /// CS:0x197 in the target; a dissolved named field here).</summary>
     public byte ReadPlayerStatus() => _statusByte;
 
     /// <summary>DS:0x11C — current row word (song-position probe for lockstep

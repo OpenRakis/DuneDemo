@@ -69,6 +69,7 @@ internal static class Program
             Console.Error.WriteLine("       oplsink rows [seconds]");
             Console.Error.WriteLine("       oplsink samples [seconds]");
             Console.Error.WriteLine("       oplsink loop [seconds]");
+            Console.Error.WriteLine("       oplsink inputgate");
             Console.Error.WriteLine("       oplsink vshot [seconds] [outPng]");
             return 2;
         }
@@ -78,6 +79,7 @@ internal static class Program
             case "rows": return RowsMode(args);
             case "samples": return await SamplesMode(args).ConfigureAwait(false);
             case "loop": return await LoopMode(args).ConfigureAwait(false);
+            case "inputgate": return await InputGateMode(args).ConfigureAwait(false);
             case "vshot": return await VShotMode(args).ConfigureAwait(false);
             default:
                 Console.Error.WriteLine($"unknown mode '{args[0]}'");
@@ -371,9 +373,17 @@ internal static class Program
         {
             Console.WriteLine($"      W1 0x{word:X4} x{count}");
         }
+        foreach (var (word, count) in runtime.Scenes.W1WordHistogram.OrderBy(kv => kv.Key))
+        {
+            Console.WriteLine($"      W1word 0x{word:X4} x{count}");
+        }
         foreach (var (seam, count) in runtime.SeamHistogram().OrderBy(kv => kv.Key))
         {
             Console.WriteLine($"      seam {seam} x{count}");
+        }
+        foreach (var (name, count) in runtime.Scenes.FamilyCalls.OrderBy(kv => kv.Key))
+        {
+            Console.WriteLine($"      family {name} x{count}");
         }
         Console.WriteLine($"      heap: growEscalations={runtime.Heap.EscalationsFromGrow:N0} compactZeroEscalations={runtime.Heap.EscalationsFromCompactZero:N0} " +
                           $"compactCalls={runtime.Heap.CompactHeapCalls:N0} ensureCalls={runtime.Heap.EnsureHeapSpaceCompacts:N0} " +
@@ -399,6 +409,102 @@ internal static class Program
             ? $"LOOP WALKING + AUDIO FLOWING (iterations advancing, cursor travelled {cursorMax - cursorMin} words, peak amplitude {peakAmplitude:F4})"
             : $"FAIL: progressing={progressing} audible={audible}");
         return progressing && audible ? 0 : 1;
+    }
+
+    // ------------------------------------------------------------------
+    // inputgate mode: the input-path half of the complete-demo-loop gate —
+    // Esc resets the loop (017E:0750/07AF ConsumeEsc -> 07CD) and Ctrl+C
+    // pins the pause gate (017E:B9E6 -> DS:0x54BA) which freezes the
+    // engine-clock/music section of the INT 8 handler while the host clock
+    // keeps running. Injects real scancodes through the INT 09 model.
+    // ------------------------------------------------------------------
+    private static async Task<int> InputGateMode(string[] args)
+    {
+        await AssetStore.LoadAsync();
+        using var runtime = new DemoRuntime();
+        runtime.Start();
+
+        var failures = new List<string>();
+
+        // -- phase A: baseline — engine clock advancing -----------------------
+        await Task.Delay(3000);
+        uint clockA = runtime.Chain.EngineClock;
+        long ticksA = runtime.Clock.TotalTicksEmitted;
+        await Task.Delay(2000);
+        Console.WriteLine($"baseline: engineClock {clockA:N0} -> {runtime.Chain.EngineClock:N0} " +
+                          $"(+{runtime.Chain.EngineClock - clockA:N0}); hostTicks +{runtime.Clock.TotalTicksEmitted - ticksA:N0}; iterations {runtime.Iterations:N0}");
+        if (runtime.Chain.EngineClock <= clockA)
+        {
+            failures.Add("engine clock not advancing before Ctrl+C");
+        }
+
+        // -- phase B: Esc reset --------------------------------------------
+        // Scancode 0x01 (Esc make) lands in the INT 09 last-key slot
+        // (017E:B982). On real hardware the FIRST consumer is a pacing
+        // loop's ActivityCheck (A88D -> A989): it sets the 0x552C latch,
+        // returns CF=1, and the walk exits via the pacing-gate carry
+        // (0773/0792/07C8) — usually before 0750/07AF ever see the key.
+        // All five Esc-driven exits jump to 07CD, restarting the outer loop.
+        var escSw = Stopwatch.StartNew();
+        runtime.Keyboard.HandleScancode(0x01); // make
+        runtime.Keyboard.HandleScancode(0x81); // break — real key press+release
+        while (escSw.Elapsed.TotalSeconds < 90 && runtime.Loop.EscResets == 0)
+        {
+            await Task.Delay(250);
+        }
+        int escResets = runtime.Loop.EscResets;
+        Console.WriteLine($"esc: injected scancode 0x01 -> EscResets={escResets} after {escSw.Elapsed.TotalSeconds:F1}s; loop still walking (iterations {runtime.Iterations:N0})");
+        if (escResets == 0)
+        {
+            failures.Add("Esc scancode never consumed (EscResets stayed 0 for 90s)");
+        }
+
+        // -- phase C: Ctrl+C pause gate -------------------------------------
+        // Left Ctrl (0x1D) then 'C' (0x2E): the 017E:B9B2 gate needs Left
+        // Ctrl held; the 017E:B9DF guard means only the first press ever
+        // increments DS:0x54BA, so a second press is a no-op.
+        runtime.Keyboard.HandleScancode(0x1D);
+        runtime.Keyboard.HandleScancode(0x2E);
+        runtime.Keyboard.HandleScancode(0x2E); // must NOT raise the gate again
+        if (runtime.Chain.PauseGate != 1)
+        {
+            failures.Add($"PauseGate={runtime.Chain.PauseGate} after Ctrl+C (expected 1)");
+        }
+        await Task.Delay(1000); // let the gate take effect mid-burst
+        uint clockC = runtime.Chain.EngineClock;
+        long ticksC = runtime.Clock.TotalTicksEmitted;
+        ushort rowC = runtime.Chain.MusicValue1;
+        await Task.Delay(3000);
+        bool engineFrozen = runtime.Chain.EngineClock == clockC;
+        bool hostClockAlive = runtime.Clock.TotalTicksEmitted > ticksC;
+        bool musicFrozen = runtime.Chain.MusicValue1 == rowC;
+        Console.WriteLine($"ctrl-c: PauseGate={runtime.Chain.PauseGate}; engineClock frozen={engineFrozen} " +
+                          $"({clockC:N0} == {runtime.Chain.EngineClock:N0}); host clock alive={hostClockAlive} " +
+                          $"(+{runtime.Clock.TotalTicksEmitted - ticksC:N0} ticks in 3s); music row frozen={musicFrozen} (0x{rowC:X4})");
+        if (!engineFrozen)
+        {
+            failures.Add("engine clock kept advancing behind the pause gate");
+        }
+        if (!hostClockAlive)
+        {
+            failures.Add("host DemoClock stopped emitting (gate must not stop the INT 8 source)");
+        }
+        if (!musicFrozen)
+        {
+            failures.Add("music row word kept advancing behind the pause gate");
+        }
+
+        runtime.Stop();
+        if (failures.Count == 0)
+        {
+            Console.WriteLine("INPUT GATE PASS: Esc resets the loop; Ctrl+C freezes the engine clock (host clock keeps running)");
+            return 0;
+        }
+        foreach (var failure in failures)
+        {
+            Console.WriteLine($"INPUT GATE FAIL: {failure}");
+        }
+        return 1;
     }
 
     // ------------------------------------------------------------------

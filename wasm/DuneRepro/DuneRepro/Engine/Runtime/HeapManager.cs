@@ -793,6 +793,18 @@ public sealed class HeapManager
     /// <summary>017E:BB32 — escalate the heap limit.</summary>
     public void HeapLimitEscalation()
     {
+        // DIVERGENCE (deliberate, documented): the real target provably never
+        // reaches a CompactHeap zero-winner — its table-A always holds 7-8 live
+        // entries when compaction fires, because its fetch traffic (0x2B storms +
+        // low ids 00-0C) repopulates the table faster than compaction drains it.
+        // The model's fetch traffic fills table-A more slowly, so a large
+        // allocation (e.g. id 0x2C, 0x0DD5 bytes) can burst-drain the transiently
+        // small table and hit the zero-winner path. Raise the heap limit by one
+        // paragraph-block (0x1000) so the demand is satisfied and the while-loop
+        // in EnsureHeapSpace exits. The ratchet is self-adjusting (re-fires per
+        // zero-winner until limit >= top + cx) and ushort-wrap safe (a wrapped
+        // small limit re-escalates through GrowAllocationArea's ja path).
+        DsW(0x54B0, (ushort)(DsW(0x54B0) + 0x1000));
         SeamAndDefaultCF("93F0", 0x93F0);   // BB32: call 0x95F0 (file) → segment 93F0 — unported
         _s.ScratchClear();                    // BB35: call 0x960F (file) → segment 940F — ported (ScratchClear veneer)
         SeamAndDefaultCF("9C76", 0x9C76);   // BB38: call 0x9E76 (file) → segment 9C76 — unported
