@@ -213,7 +213,11 @@ public sealed class DemoClock : IDisposable
     }
 
     /// <summary>Resume after <see cref="Pause"/>: re-base the accumulator so
-    /// the paused interval is not retroactively emitted as a burst.</summary>
+    /// the paused interval is not retroactively emitted as a burst. The re-base
+    /// keeps the cumulative emitted counter in sync with the time base
+    /// (anchor = now - emitted/rate), so due stays 0 across the resume —
+    /// rebasing to anchor = now would silence the clock for emitted/rate
+    /// seconds (see the PumpOnce re-base comment).</summary>
     public void Resume()
     {
         if (!_threadRunning || !_pauseRequested)
@@ -222,7 +226,8 @@ public sealed class DemoClock : IDisposable
         }
         _pausedSeconds += _stopwatch.Elapsed.TotalSeconds - _pauseStartedAt;
         _pauseRequested = false;
-        _anchorSeconds = _stopwatch.Elapsed.TotalSeconds;
+        _anchorSeconds = _stopwatch.Elapsed.TotalSeconds
+            - Volatile.Read(ref _ticksEmitted) / TicksPerSecond;
     }
 
     /// <summary>
@@ -302,7 +307,14 @@ public sealed class DemoClock : IDisposable
         {
             // Host stalled: discard the excess elapsed time (the engine clock
             // falls behind wall time, as dropped IRQs would on real hardware).
-            _anchorSeconds = _stopwatch.Elapsed.TotalSeconds;
+            // Re-anchor so the cumulative emitted counter and the time base stay
+            // in sync: anchor = now - emitted/rate keeps due == 0 right after
+            // the re-base. (Rebasing to anchor = now instead would reset
+            // dueTotal to 0 while _ticksEmitted stays cumulative, silencing the
+            // clock for emitted/rate seconds — a stall that GROWS with every
+            // re-base. That was the browser "freeze at cursor 27".)
+            _anchorSeconds = _stopwatch.Elapsed.TotalSeconds
+                - Volatile.Read(ref _ticksEmitted) / TicksPerSecond;
         }
     }
 

@@ -282,9 +282,6 @@ public sealed class DemoRuntime : IDisposable
     /// mixer pulls the OPL chip).</summary>
     public Action? BrowserWaitHook { get; set; }
 
-    private double _watchMs() => (Stopwatch.GetTimestamp() - _t0) * 1000.0 / Stopwatch.Frequency;
-    private readonly long _t0 = Stopwatch.GetTimestamp();
-
     private void WaitForEngineClock(ushort observed)
     {
         if (OperatingSystem.IsBrowser())
@@ -305,20 +302,16 @@ public sealed class DemoRuntime : IDisposable
             // pumps, mixer pumps need the event loop, the event loop needs this
             // spin to return).
             long deadline = Stopwatch.GetTimestamp() + Stopwatch.Frequency * 2;
-            long waits = ++_browserClockWaits;
-            double tEnter = _watchMs();
+            _ = ++_browserClockWaits;
             while (Chain.EngineClockLow == observed)
             {
                 Clock.Pump();
                 BrowserWaitHook?.Invoke();
                 if (Stopwatch.GetTimestamp() - deadline > 0)
                 {
-                    Console.Error.WriteLine($"[WaitForEngineClock] wait#{waits} ESCAPED after 2s cursor={Loop.ScriptCursor}");
                     return; // proceed anyway (documented deviation)
                 }
             }
-            double dt = _watchMs() - tEnter;
-            if (dt > 100) Console.Error.WriteLine($"[WaitForEngineClock] slow wait#{waits} {dt:F0}ms clock=0x{Chain.EngineClockLow:X4} cursor={Loop.ScriptCursor}");
             return;
         }
 

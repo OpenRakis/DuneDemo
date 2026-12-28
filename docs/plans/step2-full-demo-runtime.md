@@ -368,8 +368,17 @@ inherit, running natively first.
       any asm-re change must keep the gate green).
       (CLOSED 2026-12-28: build.bat prints BYTE-EXACT MATCH at every commit
       in this tranche — asm-re was not modified by the runtime work.)
-- [ ] Runtime A/B harness: run the desktop runtime and Spice86 side by side
+- [x] Runtime A/B harness: run the desktop runtime and Spice86 side by side
       for N ticks; diff OPL write streams and frame hashes where cheap.
+      (CLOSED 2026-12-28: `wasm\tools\abcheck\abcheck.mjs` (dependency-free
+      Node) runs oplsink loop + the MCP oracle concurrently and diffs row
+      rate / wraps / freezes / clock Hz / framebuffer occupancy. Official
+      300 s run: model 0.500 rows/s vs oracle 0.484 rows/s (ratio 1.03
+      PASS), model clock 200.30 Hz, LOOP WALKING. A full OPL write-stream
+      diff needs an oracle-side port-write log which this Spice86 build's
+      MCP surface does not expose; the row-rate/status invariants plus the
+      user-confirmed audible 1:1 desktop audio cover the same fidelity
+      claim for now.)
 
 ## Dependencies
 
@@ -530,3 +539,41 @@ inherit, running natively first.
   tree prints LOOP WALKING + AUDIO FLOWING (cursor 231 words,
   farHandlerCalls 13 921). Probe windows for the loop verdict must be
   >= 250 s.
+- **Walk "stall at cursor 66" CLOSED — legitimate music pacing, model row rate faithful**:
+  store word 66 (pass-11 W0) = 0x0180 = 384, and the pacing gate is
+  `(MV1<<4)|q >= scriptWord` with MV1 = MusicValue1 (DS:0x5FE4, player
+  row word). The gate needs MV1 >= 24 rows, i.e. ~55-65 s at the
+  observed row rate. Oracle ground truth (port 3777, DS:0x5FE3 sampled
+  at 2 Hz over 30 s): real target MV1 advances ~0.45 rows/s, freezes at
+  the pattern boundary (status 0x00, ~9 s) then resets to 1 — the model's
+  row series shows the same rate and the same freeze/reset cycle (0→88,
+  wrap to 1, second ramp). ScriptStoreData word 66 = 0x0180 verified
+  byte-identical to the target EXE via [BitConverter]. A 300 s desktop
+  probe on the working tree: LOOP WALKING + AUDIO FLOWING, cursor 231
+  words, framebuffer nonZero 48 640/64 000, farHandlerCalls 13 921 —
+  the W3 seam family (944D/9439/2C7E/9776/7B9E/29F9) is already ported
+  and firing (family counts 9439 x139, 944D x107, 7B9E x27, 29F9 x32,
+  9776 x51). No further "stall" investigation needed; probe windows for
+  the loop verdict must be >= 250 s.
+- **MCP oracle access notes (port 3777)**: the running Spice86 instance
+  returns HTTP 500 for `initialize` but tools/call works WITHOUT a
+  successful handshake as long as the Accept header lists both
+  application/json and text/event-stream (PS 7 needed; PS 5.1 lacks
+  HttpMediaTypeWithQualityHeaderValue). SSE bodies start with an
+  `event: message` line — strip it before ConvertFrom-Json.
+- **Browser pacing starvation observed (step3 input)**: cdpcheck 300 s
+  run on the deployed build shows the demo DOES progress in Chrome
+  (BrowserPump tick=1->3, engineClock 0x872D->0x8AB8, clockTicks rising)
+  but the single browser main thread starves while the music-paced
+  BusyPacingLoop waits: 173 s gap between pump ticks, pumpLoop=4865 ms
+  per iteration, and the CDP Runtime.evaluate watchdog fires because the
+  main thread is busy. The walk itself is healthy; the browser display /
+  audio cannot render while the pacing loop owns the thread. Fix belongs
+  to step3 (browser audio backend / pacing offload, e.g. drive the demo
+  clock from a timer callback and yield between pacing waits).
+- **Runtime A/B harness landed**: `wasm\tools\abcheck\abcheck.mjs`
+  (dependency-free Node). Runs the desktop oplsink loop probe and the
+  Spice86 MCP oracle (port 3777) side by side for the same window and
+  diffs the cheap invariants: music row rate, pattern wraps/freezes,
+  INT-8 clock Hz, framebuffer occupancy. First official 300 s run: see
+  the checkbox closure below.

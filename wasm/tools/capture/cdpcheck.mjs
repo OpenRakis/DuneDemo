@@ -19,8 +19,11 @@ import { join } from 'node:path';
 
 const url = process.argv[2] ?? 'http://127.0.0.1:56967/';
 const waitMs = Number(process.argv[3] ?? 25000);
-const outPng = process.argv[4] ?? null;
-const port = Number(process.argv[5] ?? 9333);
+// PowerShell passes $null as an empty-string argv slot; tolerate blank/dropped
+// slots by scanning argv[4..] for the first pure-integer argument as the port.
+const outPngRaw = process.argv[4] ?? '';
+const outPng = outPngRaw && !/^\d+$/.test(outPngRaw) ? outPngRaw : null;
+const port = process.argv.slice(4).find(a => /^\d+$/.test(a)) ?? '9333';
 
 const candidates = [
   process.env.CHROME_PATH,
@@ -125,7 +128,7 @@ window.__probe = { contexts: [], buffers: 0, frames: 0, analysers: [] };
 `;
 await send('Page.addScriptToEvaluateOnNewDocument', { source: initSource });
 
-const doProfile = process.argv[6] === 'profile';
+const doProfile = process.argv.includes('profile');
 if (doProfile) { await send('Profiler.enable'); await send('Profiler.start'); }
 
 await send('Page.navigate', { url });
