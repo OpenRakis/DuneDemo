@@ -516,3 +516,17 @@ inherit, running natively first.
   segments; the removal is documented in `SceneSystem.cs` with an A/B
   note. Loop 200 verdict after the fix: LOOP WALKING + AUDIO FLOWING,
   cursor 231 words, 10 881 farHandlerCalls.
+- **SFX inventory verdict CLOSED (user-confirmed)**: the desktop oplsink
+  audio path is 1:1 accurate, and the impression of a separate "PCM" SFX
+  channel is actually part of the OPL3-FM-based music. Verdict: the demo
+  has NO independent PCM/SFX channel — every audible sound (music and any
+  SFX-like bursts) is OPL3 FM synthesis. No DAC/PCM backend is needed in
+  step 3; the browser audio backend only needs the OPL2/OPL3 emulator.
+- **Loop-probe duration artifact resolved**: the `loop: 0 iterations`
+  FAIL seen in 120-150 s probes is not a regression — a single script pass
+  is pacing-bound (~1 word/s through the music-tempo gates), so the first
+  pass completes only after ~200-250 s. HEAD (stashed working tree) fails
+  at 150 s exactly like the working tree, and a 300 s probe on the working
+  tree prints LOOP WALKING + AUDIO FLOWING (cursor 231 words,
+  farHandlerCalls 13 921). Probe windows for the loop verdict must be
+  >= 250 s.

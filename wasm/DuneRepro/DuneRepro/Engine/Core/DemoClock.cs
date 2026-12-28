@@ -66,6 +66,10 @@ public sealed class DemoClock : IDisposable
     private Thread? _thread;
     private volatile bool _threadRunning;
     private volatile bool _pauseRequested;
+    // DuneRepro browser adaptation (plan step 3): browser-wasm is single-
+    // threaded (Thread.Start throws PlatformNotSupportedException), so the clock
+    // has no thread of its own there; the host drives Pump() from its UI timer.
+    private volatile bool _browserPumpMode;
 
     // Accumulator state — touched only by the clock thread (realtime mode) or
     // the caller (deterministic mode), never concurrently with itself.
@@ -147,12 +151,32 @@ public sealed class DemoClock : IDisposable
             _frozenRunningSeconds = 0;
             _pauseRequested = false;
             _threadRunning = true;
+            _browserPumpMode = OperatingSystem.IsBrowser();
+            if (_browserPumpMode)
+            {
+                // Single-threaded host: no clock thread. The host drives Pump()
+                // (-> PumpOnce) from a UI timer; tempo stays exact because
+                // emission is an elapsed-time accumulator, not a sleep cadence.
+                return;
+            }
             _thread = new Thread(RunLoop)
             {
                 IsBackground = true,
                 Name = "DemoClock",
             };
             _thread.Start();
+        }
+    }
+
+    /// <summary>DuneRepro browser adaptation (plan step 3): synchronous pump
+    /// for the browser-wasm host. No-op on desktop (the dedicated thread drives
+    /// the accumulator) and while stopped. PumpOnce is pure computation off the
+    /// stopwatch, so the tempo model is identical to the threaded path.</summary>
+    public void Pump()
+    {
+        if (_browserPumpMode && _threadRunning)
+        {
+            PumpOnce();
         }
     }
 

@@ -43,7 +43,10 @@ public sealed class SoftwareMixer : ISoundChannelCreator, IDisposable {
     private readonly List<IMixerQueueNotifier> _queueNotifiers = new();
 
     // Mixer thread that produces audio and sends to the audio backend
-    private readonly Thread _mixerThread;
+    // DuneRepro patch: nullable — browser-wasm is single-threaded and
+    // Thread.Start throws PlatformNotSupportedException there, so the mixer
+    // thread is only created on desktop (see the ctor guard + PumpMixer).
+    private readonly Thread? _mixerThread;
     private readonly Lock _mixerLock = new();
 
     private volatile bool _threadShouldQuit;
@@ -130,12 +133,18 @@ public sealed class SoftwareMixer : ISoundChannelCreator, IDisposable {
 
         _audioPlayer.Start();
 
-        _mixerThread = new Thread(MixerThreadLoop) {
-            Name = nameof(SoftwareMixer),
-            IsBackground = true,
-            Priority = ThreadPriority.AboveNormal
-        };
-        _mixerThread.Start();
+        // DuneRepro patch (plan step 3): browser-wasm runs single-threaded —
+        // Thread.Start throws PlatformNotSupportedException there. On the browser
+        // the host drives MixSamples at the audio rate via PumpMixer() instead of
+        // a dedicated thread; the desktop path is unchanged.
+        if (!OperatingSystem.IsBrowser()) {
+            _mixerThread = new Thread(MixerThreadLoop) {
+                Name = nameof(SoftwareMixer),
+                IsBackground = true,
+                Priority = ThreadPriority.AboveNormal
+            };
+            _mixerThread.Start();
+        }
 
         _pauseHandler.Pausing += OnEmulatorPausing;
         _pauseHandler.Resumed += OnEmulatorResumed;
@@ -372,6 +381,50 @@ public sealed class SoftwareMixer : ISoundChannelCreator, IDisposable {
     /// </summary>
     public IEnumerable<SoundChannel> AllChannels => _channels.Values;
 
+    // --- DuneRepro browser adaptation (plan step 3) -------------------------
+    // browser-wasm cannot create threads, so the host (BrowserPump) drives the
+    // mixer from its UI timer. SampleRateHz/Blocksize expose the pacing constants
+    // so the host can convert elapsed wall time into block counts; PumpMixer is
+    // one MixerThreadLoop iteration, made non-blocking (TryWriteData instead of
+    // WriteData, which throws WouldBlock when the browser queue is full).
+
+    /// <summary>Mixer sample rate in Hz (pacing constant for the host pump).</summary>
+    public int SampleRateHz => _sampleRateHz;
+
+    /// <summary>Mixer block size in frames (pacing constant for the host pump).</summary>
+    public int Blocksize => _blocksize;
+
+    /// <summary>
+    /// Runs one MixerThreadLoop iteration on the calling thread. Called by
+    /// BrowserPump on browser-wasm (single-threaded); never used on desktop.
+    /// </summary>
+    public void PumpMixer() {
+        if (_threadShouldQuit) return;
+
+        lock (_mixerLock) {
+            MixSamples(_blocksize);
+        }
+
+        if (_state == MixerState.NoSound) {
+            // Callback is not running; mixed sound is discarded. The host pump
+            // still advances at the audio rate, which simulates the elapsed time.
+            return;
+        }
+
+        Span<float> samples;
+        if (_state == MixerState.Muted) {
+            _outputBuffer.Resize(_blocksize);
+            _outputBuffer.AsSpan().Clear();
+        }
+        samples = MemoryMarshal.Cast<AudioFrame, float>(_outputBuffer.AsSpan());
+        // TryWriteData (not WriteData): BrowserAudioPlayer.WriteData throws
+        // WouldBlock when its queue is full; TryWriteData accepts a partial
+        // write, which the host pump treats as back-pressure.
+        _audioPlayer.TryWriteData(samples);
+    }
+
+    // ------------------------------------------------------------------------
+
     private void MixerThreadLoop() {
         while (!_threadShouldQuit) {
             double expectedTimeMs;
@@ -552,7 +605,7 @@ public sealed class SoftwareMixer : ISoundChannelCreator, IDisposable {
             notifier.NotifyLockMixer();
         }
         _audioPlayer.MuteOutput();
-        if (_mixerThread.IsAlive) {
+        if (_mixerThread?.IsAlive == true) {
             _mixerThread.Join(TimeSpan.FromSeconds(2));
         }
         foreach (SoundChannel channel in _channels.Values) {

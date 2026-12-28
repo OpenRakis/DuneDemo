@@ -22,6 +22,7 @@ public partial class MainViewModel : ViewModelBase
     public DemoRuntime? Runtime { get; private set; }
 
     private OplSinkAdapter? _oplSink;
+    private BrowserPump? _browserPump;
 
     public async Task LoadAssetsAsync()
     {
@@ -47,6 +48,13 @@ public partial class MainViewModel : ViewModelBase
                 _oplSink = new OplSinkAdapter(realBackend: true);
                 Runtime = new DemoRuntime(_oplSink.PortWrite);
                 Runtime.Start();
+                if (OperatingSystem.IsBrowser())
+                {
+                    // browser-wasm is single-threaded: DemoRuntime.Start/DemoClock/
+                    // SoftwareMixer skip their background threads there, so a UI-thread
+                    // pump drives the INT 8 clock, the mixer, and the driver loop.
+                    _browserPump = new BrowserPump(Runtime, _oplSink.Mixer);
+                }
                 _oplSink = null; // ownership moved to the runtime
                 sb.AppendLine("demo: DemoRuntime composing the 017E engine — main loop + DemoClock (200.30 Hz) running, OPL3 sink audible");
             }
@@ -62,6 +70,8 @@ public partial class MainViewModel : ViewModelBase
     /// <summary>Stop the demo (window close / app shutdown).</summary>
     public void StopDemo()
     {
+        _browserPump?.Dispose();
+        _browserPump = null;
         Runtime?.Dispose();
         Runtime = null;
         _oplSink?.Dispose();

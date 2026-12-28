@@ -58,6 +58,7 @@ public sealed class DemoRuntime : IDisposable
 
     private Thread? _loopThread;
     private volatile bool _stopRequested;
+    private long _browserClockWaits; // breadcrumb counter (browser branch only)
     private long _iterations; // DS-side analogue: completed 0749-loop iterations
 
     /// <summary>Completed iterations of the 017E:0749 driver loop.</summary>
@@ -200,8 +201,41 @@ public sealed class DemoRuntime : IDisposable
         Music.StartMusic();            // 209E:02A8 veneer
         Clock.Start();                 // INT 8 @ 1193182/5957 Hz
         _stopRequested = false;
+        if (OperatingSystem.IsBrowser())
+        {
+            // DuneRepro browser adaptation (plan step 3): browser-wasm is
+            // single-threaded — Thread.Start throws PlatformNotSupportedException.
+            // The host (BrowserPump) drives PumpLoop from a UI timer, and the
+            // pacing gates advance the engine clock through WaitForEngineClock's
+            // synchronous browser branch. Desktop keeps the dedicated thread.
+            return;
+        }
         _loopThread = new Thread(LoopThread) { IsBackground = true, Name = "DemoMainLoop" };
         _loopThread.Start();
+    }
+
+    /// <summary>DuneRepro browser adaptation (plan step 3): run the 017E:0749
+    /// driver loop for a wall-clock budget on the calling thread. At least one
+    /// iteration always runs. No-op on desktop (the dedicated LoopThread drives
+    /// the loop there).</summary>
+    public void PumpLoop(TimeSpan budget)
+    {
+        if (!OperatingSystem.IsBrowser())
+        {
+            return;
+        }
+        var sw = Stopwatch.StartNew();
+        long n = 0;
+        while (!_stopRequested)
+        {
+            Loop.RunIteration();
+            Interlocked.Increment(ref _iterations);
+            if (++n % 65536 == 0) Console.Error.WriteLine($"[PumpLoop] heartbeat iterations={n} engineClock=0x{Chain.EngineClockLow:X4}");
+            if (sw.Elapsed >= budget)
+            {
+                return;
+            }
+        }
     }
 
     /// <summary>Request a stop; blocks briefly for the loop thread to notice.</summary>
@@ -240,14 +274,61 @@ public sealed class DemoRuntime : IDisposable
         }
     }
 
+    /// <summary>DuneRepro browser adaptation (plan step 3): invoked from the
+    /// browser branch of <see cref="WaitForEngineClock"/> on every spin
+    /// iteration. BrowserPump uses it to drive the audio mixer while the
+    /// engine pacing gates spin, breaking the single-threaded deadlock
+    /// (pacing waits for music tempo; music tempo advances only when the
+    /// mixer pulls the OPL chip).</summary>
+    public Action? BrowserWaitHook { get; set; }
+
+    private double _watchMs() => (Stopwatch.GetTimestamp() - _t0) * 1000.0 / Stopwatch.Frequency;
+    private readonly long _t0 = Stopwatch.GetTimestamp();
+
     private void WaitForEngineClock(ushort observed)
     {
-        long deadline = Stopwatch.GetTimestamp() + Stopwatch.Frequency * 2;
+        if (OperatingSystem.IsBrowser())
+        {
+            // DuneRepro browser adaptation (plan step 3): single-threaded host —
+            // nothing else advances the engine clock, so advance it synchronously
+            // here. DemoClock.Pump is a pure elapsed-time accumulator pass, so
+            // the tempo model is identical to the desktop thread; the pacing
+            // gates still wait real time per clock word, keeping the demo's
+            // cadence exact. The 2 s escape matches the desktop branch.
+            //
+            // BrowserWaitHook (set by BrowserPump) additionally drives the audio
+            // mixer while this spin runs: the engine's pacing gates pace against
+            // the MUSIC tempo words, which only advance when the mixer pulls the
+            // OPL chip. On desktop the mixer thread provides that progress
+            // concurrently; on the single-threaded browser host the spin would
+            // otherwise deadlock (pacing waits for music, music needs mixer
+            // pumps, mixer pumps need the event loop, the event loop needs this
+            // spin to return).
+            long deadline = Stopwatch.GetTimestamp() + Stopwatch.Frequency * 2;
+            long waits = ++_browserClockWaits;
+            double tEnter = _watchMs();
+            while (Chain.EngineClockLow == observed)
+            {
+                Clock.Pump();
+                BrowserWaitHook?.Invoke();
+                if (Stopwatch.GetTimestamp() - deadline > 0)
+                {
+                    Console.Error.WriteLine($"[WaitForEngineClock] wait#{waits} ESCAPED after 2s cursor={Loop.ScriptCursor}");
+                    return; // proceed anyway (documented deviation)
+                }
+            }
+            double dt = _watchMs() - tEnter;
+            if (dt > 100) Console.Error.WriteLine($"[WaitForEngineClock] slow wait#{waits} {dt:F0}ms clock=0x{Chain.EngineClockLow:X4} cursor={Loop.ScriptCursor}");
+            return;
+        }
+
+        long deadline2 = Stopwatch.GetTimestamp() + Stopwatch.Frequency * 2;
+        _ = ++_browserClockWaits;
         while (Chain.EngineClockLow == observed)
         {
             Thread.SpinWait(64);
             Thread.Yield();
-            if (Stopwatch.GetTimestamp() - deadline > 0)
+            if (Stopwatch.GetTimestamp() - deadline2 > 0)
             {
                 return; // proceed anyway (documented deviation)
             }
