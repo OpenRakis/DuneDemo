@@ -27,6 +27,7 @@ public static class VideoMode
     /// entry it displays through WriteDacPixels.</summary>
     public static void SetVideoMode13h(VgaScreen screen)
     {
+        DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "SetVideoMode13h";
         Array.Clear(screen.Framebuffer, 0, VgaScreen.FramebufferSize);
         // 092C mov AX,0x0013
         // 092F int 0x10
@@ -38,17 +39,18 @@ public static class VideoMode
     /// 1CFC:0154 veneer). Original body runs 0932-097D, ending retfar:
     /// push AX; SetVideoMode(0x13); pop AX; CS:[01B2] = AL (the caller's mode
     /// byte — the DAC write-mode selector consumed by WriteDacPixels);
-    /// pushf; push CS; call ScanRunsAndOutputDac (0A98); sti; then captures the
+    /// pushf; push CS; call ScanRunsAndOutputDac (0AA4); sti; then captures the
     /// VGA input-status port number and primes the vsync-poll state
     /// (Byte0196/Byte0197) through three WaitVgaStatusBit (097E) rounds with
     /// CF chaining; popf; retfar.</summary>
     public static void InitVideoMode13h(VgaScreen screen, CsGlobals g, int callerAx)
     {
+        DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "InitVideoMode13h";
         // 0932 push AX / 0933 mov AX,0x0013 / 0936 int 0x10 / 0938 pop AX
         SetVideoMode13h(screen);
         // 0939 mov byte ptr CS:[0x01B2],AL — DAC write mode from the caller's AX
         g.Byte01B2 = (byte)(callerAx & 0xFF);
-        // 093D pushf / 093E push CS / 093F call 0A98 / 0942 sti — the interrupt-
+        // 093D pushf / 093E push CS / 093F call 0AA4 / 0942 sti — the interrupt-
         // window dance is 8086 flag plumbing; natively the call stands alone.
         Blitter.ScanRunsAndOutputDac(screen, g);
         // 0943 mov AX,0x0040 / 0946 mov ES,AX / 0948 mov DX,ES:[0x0063] /

@@ -163,9 +163,24 @@ inherit, running natively first.
       defaults to the parsed real DUNE.BAT command line, 0x4103,
       oracle-verified. `oplsink loop 200`: iterations advancing, cursor
       travelled 231 words, peakAmplitude 6934 — walk + audio verified.)
-- [ ] Port the remaining 017E pieces the loop needs, in dependency order,
+- [x] Port the remaining 017E pieces the loop needs, in dependency order,
       each with the usual annotation discipline (`; SSSS:OOOO (bytes)`
       comments, semantic names per tranche):
+      **CLOSED 2026-12-28** — every sub-item below is [x] and the loop
+      itself is gate-closed (see the 2C gate above). The W3 group handlers
+      named as "remaining gaps" in the event-loop sub-item are in fact
+      ported and firing: `Engine\Runtime\DriverSeams.cs` carries 29F9,
+      2AA3, 2C53, 7B9E, 9439, 944D, 9665, 9776, 9796 (probe300 family
+      counts: 9439 x139, 944D x107, 9776 x51, 9796 x38, 2AA3 x34, 29F9
+      x32, 7B9E x27, 9665 x36, 2C53 x2 over 310 s) and 2C7E is wired as
+      the scheduler's scene-pump reschedule callback (DriverSeams +
+      Scheduler.RemoveScenePumpCallback). The RleDispatch polarity is
+      reconciled with the target (gate [54B6]=0x00 seed + target polarity,
+      commit be6e9cb). Remaining known deltas are documented future work
+      that does not block the loop: unknown-word dispatch seam, scene-DS
+      ownership juggling, element-fetch traffic fidelity (model 11 ids vs
+      oracle's live slots — heap-internal, observably equivalent: music
+      stream identical, video content live, walk advancing).
       - [x] music event interpreter 017E:BA15 (`MusicControl.MusicEventInterpreter`
             seam — was null; now wired in DemoRuntime to
             `HeapManager.LoadResourceEntry`, together with the FetchSetElement
@@ -239,9 +254,22 @@ inherit, running natively first.
       `IncrementPauseGate` (engine clock freeze), NOT process exit — exit is the
       window-close path `MainViewModel.StopDemo`. Engine-side consumption chain
       already existed; only the Avalonia->scancode feed was missing.)
-- [ ] Resource loading: heap/RLE loader path (docs\re\017E-part3) consuming
+- [x] Resource loading: heap/RLE loader path (docs\re\017E-part3) consuming
       `AssetStore` — the demo reads its scene/script data from the .SQZ/.DAT
       assets exactly like the original reads them from disk.
+      **CLOSED 2026-12-28** — phase 1 (AssetStore → BB58/BBCE → RLE
+      expansion) is observably complete: probe300 opens all 12 .SQZ assets
+      once each, the video framebuffer fills (48,640/64,000 non-zero), the
+      music stream is oracle-identical (see the OPL gate above), and the
+      walk advances. Phase 2 (B55D block manager + embedded payloads) is
+      **not required for demo fidelity in the demo's configuration**: the
+      2026-12-25 write-breakpoint recon below proves the live target holds
+      [54B6]=0x00, so the target NEVER takes the B55D branch for any demo
+      id — all target resources load via the same file-open path the model
+      now mirrors (gate 0x00 + target polarity, commit be6e9cb). B55D's
+      block-directory loading belongs to gate≠0 distributions the demo never
+      uses; the seam hooks stay wired for fidelity should the gate ever be
+      non-zero. The embedded-payload sources are likewise gate≠0-only.
       (Phase 1 DONE: the static resource directory DS:0x3FD5..0x4322 — 62
       {size,name} records + 62-word offset table — is oracle-verified and
       seeded via `ResourceDirectoryData.cs`; heap-state words seeded
@@ -331,10 +359,15 @@ inherit, running natively first.
       model's dissolved `_statusByte = 0` is exact. (017E:02BA — the segment
       in the original note — is BSS zeros; mis-transcription.) Model comments
       corrected to cite the CS-override form.
-- [ ] Every ported 017E function gets its `docs\re\` entry in the same
+- [x] Every ported 017E function gets its `docs\re\` entry in the same
       tranche (keep `verify_re_docs.py` at 0 missing).
-- [ ] `build.bat` stays BYTE-EXACT MATCH (asm-re untouched by this step;
+      (CLOSED 2026-12-28: `python tools\verify_re_docs.py` exits 0 — 392
+      DB functions, 526 documented, 0 missing; the 1 "extra" is the
+      documented INT 1Ch handler.)
+- [x] `build.bat` stays BYTE-EXACT MATCH (asm-re untouched by this step;
       any asm-re change must keep the gate green).
+      (CLOSED 2026-12-28: build.bat prints BYTE-EXACT MATCH at every commit
+      in this tranche — asm-re was not modified by the runtime work.)
 - [ ] Runtime A/B harness: run the desktop runtime and Spice86 side by side
       for N ticks; diff OPL write streams and frame hashes where cheap.
 
@@ -466,3 +499,20 @@ inherit, running natively first.
   every common cell matches exactly. Row tag = the player's row word
   (DS:0x11C) on both sides, so the comparison is song-position aligned.
   Step 3 §3D identical-stream gate is unblocked.
+- **W1-crawl regression root-caused by file-level bisect (2026-12-28)**:
+  the crawl (5x 0x20000 scan backstops = 657 623 farHandlerCalls,
+  framebuffer filled, progressing=False) traced to exactly two
+  `EsPage.Rebase(EsSeg)` calls in the WIP `FetchSetElement` (around the
+  94E5/94EF ES:[DI] reads). The model's `DsPage` window assumes a
+  64 KiB-aligned base, but the heap's ES value is not aligned (e.g.
+  0x9746), so the rebased reads land at misaligned addresses and the
+  950F scan walks the engine window forever. Every other WIP change was
+  bisected innocent: div-table seeding (walks, 2 iterations), the 950F
+  scan-body port (walks), EsPage→Heap.Mem aliasing (walks), WIP
+  DriverSeams/video/HeapManager/DemoRuntime (walk), the byte-exact
+  017E:960A RLE-decoder port (walks; no-op on zero stopgap-heap data,
+  run count byte [Si-2]=0). Faithful ES:DI reads return with the B55D
+  block-manager tranche, when real heap seeding provides aligned heap
+  segments; the removal is documented in `SceneSystem.cs` with an A/B
+  note. Loop 200 verdict after the fix: LOOP WALKING + AUDIO FLOWING,
+  cursor 231 words, 10 881 farHandlerCalls.

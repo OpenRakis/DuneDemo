@@ -101,6 +101,16 @@ public sealed class HeapManager
     /// <summary>Modelled ES segment value (heap segment; set by the caller context).</summary>
     public ushort EsSegment { get => _es; set => _es = value; }
 
+    /// <summary>
+    /// The target's BA15 return contract as seen by FetchSetElement 94E5:
+    /// ES:DI points at the RLE payload header inside the heap buffer (ES =
+    /// the heap segment EnsureHeapSpace modelled from [54AE]; DI = the
+    /// payload offset BB58's int-21 AH=3F read filled, which BBCE's
+    /// terminator restores). FetchSetElement stages this pair as the
+    /// {offset, segment} element descriptor and the 5FD7/5FD9 walk pair.
+    /// </summary>
+    public (ushort Di, ushort Es) LastPayload => (_di, _es);
+
     /// <summary>Seam invocation counts (name@address -> count), shared with SceneSystem.</summary>
     public IReadOnlyDictionary<string, int> SeamCounts => _s.SeamCounts;
 
@@ -117,6 +127,10 @@ public sealed class HeapManager
     public string SpinState { get; private set; } = "(none)";
     /// <summary>Ordered trace of heap-pressure events (first 24): load/compact/spin.</summary>
     public List<string> HeapTrace { get; } = new();
+
+    /// <summary>int-21 AH=3D open failures (BB58 retry-spin driver) + last path tried.</summary>
+    public long OpenAttempts { get; private set; }
+    public string LastOpenPath { get; private set; } = "";
 
     /// <summary>Count of nonzero words in the 61-entry set-element table
     /// (DS:0x5E69+4k, k=0..60 — the words CompactHeap scan 1 reads).</summary>
@@ -698,7 +712,14 @@ public sealed class HeapManager
     {
         string path = ReadAsciizEngine(_dx);
         byte[]? data = FileOpener?.Invoke(path);
-        if (data == null) { _carry = true; _ax = 0; return; }
+        if (data == null)
+        {
+            OpenAttempts++;
+            LastOpenPath = path;
+            _carry = true;
+            _ax = 0;
+            return;
+        }
         int handle = _nextHandle++;
         _files[handle] = data;
         _ax = (ushort)handle;

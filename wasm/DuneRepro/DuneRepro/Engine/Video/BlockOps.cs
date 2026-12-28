@@ -184,6 +184,7 @@ public static class BlockOps
     // ====================================================================
     public static void CopyStridedRowsFromTail(VgaScreen screen, CsGlobals g)
     {
+        DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "CopyStridedRowsFromTail";
         int bp = g.Word0181; // 1588 mov BP,[0181] (destination fb offset)
         int bx = g.Word0183; // 158D mov BX,[0183] (bytes per row)
         int dx = g.Word0185; // 1592 mov DX,[0185] (row count)
@@ -320,6 +321,7 @@ public static class BlockOps
     // ====================================================================
     public static void CopyFullScratchBuffer(VgaScreen screen, byte[] source)
     {
+        DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "CopyFullScratchBuffer";
         Array.Copy(source, 0, screen.Segment, 0, 0xFA00); // 1759-1766 rep movsd ×0x3E80
     }
 
@@ -358,6 +360,7 @@ public static class BlockOps
     // ====================================================================
     public static void CopyFixedBlock(VgaScreen screen, CsGlobals g, byte[] source)
     {
+        DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "CopyFixedBlock";
         int off = Blitter.ScreenOffsetFromCoords(0x40, 0, g.Word0198); // 1804/1807/1809
         for (int i = 0; i < 0x1AE0 * 4; i++)            // 180E mov CX,0x1AE0 / rep movsd
             screen.Segment[(off + i) & 0xFFFF] = source[(off + i) & 0xFFFF];
@@ -454,6 +457,7 @@ public static class BlockOps
     /// (ES=0xA000 in the original), destination = engineData (the caller's DS).</summary>
     public static void CopyVideoStridedToDataContiguous(VgaScreen screen, CsGlobals g, byte[] engineData, int destSi, int frame0, int frame2, int frame4, int frame6)
     {
+        DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "CopyVideoStridedToDataContiguous";
         int si = Blitter.ScreenOffsetFromCoords(frame2, frame0, g.Word0198); // 1866/1869/186C call 0B99 → DI; 1879 xchg DI,SI
         int di = destSi;                          // 1879 xchg DI,SI — engine dest (contiguous)
         int rowBytes = (frame4 - frame0) & 0xFFFF;  // 186F/1875 sub CX,DX
@@ -486,6 +490,7 @@ public static class BlockOps
     /// In the native port: source = engineData (contiguous), dest = screen.Segment.</summary>
     public static void CopyDataContiguousToVideoStrided(VgaScreen screen, CsGlobals g, byte[] engineData, int srcSi, int frame0, int frame2, int frame4, int frame6)
     {
+        DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "CopyDataContiguousToVideoStrided";
         int di = Blitter.ScreenOffsetFromCoords(frame2, frame0, g.Word0198); // 189D/18A0/18A3 call 0B99 → DI (video dest)
         int si = srcSi;                           // engine source (contiguous)
         int rowBytes = (frame4 - frame0) & 0xFFFF;  // 18A6/18AC sub CX,DX
@@ -508,6 +513,8 @@ public static class BlockOps
 
     static void WriteWord(VgaScreen screen, int offset, int value)
     {
+
+        DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "WriteWord";
         screen.Segment[offset & 0xFFFF] = (byte)value;
         screen.Segment[(offset + 1) & 0xFFFF] = (byte)(value >> 8);
     }

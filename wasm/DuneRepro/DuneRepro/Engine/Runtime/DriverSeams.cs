@@ -36,6 +36,7 @@ public sealed partial class SceneSystem
     /// </summary>
     public void ProcessSceneChange29F9()
     {
+        SceneSystem.HotSpot = "ProcessSceneChange29F9";
         CountFamily("29F9");
         Seam("4465", 0x4465);       // 29F9: call 0x4465 — unported
         Ds.W(0x5377, 0);                   // 29FC: mov word [5377],0
@@ -60,6 +61,7 @@ public sealed partial class SceneSystem
     /// </summary>
     private void TableLookup30E8()
     {
+        SceneSystem.HotSpot = "TableLookup30E8";
         ushort dh = (ushort)((Dx >> 8) & 0xFF);   // 30E8: mov AL,DH; 30EA: xor AH,AH
         Si = (ushort)(2 * dh);                       // 30EC: shl AX,1; 30EE: mov SI,AX
         ushort entry = Ds.W((ushort)(0x1396 + Si)); // 30F0: mov SI,[SI+0x1396]
@@ -72,6 +74,7 @@ public sealed partial class SceneSystem
     /// <summary>017E:2A20..2A2A — set the scene flag bit; pick the gate path.</summary>
     private void Path2A20()
     {
+        SceneSystem.HotSpot = "Path2A20";
         Ds.B(0x53E6, (byte)(Ds.B(0x53E6) | 1)); // 2A20: or byte [53E6],1
         if ((Ds.B(0x11D2) & 3) != 0)              // 2A25: test byte [11D2],3
         {
@@ -89,6 +92,7 @@ public sealed partial class SceneSystem
     /// </summary>
     private void Block2A2C()
     {
+        SceneSystem.HotSpot = "Block2A2C";
         // 2A2C: push DS; pop ES — ES=DS is a no-op in the model
         for (int k = 0; k < 0x384; k++)      // 2A2E-2A36: mov DI,0x185B; mov CX,0x384; xor AX,AX; rep stosw
         {
@@ -104,6 +108,7 @@ public sealed partial class SceneSystem
     /// <summary>017E:2A48..2A5D — fetch element 0x24, clear the C416 word, stage ES.</summary>
     private void Block2A48()
     {
+        SceneSystem.HotSpot = "Block2A48";
         Seam("4563", 0x4563);       // 2A48: call 0x4563 — unported
         FetchSetElement(0x24);                  // 2A4B: mov AX,0x24; call 0x94A7
         Ds.W(0xC416, 0);                   // 2A51: mov word [C416],0
@@ -114,6 +119,7 @@ public sealed partial class SceneSystem
     /// <summary>017E:2A5E..2A73 — the gated alternative: pattern block, 9776 driver, 2A48 block.</summary>
     private void Path2A5E()
     {
+        SceneSystem.HotSpot = "Path2A5E";
         Block2A74();          // 2A5E: call 0x2A74
         DriverCall9776();             // 2A61: call 0x9776
         Block2A48();          // 2A64: call 0x2A48
@@ -129,6 +135,7 @@ public sealed partial class SceneSystem
     /// </summary>
     private void Block2A74()
     {
+        SceneSystem.HotSpot = "Block2A74";
         Seam("4706", 0x4706);       // 2A74: call 0x4706 — unported
         Block2AA3();                         // 2A77: call 0x2AA3
         EsSeg = Ds.W(0x5FEC);            // 2A7A: mov ES,[5FEC]
@@ -156,6 +163,7 @@ public sealed partial class SceneSystem
     /// </summary>
     public void Block2AA3()
     {
+        SceneSystem.HotSpot = "Block2AA3";
         CountFamily("2AA3");
         Ds.B(0x11D7, 1);                       // 2AA3: mov byte [11D7],1
         byte bl = Pattern2B7F();            // 2AA8: call 0x2B7F — Bx becomes 0x3900|pattern
@@ -229,6 +237,7 @@ public sealed partial class SceneSystem
     /// </summary>
     private void Block2B94()
     {
+        SceneSystem.HotSpot = "Block2B94";
         Ax = 0x28;                              // 2B94: mov AX,0x28
         Ds.B(0x5FDB, (byte)(Ax & 0xFF)); // 2B97: mov byte [5FDB],AL — AL=0x28
         FetchSetElement(0x28);                  // 2B9A: call 0x94A7 — preserves BX/SI
@@ -241,6 +250,7 @@ public sealed partial class SceneSystem
     /// <summary>017E:2BAB..2BCA — the 0x440C blit pair (first far slot of the family).</summary>
     private void Block2BAB()
     {
+        SceneSystem.HotSpot = "Block2BAB";
         Cx = 0xF0;                              // 2BAB: mov CX,0xF0
         Bx = 0x180;                                // 2BAE: mov BX,0x180
         FarCall(0x440C);                            // 2BB1: call far [440C] — unregistered → auto-seam
@@ -254,6 +264,7 @@ public sealed partial class SceneSystem
     /// <summary>017E:2BCB..2BEA — the 0x449C blit pair (second far slot of the family).</summary>
     private void Block2BCB()
     {
+        SceneSystem.HotSpot = "Block2BCB";
         Cx = 0xF0;                              // 2BCB: mov CX,0xF0
         Bx = 0x180;                                // 2BCE: mov BX,0x180
         FarCall(0x449C);                            // 2BD1: call far [449C] — unregistered → auto-seam
@@ -276,6 +287,7 @@ public sealed partial class SceneSystem
     /// </summary>
     private void Region2_2BF1()
     {
+        SceneSystem.HotSpot = "Region2_2BF1";
         Block2CEB();                                      // 2BF1: call 0x2CEB
         Bx = Ds.W(0x0002);                          // 2BF4: mov BX,[2]
         bool cascade = Bx == 0x2005;           // 2BF8: cmp BX,0x2005; je 0x2C00
@@ -333,6 +345,7 @@ public sealed partial class SceneSystem
     /// </summary>
     public void Block2C53()
     {
+        SceneSystem.HotSpot = "Block2C53";
         CountFamily("2C53");
         FetchSetElement(0x33);                  // 2C53: mov AX,0x33; call 0x94A7 — preserves CX
         // Inline 0x2C97 block:
@@ -361,6 +374,7 @@ public sealed partial class SceneSystem
     /// </summary>
     private void Block2CAB()
     {
+        SceneSystem.HotSpot = "Block2CAB";
         Ax = 0;                              // 2CAB: xor AX,AX
         Dispatch9665();                        // 2CAD: call 0x9665
         Dx = (ushort)(Dx + 6);              // 2CB0: add DX,6
@@ -389,6 +403,7 @@ public sealed partial class SceneSystem
     /// <summary>017E:2CEB..2CFA — fill the 0x2D-word sentinel region at 0x5421 with 0xFFFF.</summary>
     private void Block2CEB()
     {
+        SceneSystem.HotSpot = "Block2CEB";
         // 2CEB: push DS; pop ES — ES=DS is a no-op in the model
         for (int k = 0; k < 0x2D; k++)      // 2CEC-2CF8: mov DI,0x5421; mov CX,0x2D; rep stosw (AX=0xFFFF)
         {
@@ -407,6 +422,7 @@ public sealed partial class SceneSystem
     /// </summary>
     public void ScenePump9418()
     {
+        SceneSystem.HotSpot = "ScenePump9418";
         CountFamily("9418");
         Ax = (ushort)((Ax & 0xFF00) | 0x0C); // 9418: mov AL,0x0C — AL-only write
         EsSeg = Ds.W(0x5FEE);            // 941A: mov ES,[5FEE]
@@ -422,6 +438,7 @@ public sealed partial class SceneSystem
     /// </summary>
     public void DriverCall9439()
     {
+        SceneSystem.HotSpot = "DriverCall9439";
         CountFamily("9439");
         Ax = Ds.W(0x5FEC);                  // 9439: mov AX,[5FEC] — live-confirmed
         if (Ax != Ds.W(0x5FEE))             // 943C: cmp AX,[5FEE]; 9440: je 0x9446
@@ -439,6 +456,7 @@ public sealed partial class SceneSystem
     /// </summary>
     public void DriverSequence944D(ushort w3)
     {
+        SceneSystem.HotSpot = "DriverSequence944D";
         CountFamily("944D");
         Ds.B(0x60AF, 0x80);                 // 944D: mov byte [60AF],0x80
         ushort savedAx = Ax, savedDx = Dx;    // 9452-9453: push AX; push DX
@@ -463,6 +481,7 @@ public sealed partial class SceneSystem
     /// <summary>017E:965D..9664 — push BX/DX; call 0x9594 (the word-list pair dispatcher); pop.</summary>
     private void Dispatch965D()
     {
+        SceneSystem.HotSpot = "Dispatch965D";
         ushort savedBx = Bx, savedDx = Dx;
         DispatchWordListPair();            // = the 0x9594 port (SceneSystem.cs)
         Bx = savedBx; Dx = savedDx;
@@ -471,6 +490,7 @@ public sealed partial class SceneSystem
     /// <summary>017E:9665..966C — push BX/DX; call 0x966D; pop. AX is NOT saved — it propagates.</summary>
     private void Dispatch9665()
     {
+        SceneSystem.HotSpot = "Dispatch9665";
         CountFamily("9665");
         ushort savedBx = Bx, savedDx = Dx;
         Dispatch966D();
@@ -484,6 +504,7 @@ public sealed partial class SceneSystem
     /// </summary>
     private void Dispatch966D()
     {
+        SceneSystem.HotSpot = "Dispatch966D";
         EsSeg = Ds.W(0x5FF0);                 // 966D: mov ES,[5FF0]
         Si = Ds.W(0x5FD7);                    // 9671: lds SI,[5FD7] — the DS swap is invisible
         Bp = (ushort)(Ax << 1);               // 9675-9677: mov BP,AX; shl BP,1 — no mask
@@ -507,6 +528,7 @@ public sealed partial class SceneSystem
     /// <summary>017E:9776..9785 — ES=[5FF4]; call far [4430]. Unregistered → auto-seam.</summary>
     public void DriverCall9776()
     {
+        SceneSystem.HotSpot = "DriverCall9776";
         CountFamily("9776");
         EsSeg = Ds.W(0x5FF4); // 9776-9777: push DS; mov ES,[5FF4] — DS swap invisible
         FarCall(0x4430);            // 977F: call far SS:[4430] → 1CFC:0121 — unregistered → auto-seam
@@ -515,6 +537,7 @@ public sealed partial class SceneSystem
     /// <summary>017E:9796..97A1 — SI=0x1440; ES=[5FF0]; call far [4428]. Unregistered → auto-seam.</summary>
     public void DriverCall9796()
     {
+        SceneSystem.HotSpot = "DriverCall9796";
         CountFamily("9796");
         Si = 0x1440;                      // 9796: mov SI,0x1440
         EsSeg = Ds.W(0x5FF0);             // 9799: mov ES,[5FF0]
@@ -528,6 +551,7 @@ public sealed partial class SceneSystem
     /// </summary>
     public void RefreshSceneContent7B9E()
     {
+        SceneSystem.HotSpot = "RefreshSceneContent7B9E";
         CountFamily("7B9E");
         Seam("4232", 0x4232);       // 7B9E: call 0x4232 — unported
         if (Ds.W(0x53E2) == 0xFFFF) return; // 7BA1-7BA7: cmp AX,0xFFFF; je 0x7BD3 (bare ret)

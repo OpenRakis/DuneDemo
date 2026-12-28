@@ -25,7 +25,9 @@ namespace DuneRepro.Engine.Runtime;
 public sealed class DsPage
 {
     private readonly RealMem _mem;
-    private readonly int _base; // linear address of the window's segment base
+    private int _base; // linear address of the window's segment base (mutable: the
+                       // 9594 walk's `lds SI,[5FD7]` DS-swap is emulated by
+                       // re-anchoring this window at the staged block segment)
 
     /// <summary>Standalone 64 KiB page (tests): own memory, base 0.</summary>
     public DsPage() : this(new RealMem(), 0)
@@ -41,6 +43,15 @@ public sealed class DsPage
 
     /// <summary>The segment this window is anchored at (DS value on the target).</summary>
     public int BaseSegment => _base >> 4;
+
+    /// <summary>Re-anchor the window at a new segment base — the model's
+    /// equivalent of the target swapping DS (or ES) to a different segment,
+    /// e.g. the 9594 `lds SI,[5FD7]` that points DS at the staged block
+    /// segment [5FD9].</summary>
+    public void Rebase(int baseSeg)
+    {
+        _base = (baseSeg << 4) & 0xFFFF0;
+    }
 
     /// <summary>The raw 1 MiB image backing this window. Native 1CFC ports
     /// index their `source` parameter by 16-bit offset; for a base-0 window

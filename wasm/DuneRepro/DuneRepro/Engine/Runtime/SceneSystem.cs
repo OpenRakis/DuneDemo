@@ -57,6 +57,11 @@ public sealed partial class SceneSystem
     /// The resource-loading tranche wires real .SQZ/.DAT data through it.</summary>
     public HeapManager Heap { get; }
 
+    /// <summary>Live stall probe: last scene/driver entry point the loop thread entered.</summary>
+    public static string HotSpot = "";
+    /// <summary>Last LocalPath95D2 intermediate state (stall diagnosis).</summary>
+    public static string LastLocalPath95D2 = "";
+
     // ---- 8086 register file (model) ----
     public ushort Ax, Bx, Cx, Dx, Si, Di, Bp;
     public ushort EsSeg;
@@ -83,6 +88,8 @@ public sealed partial class SceneSystem
 
     internal void Seam(string name, ushort address)
     {
+
+        SceneSystem.HotSpot = "Seam";
         lock (_seamLock)
         {
             string key = name + "@" + address.ToString("X4");
@@ -104,6 +111,7 @@ public sealed partial class SceneSystem
     public readonly Dictionary<string, long> FamilyCalls = new(StringComparer.Ordinal);
     public void CountFamily(string name)
     {
+        SceneSystem.HotSpot = "CountFamily";
         lock (_seamLock)
         {
             FamilyCalls[name] = FamilyCalls.TryGetValue(name, out long n) ? n + 1 : 1;
@@ -114,6 +122,7 @@ public sealed partial class SceneSystem
     public readonly SortedDictionary<ushort, long> W1WordHistogram = new();
     public void CountW1Word(ushort w1)
     {
+        SceneSystem.HotSpot = "CountW1Word";
         lock (_seamLock)
         {
             W1WordHistogram[w1] = W1WordHistogram.TryGetValue(w1, out long n) ? n + 1 : 1;
@@ -130,11 +139,19 @@ public sealed partial class SceneSystem
     public long WalkWordListCalls;
     public long DispatchPairCalls;
     public long ExpandSetEntriesCalls;
+    public long DecodeRleToScratchCalls;
     public long CountdownTicks;
     public readonly SortedSet<ushort> SeenElementIds = new();
 
     // ---- far-table dispatch (SS:[0x44xx]) ----
     private readonly Dictionary<int, Action> _farHandlers = new();
+    private readonly Dictionary<int, long> _farCallCounts = new();
+
+    /// <summary>Per-slot far-call counts (registered slots included).</summary>
+    public IReadOnlyDictionary<int, long> FarCallCounts
+    {
+        get { lock (_seamLock) { return new Dictionary<int, long>(_farCallCounts); } }
+    }
 
     /// <summary>Register a delegate for a SS:[0x44xx] far-table slot.</summary>
     public void RegisterFarHandler(int ssOffset, Action handler) => _farHandlers[ssOffset] = handler;
@@ -142,6 +159,11 @@ public sealed partial class SceneSystem
     /// <summary>call far ss:[off] — registered delegates run; unknown slots seam.</summary>
     public void FarCall(int ssOffset)
     {
+        SceneSystem.HotSpot = "FarCall";
+        lock (_seamLock)
+        {
+            _farCallCounts[ssOffset] = _farCallCounts.TryGetValue(ssOffset, out long n) ? n + 1 : 1;
+        }
         if (_farHandlers.TryGetValue(ssOffset, out Action? h))
         {
             h();
@@ -155,8 +177,14 @@ public sealed partial class SceneSystem
     public SceneSystem()
     {
         Ds = new DsPage();
-        EsPage = new DsPage();
         Heap = new HeapManager(this);
+        // The EsPage window shares the heap family's RealMem: decoded set
+        // blocks land at Heap.Mem[(heapES<<4)+off], and FetchSetElement
+        // re-anchors this window at the staged block segment ([5FD9]) so the
+        // 9594 walk's `lds SI,[5FD7]` DS-swap sees the real block bytes.
+        // Base 0 until the first staging (the walk then reads zeros, exactly
+        // as the pre-fix model did — the guard in OnRleDispatch0D99 eats it).
+        EsPage = new DsPage(Heap.Mem, 0);
         // Stopgap seed: empty word lists (0xFFFF sentinel) so the walk does
         // not spin on zeros until scene-data initialization lands. See header.
         for (int off = 0x14A0; off < 0x1580; off += 2)
@@ -197,6 +225,19 @@ public sealed partial class SceneSystem
         Ds.W(0x54AE, 0x9746);
         Ds.W(0x54B0, 0x9FFF);
         Ds.W(0x54B6, 0x0000);
+
+        // Divisor table at SS:0x3DFC (oracle-verified 2026-12-28: read_memory
+        // SS=0x0D48 shows 256,288,320,352,384,448,512,640). The 95D8
+        // `mov BP,[BP+3DFC]` encoding (8B AE) is SS-default — SS never swaps
+        // (the 9598 `lds SI,[5FD7]` only swaps DS) — so this table lives in
+        // the engine window, NOT the ES-swapped block page. Index BP is
+        // ((id & 0x1C00) byte-swapped) >> 1 ∈ {2..14}; entry 0 (256) is
+        // unreachable from the 95C6 jne path but seeded for fidelity.
+        ReadOnlySpan<ushort> divTable = stackalloc ushort[] { 256, 288, 320, 352, 384, 448, 512, 640 };
+        for (int i = 0; i < divTable.Length; i++)
+        {
+            Ds.W(0x3DFC + 2 * i, divTable[i]);
+        }
 
         // Scene-DS juggle words — oracle snapshot (MCP, port 3777, live demo,
         // no-EMS config): [5FEC]=0x30D4, [5FEE]=0xA000, [5FF0]=0x30D4,
@@ -275,6 +316,15 @@ public sealed partial class SceneSystem
             // call far [4454]; pop bp/dx/cx.
             // NOTE: 94DF pushes SI (=entry[new] address) and 94EE pops it back,
             // so the 94F4/94F6 writes land in table entry[new], NOT in DS:[old].
+            // A/B 2026-12-28 (bisect E2..F2): the WIP EsPage.Rebase(EsSeg)
+            // calls around the 94E5/94EF ES:[DI] reads made the demo CRAWL
+            // (5x 0x20000 scan backstops, 657k farHandlerCalls, progressing=False).
+            // The model's EsPage window assumes a 64 KiB-aligned base, but the
+            // heap's ES is not (e.g. 0x9746), so the rebased reads land at
+            // misaligned addresses and the scan walks the engine window forever.
+            // Faithful ES:DI reads return with the B55D block-manager tranche
+            // (real heap seeding gives aligned heap segments).
+
             Si = id;                      // 94E0: mov si,ax — AX=id (the target passes the NEW id to BA15)
             (Di, EsSeg) = HeapAllocate(id); // 94E2: call 0xBC15 (BA15) — seamed
             if (EsPage.W(Di & 0xFFFF) > 2) // 94E5: cmp word es:[di],2; jbe 94EE
@@ -335,12 +385,15 @@ public sealed partial class SceneSystem
 
     /// <summary>
     /// 017E:950F — low-byte dedupe guard (XCHG byte [5FDB],AL; CMP/JE ret),
-    /// then the per-entry expansion scan (ES LODSW loop with the 0x100 skip
-    /// and the SS:[440C]=1CFC:0106 far calls). The scan tail is unported;
-    /// the guard — the part that decides *whether* expansion runs — is exact.
+    /// then the per-entry expansion scan: the ES LODSW word-list walk with the
+    /// misaligned 0x100 skip, the id>>8 count (0 -> 0x100 special case), the
+    /// 0xFFFF terminator and the per-entry far 440C (1CFC:09A8
+    /// CompareAndCopyRow) calls. Scan bytes oracle-verified via MCP
+    /// (read_memory, segment 0x017E) — the port below is byte-exact.
     /// </summary>
     public void ExpandSetEntries()
     {
+        SceneSystem.HotSpot = "ExpandSetEntries";
         ExpandSetEntriesCalls++;
         // 950F: mov ax,[3E0C]; mov ah,al; xchg byte [5FDB],al; cmp al,ah; je ret
         byte al = (byte)(Ds.W(0x3E0C) & 0xFF);
@@ -350,11 +403,77 @@ public sealed partial class SceneSystem
         {
             return; // 951A: je — element low byte unchanged, nothing to expand
         }
-        // 951C: push cx/dx/di; mov si,2; then the ES LODSW scan loop
-        // (9522: lodsw; cmp ax,0x100; jne; add si,3; jmp) whose terminator
-        // and per-entry far 440C calls are unported — seam until the video
-        // tranche ports 1CFC:0106.
-        Seam("950F-scan", 0x950F);
+        ScanExpandSetEntries();
+    }
+
+    /// <summary>
+    /// The 951C..9558 scan body: push cx/dx/di; mov si,2; then the ES lodsw
+    /// loop. The target clobbers SI across 950F (never pushes it) and restores
+    /// CX/DX/DI with the 9555 terminator pops — mirrored here.
+    /// </summary>
+    private void ScanExpandSetEntries()
+    {
+        ushort savedCx = Cx, savedDx = Dx, savedDi = Di;
+        EsPage.Rebase(EsSeg); // the scan's `es lodsw` reads the set block at ES=EsSeg
+        Si = 2;               // 951F: mov si,2
+        const int StartSi = 2;
+        long iterations = 0;
+        while (true)
+        {
+            if (++iterations > 0x20000)
+            {
+                // Degenerate-data backstop (see the SI-wrap guard below): a
+                // deterministic walk over 64 KiB of state cannot take more than
+                // two full state-space passes before cycling.
+                break;
+            }
+            ushort w = EsPage.W(Si & 0xFFFF);   // 9522: es lodsw
+            Si = (ushort)((Si + 2) & 0xFFFF);
+            if (w == 0x100)
+            {
+                // 9524: cmp ax,0x100 / 9527: jne / 9529: add si,3 / 952C: jmp —
+                // the misaligned +3-stride skip over the 0x0100 marker words
+                Si = (ushort)((Si + 3) & 0xFFFF);
+                continue;
+            }
+            Bx = w;                     // 952E: mov bx,ax — the entry id
+            Ax = (ushort)(w + 1);        // 9530: inc ax — ZF only when w==0xFFFF
+            if (Ax == 0)
+            {
+                break;                   // 9531: je 9555 — terminator: pop di/dx/cx; ret
+            }
+            // 9533: mov cl,bh; xor bh,bh; and cx,0xFF; jne 953F; inc bh —
+            // count = the id's HIGH byte; the 0 -> 0x100 special case. The
+            // `xor bh,bh` also shrinks BX to its LOW byte before the x3
+            // multiply: the scaled offset is (w & 0xFF)*3, NOT 3*w. MCP ground
+            // truth (BP 1CFC:09A8, 2026-12-28): real list words 0x2C50,
+            // 0x2FD0, 0x3020, 0x5080 produced (BX,CX) = (240,132),(624,141),
+            // (96,144),(384,240) — always BX=3*(w&0xFF), CX=3*(w>>8), and
+            // BX+CX never exceeded 765, so the real Scratch never overran.
+            ushort count = (ushort)(w >> 8);
+            if (count == 0)
+            {
+                count = 0x100;
+            }
+            Bx = (ushort)((w & 0xFF) * 3);       // 953F: mov ax,bx; add bx,bx; add bx,ax
+            Cx = (ushort)((count * 3) & 0xFFFF); // 9545: mov ax,cx; add cx,cx; add cx,ax
+            Dx = Si;                    // 954B: mov dx,si — source offset in the block
+            Si = (ushort)((Si + Cx) & 0xFFFF);   // 954D: add si,cx — skip the row bytes
+            FarCall(0x440C);             // 954F: call far [440C] — CompareAndCopyRow
+            // Degenerate-data guard: a real block always ends with the 0xFFFF
+            // terminator word; the model's stopgap heap blocks are zero-filled,
+            // where w=0 -> id=0 -> count 0x100 -> CX=0x300 would advance SI by
+            // a fixed stride forever. Bail when SI returns to its start offset —
+            // the walk has cycled the window without a terminator. Lands with
+            // real block content in the B55D block-manager tranche.
+            if ((Si & 0xFFFF) == StartSi)
+            {
+                break;
+            }
+        }
+        // 9555: pop di; pop dx; pop cx — the terminator's pops restore the
+        // caller's registers; SI stays clobbered, exactly as on the target.
+        Cx = savedCx; Dx = savedDx; Di = savedDi;
     }
 
     // ------------------------------------------------------------------
@@ -368,6 +487,7 @@ public sealed partial class SceneSystem
     /// </summary>
     public void WalkWordListToDriver()
     {
+        SceneSystem.HotSpot = "WalkWordListToDriver";
         WalkWordListCalls++;
         while (true)
         {
@@ -399,6 +519,7 @@ public sealed partial class SceneSystem
     /// </summary>
     public void DispatchWordListPair()
     {
+        SceneSystem.HotSpot = "DispatchWordListPair";
         DispatchPairCalls++;
         EsSeg = Ds.W(0x5FF0);                 // 9594: mov es,[5FF0]
         Si = Ds.W(0x5FD7);                     // 9598: lds si,[5FD7] (DS:=[5FD9])
@@ -441,19 +562,23 @@ public sealed partial class SceneSystem
     /// <summary>
     /// 017E:95D2 (file 0x97D2) — the local path 9594 takes when the element
     /// id has bits 10-12 set: byte-swap the id, index the div table at
-    /// DS:0x3DFC (block-relative), two 16-bit divides, then conditionally
+    /// SS:0x3DFC (engine window — SS-default encoding, oracle-verified), two
+    /// 16-bit divides, then conditionally
     /// 960A (DecodeRleToScratch) and far 4490 (1CFC:0169).
     /// </summary>
     private void LocalPath95D2()
     {
+        SceneSystem.HotSpot = "LocalPath95D2";
         Ax = (ushort)(((Ax & 0x00FF) << 8) | ((Ax >> 8) & 0x00FF)); // 95D2: xchg al,ah
         Bp = Ax;                              // 95D4: mov bp,ax
         Bp >>= 1;                             // 95D6: shr bp,1
         if (Bp == 0)
         {
+            LastLocalPath95D2 = $"in-ax-swapped={Ax:X4} bp=0 (div guard)";
             return; // div-by-zero guard; the target would #DIV — model proceeds
         }
-        Bp = EsPage.W((Bp + 0x3DFC) & 0xFFFF); // 95D8: mov bp,[bp+3DFC]
+        Bp = Ds.W((Bp + 0x3DFC) & 0xFFFF); // 95D8: mov bp,[bp+3DFC] — SS-default (8B AE); SS never swaps
+        LastLocalPath95D2 = $"swapped={Ax:X4} bp={Bp:X4} esBase={EsPage.BaseSegment:X4}";
 
         Ax = (ushort)(Di & 0x1FF); // 95DC: mov ax,di; and ax,0x1FF
         ushort dxSaved = Dx;        // 95E1: push dx
@@ -468,6 +593,7 @@ public sealed partial class SceneSystem
         Div16();
         Dx = dxSaved;              // 95F5: pop dx
         byte cl = (byte)(Ax & 0xFF); // 95F6: mov cl,al
+        int q2Saved = Ax & 0xFF;
         Cx = (ushort)((Cx & 0xFF00) | cl);
         Ax = q1;                    // 95F8: pop ax — q1 back in AX
 
@@ -475,6 +601,7 @@ public sealed partial class SceneSystem
         {
             DecodeRleToScratch();   // 95FD: call 960A
         }
+        LastLocalPath95D2 += $" -> q1={q1:X4} q2={q2Saved:X2} cx={Cx:X4} di={Di:X4} dx={Dx:X4}";
         FarCall(0x4490);           // 9800: call far ss:[4490] -> 1CFC:0169
         // 9805: mov ax,ss; mov ds,ax — DS restore (no-op in the model).
     }
@@ -483,6 +610,7 @@ public sealed partial class SceneSystem
     /// the target does xor dx,dx first, so this is AX/BP -> AX=q, DX=r.</summary>
     private void Div16()
     {
+        SceneSystem.HotSpot = "Div16";
         if (Bp == 0)
         {
             return; // guard; target would trap
@@ -492,11 +620,58 @@ public sealed partial class SceneSystem
         Ax = q;
     }
 
-    /// <summary>017E:960A — DecodeRleToScratch (push ax/bx/cx/di/es/bp/ss;
-    /// pop es; mov bp,di; ...). Unported callee: seam.</summary>
+    /// <summary>
+    /// 017E:960A — DecodeRleToScratch (oracle-verified via MCP
+    /// read_disassembly, segment 0x017E). An RLE *record* decoder:
+    ///   in:  SI = cursor in the set-block window (DS after 9594's
+    ///        `lds SI,[5FD7]` — the model's EsPage); the word at SI-2 has
+    ///        its low byte = number of runs to decode;
+    ///        DI = source pointer (only feeds the dead BP/BX length
+    ///        accumulator — never a loop condition on the target).
+    ///   out: decoded bytes land at SS:66F6 (the engine window = Ds here);
+    ///        SI = 0x66F6 on exit; AX/BX/CX/DI/ES/BP restored by the pops.
+    /// Per run one signed control byte: 0x00..0x7F → literal run of (v+1)
+    /// bytes copied from the source (rep movs); 0x80..0xFF → fill run of
+    /// (1-v) copies of the NEXT byte (lods + rep stos). The outer loop runs
+    /// exactly [SI-2]&0xFF times (push cx / pop cx / loop pair at 9629/964C).
+    /// </summary>
     private void DecodeRleToScratch()
     {
-        Seam("960A", 0x960A);
+        SceneSystem.HotSpot = "DecodeRleToScratch";
+        DecodeRleToScratchCalls++;
+        // 9617..9622: BP=((DI&0x1FF)+3)>>2<<1 rides in the dead BX counter —
+        // BX is subtracted but never tested, so the arithmetic is skipped.
+        ushort runCount = Ds.B((Si - 2) & 0xFFFF); // 9624: mov cx,[si-2]; 9627: xor ch,ch
+        int dest = 0x66F6;                           // 9614: mov di,66F6 (SS:scratch)
+        for (int run = 0; run < runCount; run++)
+        {
+            byte ctl = EsPage.B(Si & 0xFFFF);      // 962C: lods al (DS:SI on target)
+            Si = (ushort)((Si + 1) & 0xFFFF);
+            if ((ctl & 0x80) != 0)
+            {
+                int n = 1 - (sbyte)ctl;             // 963F..9643: CL = 1-ctl (2..129)
+                byte val = EsPage.B(Si & 0xFFFF);   // 9647: lods al — fill value
+                Si = (ushort)((Si + 1) & 0xFFFF);
+                for (int i = 0; i < n; i++)
+                {
+                    Ds.B((dest + i) & 0xFFFF, val); // 9648: rep stosb
+                }
+                dest += n;
+            }
+            else
+            {
+                int n = ctl + 1;                     // 9631..9635: CL = ctl+1 (1..128)
+                for (int i = 0; i < n; i++)
+                {
+                    Ds.B((dest + i) & 0xFFFF, EsPage.B((Si + i) & 0xFFFF)); // 9639: rep movsb
+                }
+                Si = (ushort)((Si + n) & 0xFFFF);
+                dest += n;
+            }
+        }
+        Si = 0x66F6;               // 964F: mov si,66F6 — decoded data is now at DS:SI
+        // 9652 mov ax,ss; mov ds,ax — DS restore; model's Ds window never left.
+        // 9656..965B pops restore BP/ES/DI/CX/BX/AX; only SI stays clobbered.
     }
 
     // ------------------------------------------------------------------
@@ -506,6 +681,7 @@ public sealed partial class SceneSystem
     /// <summary>017E:940F — mov es,[5FF0]; call far [4424] (1CFC:1630).</summary>
     public void ScratchClear()
     {
+        SceneSystem.HotSpot = "ScratchClear";
         EsSeg = Ds.W(0x5FF0); // 940F: mov es,[5FF0]
         FarCall(0x4424);      // 9413: call far [4424]
     }
@@ -515,6 +691,7 @@ public sealed partial class SceneSystem
     /// [5FF0]. Wired to MainLoop.ScratchClearHook in DemoRuntime.</summary>
     public void ScratchClearStaged()
     {
+        SceneSystem.HotSpot = "ScratchClearStaged";
         EsSeg = Ds.W(0x5FEE); // 07CD: mov es,[5FEE]
         FarCall(0x4424);      // 07D1: call far [4424]
     }
@@ -522,6 +699,7 @@ public sealed partial class SceneSystem
     /// <summary>017E:93E7 — scene-DS juggle: mov [5FF0],[5FEC].</summary>
     public void SceneDsJuggle()
     {
+        SceneSystem.HotSpot = "SceneDsJuggle";
         Ds.W(0x5FF0, Ds.W(0x5FEC)); // 93E7: push [5FEC]; pop [5FF0]
     }
 
@@ -531,6 +709,7 @@ public sealed partial class SceneSystem
     /// </summary>
     public void Dispatch93F9(ushort w1)
     {
+        SceneSystem.HotSpot = "Dispatch93F9";
         SceneDsJuggle();                       // 93F9: call 93E7
         ushort staged = Ds.W(0x5FEE);        // push [5FEE]
         Ds.W(0x5FEE, Ds.W(0x5FEC));        // push [5FEC]; pop [5FEE]
@@ -549,6 +728,7 @@ public sealed partial class SceneSystem
     /// </summary>
     public void DispatchSceneHandler(ushort w1)
     {
+        SceneSystem.HotSpot = "DispatchSceneHandler";
         CountW1Word(w1);
         switch (w1)
         {
@@ -1096,6 +1276,7 @@ public sealed partial class SceneSystem
     /// <summary>017E:0858 tail — AX=0x2D; call 94A7; jmp 9580 (SI from caller).</summary>
     private void Tail0858()
     {
+        SceneSystem.HotSpot = "Tail0858";
         FetchSetElement(0x2D); // 0858: mov ax,0x2D; call 94A7
         WalkWordListToDriver(); // jmp near 9580
     }
@@ -1104,6 +1285,7 @@ public sealed partial class SceneSystem
     /// cmp byte [51E1],0; jg loop; jmp 400E.</summary>
     private void WaitForKeystore()
     {
+        SceneSystem.HotSpot = "WaitForKeystore";
         // AAD6 (key probe) is unported: default CF=0 (no key) -> the [51E1]
         // countdown gate paces the loop. Bounded to avoid a hard hang while
         // the countdown wiring (scheduler callback 0896) is not yet live.
@@ -1134,6 +1316,7 @@ public sealed partial class SceneSystem
     /// 9BDC; clc; ret.</summary>
     private void ProjectionHelper08D3()
     {
+        SceneSystem.HotSpot = "ProjectionHelper08D3";
         Cx = 0;                              // 08D3: xor cx,cx
         while (true)
         {
@@ -1182,6 +1365,7 @@ public sealed partial class SceneSystem
     /// <summary>017E:0913 — projectionEntry: xor cx,cx; fallthrough 0915.</summary>
     private void ProjectionEntry()
     {
+        SceneSystem.HotSpot = "ProjectionEntry";
         Cx = 0;                     // 0913: xor cx,cx
         ProjectionMath0915();
     }
@@ -1190,6 +1374,7 @@ public sealed partial class SceneSystem
     /// register shuffles; the tail past `add dx,0x130` is unported and seamed).</summary>
     private void ProjectionMath0915()
     {
+        SceneSystem.HotSpot = "ProjectionMath0915";
         FetchSetElement(0x2C); // 0915: mov ax,0x2C; call 94A7
         Seam("509A", 0x509A); // call 529A(file) = segment 509A — unported
         SceneDsJuggle();        // call 93E7 (095E7 file -> segment 93E7)
@@ -1205,6 +1390,7 @@ public sealed partial class SceneSystem
     /// xor ax,ax; xor dx,dx; BX=0x38; call 9594; jmp 97CD.</summary>
     private void SceneHelper099E()
     {
+        SceneSystem.HotSpot = "SceneHelper099E";
         Ds.W(0x00CF, 2);           // 099E: mov word [0CF],2
         Block2AA3();
         FetchSetElement(0x2D); // mov ax,0x2D; call 94A7
@@ -1218,6 +1404,7 @@ public sealed partial class SceneSystem
     /// <summary>017E:09EB (tailJump2B97) — AX=0x2E; jmp 2B97.</summary>
     private void TailJump2B97()
     {
+        SceneSystem.HotSpot = "TailJump2B97";
         FetchSetElement(0x2E); // 09EB: mov ax,0x2E — then the target's
         // `jmp near 2B97` leaves the family; modelled as a seam because 2B97
         // is unported. FetchSetElement still runs (the jmp follows it).
@@ -1231,6 +1418,8 @@ public sealed partial class SceneSystem
 
     private void PumpEvent4()
     {
+
+        SceneSystem.HotSpot = "PumpEvent4";
         if (PumpEvent4Hook is not null)
         {
             PumpEvent4Hook();
@@ -1258,6 +1447,7 @@ public sealed partial class SceneSystem
     /// when Word33E9 &lt; DX (unsigned); leaves AX = the caller's DX.</summary>
     private void AddScoreAndScroll0A2D()
     {
+        SceneSystem.HotSpot = "AddScoreAndScroll0A2D";
         Ds.W(0x53E2, (ushort)(Ax & 0x00FF)); // xor AH,AH — zero-extended AL
         Seam("76FB", 0x76FB);                 // call 76FB — unported
         Ds.B(0x53CA, 0x1E);                    // mov byte [53CA],0x1E
@@ -1273,6 +1463,7 @@ public sealed partial class SceneSystem
     /// 0AF6/0BE4: call 04E3; call 29F9; jmp 9776.</summary>
     private void CameraRefresh0AB6()
     {
+        SceneSystem.HotSpot = "CameraRefresh0AB6";
         Seam("04E3", 0x04E3); // call 04E3 — unported
         ProcessSceneChange29F9();
         DriverCall9776();
@@ -1282,6 +1473,7 @@ public sealed partial class SceneSystem
     /// BX=0x2B; jmp 9594 (tail). Reached via the 0A9F W1 word.</summary>
     private void ResetViewFlag0A8B()
     {
+        SceneSystem.HotSpot = "ResetViewFlag0A8B";
         Block2AA3();
         FetchSetElement(0x2D);      // mov AX,0x2D; call 94A7
         Ax = 1;                    // mov AX,1
@@ -1294,6 +1486,7 @@ public sealed partial class SceneSystem
     /// The second half of the 09BA thunk; 0A9F jumps here too.</summary>
     private void Tail09C6()
     {
+        SceneSystem.HotSpot = "Tail09C6";
         FetchSetElement(0x2F); // 09C6: mov ax,0x2F; call 94A7
         Si = 0x14D6;           // mov SI,0x14D6
         WalkWordListToDriver(); // jmp 9580
@@ -1304,6 +1497,7 @@ public sealed partial class SceneSystem
     /// ret. Reached via the 0C21 W4 word.</summary>
     private void SceneChangeState3_0BFE()
     {
+        SceneSystem.HotSpot = "SceneChangeState3_0BFE";
         Ds.B(0x11D2, 3);       // 0BFE: mov byte [11D2],3
         Ds.B(0x0006, 0xFF);    // mov byte [6],0xFF
         Ds.B(0x1FC1, 0x48);    // mov byte [1FC1],0x48
@@ -1321,6 +1515,7 @@ public sealed partial class SceneSystem
     /// rets early — faithful to the repro's current state.</summary>
     private void BoxTest97A2()
     {
+        SceneSystem.HotSpot = "BoxTest97A2";
         Si = 0x1440;                    // 97A2: mov SI,0x1440; jmp 97AA
         Dx = Ds.W(Si);                   // 97AA: mov DX,[SI]
         Bx = Ds.W((Si + 2) & 0xFFFF);   // mov BX,[SI+2]

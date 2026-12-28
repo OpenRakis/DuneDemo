@@ -133,7 +133,15 @@ public sealed class DemoRuntime : IDisposable
         Scenes.HeapAllocateHook = id =>
         {
             Heap.LoadResourceEntry(id);
-            return (Scenes.Ds.W(0x54AC), Scenes.Ds.W(0x54AE));
+            // The target's BA15 contract at 94E5: ES:DI = the RLE payload
+            // header inside the heap buffer. LoadResourceEntry leaves exactly
+            // that pair in the heap register file (ES = the [54AE]-derived
+            // heap segment, DI = the BB58 read offset BBCE restores), so the
+            // 94EF/9503 staging sees the true {W0, block segment} descriptor
+            // the live target stages (oracle: [5FD7]=0x6A/0x144, ES alternating).
+            // A/B 2026-12-28: HEAD form ((Ds.W(54AC),Ds.W(54AE))) stalls the
+            // walk at W1 0x0AE8/cursor 134 vs 0x0CF2/cursor 194 with this — kept.
+            return Heap.LastPayload;
         };
         Music.Control.MusicEventInterpreter = id => Heap.LoadResourceEntry((ushort)id);
         // The W1 084F path keeps its music-start trigger through the scene

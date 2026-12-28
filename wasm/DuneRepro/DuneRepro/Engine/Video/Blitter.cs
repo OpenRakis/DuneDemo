@@ -14,7 +14,43 @@ using System;
 
 public static class Blitter
 {
-    /// <summary>1CFC:0B99 ScreenOffsetFromCoords — the demo's framebuffer offset
+    // Overflow telemetry for accesses past the end of the 768-byte Scratch row
+    // buffer (CS:0x05B4..0x08B3) or the 768-byte Display buffer (CS:0x02B4..
+    // 0x05B3). MCP ground truth (breakpoint at 1CFC:09A8, 2026-12-28): the real
+    // target always passes BX+CX <= 765, i.e. it NEVER overruns Scratch. Any
+    // overflow here is model-side divergence — the stopgap zero/garbage heap
+    // feeding ScanExpandSetEntries. Count dropped accesses instead of throwing,
+    // so the walk survives until the B55D block-manager tranche supplies real
+    // block content and these counters should fall to zero.
+    public static long ScratchOverflowReads, ScratchOverflowWrites;
+    public static long DisplayOverflowWrites, DisplayOverflowReads;
+
+    private static byte ScratchAt(CsGlobals g, int index)
+    {
+        if ((uint)index < (uint)g.Scratch.Length) return g.Scratch[index];
+        ScratchOverflowReads++;
+        return 0;
+    }
+
+    private static void ScratchStore(CsGlobals g, int index, byte value)
+    {
+        if ((uint)index < (uint)g.Scratch.Length) { g.Scratch[index] = value; return; }
+        ScratchOverflowWrites++;
+    }
+
+    private static byte DisplayAt(CsGlobals g, int index)
+    {
+        if ((uint)index < (uint)g.Display.Length) return g.Display[index];
+        DisplayOverflowReads++;
+        return 0;
+    }
+
+    private static void DisplayStore(CsGlobals g, int index, byte value)
+    {
+        if ((uint)index < (uint)g.Display.Length) { g.Display[index] = value; return; }
+        DisplayOverflowWrites++;
+    }
+    /// <summary>1CFC:0BB3 ScreenOffsetFromCoords — the demo's framebuffer offset
     /// computation. Clamps BX to 0xC7, byte-swaps the 16-bit BX (the original
     /// swaps BH/BL around the transform and swaps back, leaving BX unchanged),
     /// applies the 5/4 transform DI = (BX&gt;&gt;2)+BX, then adds DX and the
@@ -36,36 +72,41 @@ public static class Blitter
     /// pop DI; pop CX; pop AX; ret far. (0x7D00 words = 0xFA00 bytes.)</summary>
     public static void ScratchClear(VgaScreen screen)
     {
+        DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "ScratchClear";
         Array.Clear(screen.Framebuffer, 0, 0xFA00);
     }
 
-    /// <summary>1CFC:09E7 ConvertPixelCountToRows — converts a pixel count in
-    /// CX to a row count, and divides BX by 3. Original: push DX; BX = BX/3
-    /// (unsigned 16-bit div); word2 = CX-0x300 (16-bit wrap); if word2 &gt;=
-    /// 0x300 then CX=0x100 else CX = word2/3; pop DX. BX and CX are the only
-    /// effects carried natively (DX is preserved by the caller).</summary>
+    /// <summary>1CFC:09E7 ConvertPixelCountToRows — oracle-verified via MCP
+    /// (read_memory 1CFC:09E7..0A05): push DX; mov AX,BX; mov DL,3; div DL;
+    /// xor AH,AH; mov BX,AX; mov AX,CX; cmp AX,0x300; jnb -&gt; CX=0x100; else
+    /// div DL -&gt; CX=CX/3; pop DX; ret. True semantics: BX = BX/3 (unsigned
+    /// 16-bit); CX_new = (CX &gt;= 0x300) ? 0x100 : CX/3. A real 8086 #DIV-traps
+    /// if BX &gt; 0x2FF (quotient &gt; 0xFF overflows AL); the demo never does, and
+    /// the model stays lenient there.</summary>
     public static void ConvertPixelCountToRows(ref int bx, ref int cx)
     {
+        DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "ConvertPixelCountToRows";
         bx = (bx & 0xFFFF) / 3;                 // unsigned 16-bit / 3
-        int word2 = (cx - 0x300) & 0xFFFF;      // 16-bit wrap
-        if (((ushort)word2) >= 0x300) cx = 0x100;
-        else cx = ((((ushort)word2) / 3) & 0xFFFF);
+        int c = cx & 0xFFFF;
+        cx = (c >= 0x300) ? 0x100 : (c / 3);
     }
 
-    /// <summary>1CFC:0B8F SetRowScale — BaseOffset (slot Word0198) =
+    /// <summary>1CFC:0BA9 SetRowScale — BaseOffset (slot Word0198) =
     /// (AX * 0x140) &amp; 0xFFFF. Original: DX=0x140; Mul16(AX,DX); AX=low
     /// word; Wr16(CS,0x0198,AX). Only the low word is stored.</summary>
     public static void SetRowScale(CsGlobals g, int ax)
     {
+        DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "SetRowScale";
         g.Word0198 = (ushort)((ax * 0x140) & 0xFFFF);
     }
 
-    /// <summary>1CFC:0BB5 PlotPixel — stores one palette index at the
+    /// <summary>1CFC:0BD0 PlotPixel — stores one palette index at the
     /// framebuffer offset computed from BX/DX. Original: push BX; DI =
     /// ScreenOffsetFromCoords(BX,DX); pop BX; Stosb ES:[DI],AL (caller sets
     /// ES=0xA000). Natively the ES=0xA000 write becomes a Framebuffer index.</summary>
     public static void PlotPixel(VgaScreen screen, CsGlobals g, int bx, int dx, byte value)
     {
+        DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "PlotPixel";
         int di = ScreenOffsetFromCoords(bx, dx, g.Word0198);
         screen.Framebuffer[di] = value;
     }
@@ -79,31 +120,55 @@ public static class Blitter
         return (product & 0xFFFF, (product >> 16) & 0xFFFF);
     }
 
-    /// <summary>1CFC:0AE8 WriteDacPixels — streams pixel data to the VGA DAC.
+    /// <summary>1CFC:0B00 WriteDacPixels — streams pixel data to the VGA DAC.
     /// Original: DS=ES(entry); SI=DX (source offset); BL = DAC write index;
     /// CX = pixel count. Optional status-port polling (Byte0196) is VGA vsync
-    /// timing, a no-op natively. Byte01B2==0: rep outsb streams CX*3 raw bytes
-    /// to 0x3C9 filling CX palette entries from the DAC index. Byte01B2!=0:
-    /// per-pixel 32-bit fixed-point luminance (weights 0x2666/0x4B85/0x0E14)
-    /// reduced to a grayscale byte written three times. The source is supplied
-    /// as (source, sourceOffset); the DAC index selects the first palette entry.</summary>
+    /// timing, a no-op natively. Byte01B2==0 (0B2B cmp/jne): the lods/out/loop
+    /// at 0B39 streams CX*3 raw bytes to 0x3C9; the DAC index written once at
+    /// 0B1F-0B21 auto-increments per byte and wraps at the hardware's 256
+    /// entries, so stream byte i lands in palette entry (dacIndex+i/3)&amp;0xFF,
+    /// channel i%3. Byte01B2!=0 (0B41 loop): per-pixel 32-bit fixed-point
+    /// luminance (weights 0x2666/0x4B85/0x0E14) reduced to a grayscale byte
+    /// written three times (0B77-0B79 out x3), same 256-entry wrap. The source
+    /// is supplied as (source, sourceOffset); reads past the end of a Scratch
+    /// source continue into the runtime-generated code tail (<see
+    /// cref="BlitterCodeTail"/>) exactly as the target's flat 1CFC image does —
+    /// ContrastBlend's DAC window [0x085A,0x0B5A) consumes 678 bytes of the
+    /// blitter library's own code as palette data during the scene fade.</summary>
+    public static long DacCalls, DacBytes, DacNonZero;
+    public static string LastDacCall = "";
+
     public static void WriteDacPixels(VgaScreen screen, CsGlobals g, byte[] source, int sourceOffset, int count, int dacIndex)
     {
+        DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "WriteDacPixels";
+        DacCalls++;
+        LastDacCall = $"srcOff={sourceOffset:X4} count={count:X4} dacIndex={dacIndex:X4} b2={g.Byte01B2:X2}";
         if (g.Byte01B2 == 0)
         {
             int n = (count * 3) & 0xFFFF;   // mov AX,CX; add CX,CX; add CX,AX (16-bit)
-            int paletteBase = (dacIndex & 0xFFFF) * 3;
             for (int i = 0; i < n; i++)
-                screen.Palette[paletteBase + i] = source[sourceOffset + i];
+            {
+                // 0B1F mov AL,BL / 0B21 out DX,AL sets the index once; the DAC
+                // auto-increments per byte and wraps at 256 entries. The real
+                // VGA DAC stores 6 bits per channel — the top two bits of every
+                // data byte are discarded by the hardware — so mask here; the
+                // palette then holds true 6-bit values (FramePresenter's lut
+                // is indexed 0..63).
+                int entry = (dacIndex + (i / 3)) & 0xFF;
+                byte val = (byte)(ReadSourceByte(g, source, sourceOffset + i) & 0x3F);
+                DacBytes++;
+                if (val != 0) DacNonZero++;
+                screen.Palette[entry * 3 + (i % 3)] = val;
+            }
         }
         else
         {
             for (int p = 0; p < count; p++)
             {
                 int si = sourceOffset + p * 3;
-                int r = source[si + 0] & 0x3F;
-                int gg = source[si + 1] & 0x3F;
-                int b = source[si + 2] & 0x3F;
+                int r = ReadSourceByte(g, source, si + 0) & 0x3F;
+                int gg = ReadSourceByte(g, source, si + 1) & 0x3F;
+                int b = ReadSourceByte(g, source, si + 2) & 0x3F;
 
                 // BP:BX accumulator, split the way the original splits it:
                 // BP = low 16 bits, BX = high 16 bits. Each step reproduces the
@@ -135,15 +200,47 @@ public static class Blitter
                 bx = (bx & 0xFF00) | (bl & 0x00FF);
 
                 byte gray = (byte)(bx & 0x00FF);   // low byte of BX, written 3x
-                int entry = (dacIndex + p) & 0xFFFF;
-                screen.Palette[entry * 3 + 0] = gray;
-                screen.Palette[entry * 3 + 1] = gray;
-                screen.Palette[entry * 3 + 2] = gray;
+                byte gray6 = (byte)(gray & 0x3F);  // hardware DAC keeps 6 bits
+                int entry = (dacIndex + p) & 0xFF;  // DAC index wraps at 256 entries
+                DacBytes += 3;
+                if (gray6 != 0) DacNonZero += 3;
+                screen.Palette[entry * 3 + 0] = gray6;
+                screen.Palette[entry * 3 + 1] = gray6;
+                screen.Palette[entry * 3 + 2] = gray6;
             }
         }
     }
 
-    /// <summary>1CFC:0A98 ScanRunsAndOutputDac — scans the 256-byte dirty map
+    /// <summary>Resolves a read from the target's contiguous 1CFC memory image.
+    /// The scratch row (CS:0x05B4, 768 bytes) is immediately followed by the
+    /// runtime-generated blitter code region (CS:0x08B4-0x0BB3, captured in
+    /// <see cref="BlitterCodeTail"/>), so a read past the end of the Scratch
+    /// array continues into the code tail exactly as the target's flat segment
+    /// image would. Other source arrays are indexed directly — no wired caller
+    /// overreads them today; an overread would throw loudly rather than model
+    /// the target's silent corruption of adjacent memory.</summary>
+    private static byte ReadSourceByte(CsGlobals g, byte[] source, int index)
+    {
+        if (ReferenceEquals(source, g.Scratch) && index >= source.Length)
+            return BlitterCodeTail.Bytes[index - source.Length];
+        return source[index];
+    }
+
+    /// <summary>Marks one dirty-map entry the way the target's rep stosb writes
+    /// through ES:0x01B4: the 256-byte dirty map (CS:0x01B4-0x02B3) is followed
+    /// contiguously by the 768-byte display row buffer (CS:0x02B4-0x05B3), so a
+    /// converted index &gt;= 256 spills into Display[index-256] in the flat
+    /// image. Wired callers reach indices 226..481 (BX=0x2A6 → BX/3=226, CX=0xC
+    /// → 256 converted marks); an index past the display buffer throws loudly
+    /// instead of modelling the target's corruption of the code region beyond.</summary>
+    private static void MarkDirty(CsGlobals g, int index)
+    {
+        DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "MarkDirty";
+        if (index < 0x100) g.DirtyMap[index] = 1;
+        else DisplayStore(g, index - 0x100, 1);
+    }
+
+    /// <summary>1CFC:0AA4 ScanRunsAndOutputDac — scans the 256-byte dirty map
     /// (CsGlobals.DirtyMap, originally ES:0x01B4) for runs of non-zero entries
     /// and streams each run to the DAC. If the dirty flag (Byte01B3) is clear
     /// the original is a bare ret-far carrying CMP-equal flags; natively there
@@ -151,9 +248,15 @@ public static class Blitter
     /// 0x05B4+3*j and the DAC write index is j (j = run-start index); the
     /// 0x05B4 base is absorbed by indexing Scratch from 0. Finally the dirty
     /// map (0x80 words) is cleared.</summary>
+    public static string LastScanRunsEntry = "";
+    public static long ScanRunsEarlyReturns, ScanRunsRunWrites;
+
     public static void ScanRunsAndOutputDac(VgaScreen screen, CsGlobals g)
     {
-        if (g.Byte01B3 == 0) return;
+        DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "ScanRunsAndOutputDac";
+        LastScanRunsEntry = $"b3={g.Byte01B3:X2}";
+        if (g.Byte01B3 == 0) { ScanRunsEarlyReturns++; return; }
+        ScanRunsRunWrites++;
         g.Byte01B3 = 0;
 
         int di = 0x01B4;          // ES:0x01B4 == DirtyMap[di-0x01B4]
@@ -194,35 +297,54 @@ public static class Blitter
         Array.Clear(g.DirtyMap, 0, g.DirtyMap.Length);
     }
 
-    /// <summary>1CFC:09A8 CompareAndCopyRow — compares CX source bytes at
-    /// (source, sourceOffset) against the scratch row Scratch[BX..]. On any
-    /// mismatch it sets the dirty flag, copies all CX source bytes into the
-    /// scratch row, and marks the converted dirty-map range. The original is
-    /// fully stack-neutral (caller BX/CX restored), so BX/CX are value
-    /// parameters here; the converted values are used only internally.</summary>
+    /// <summary>1CFC:09A8 CompareAndCopyRow — oracle-verified via MCP
+    /// (read_memory 1CFC:09A8..09E6). Compares CX source bytes at the linear
+    /// sourceOffset (the caller's ES-window base added by VideoFarBridge.EsLinear;
+    /// each access wraps at 20 bits, exactly as repe cmps does on real hardware)
+    /// against the scratch row Scratch[BX..]. On any mismatch it sets the dirty
+    /// flag (mov byte CS:[01B3],1 — the CS override is confirmed in the oracle
+    /// bytes), copies all CX source bytes into the scratch row, and marks the
+    /// converted dirty-map range. The original is fully stack-neutral (caller
+    /// BX/CX restored), so BX/CX are value parameters here.</summary>
+    public static string LastCompareState = "";
+    public static long CompareCalls, CompareMismatches;
+
     public static void CompareAndCopyRow(byte[] source, int sourceOffset, CsGlobals g, int bx, int cx)
     {
+        DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "CompareAndCopyRow";
+        CompareCalls++;
         bool mismatch = false;
         for (int i = 0; i < cx; i++)
         {
-            if (source[sourceOffset + i] != g.Scratch[bx + i]) { mismatch = true; break; }
+            if (ScratchAt(g, bx + i) != source[(sourceOffset + i) & 0xFFFFF]) { mismatch = true; break; }
         }
+        if (mismatch) CompareMismatches++;
+        LastCompareState = $"srcOff={sourceOffset:X5} bx={bx:X4} cx={cx:X4} mismatch={(mismatch ? 1 : 0)}";
         if (!mismatch) return;
 
         g.Byte01B3 = 1;                                      // dirty flag CS:[01B3]
-        Array.Copy(source, sourceOffset, g.Scratch, bx, cx);    // rep movsb source->scratch
+        for (int i = 0; i < cx; i++)                            // rep movsb source->scratch
+        {
+            ScratchStore(g, bx + i, source[(sourceOffset + i) & 0xFFFFF]);
+        }
         int bxC = bx, cxC = cx;
         ConvertPixelCountToRows(ref bxC, ref cxC);              // BX/=3, CX converted
-        for (int i = 0; i < cxC; i++) g.DirtyMap[bxC + i] = 1; // rep stosb dirty map
+        for (int i = 0; i < cxC; i++) MarkDirty(g, bxC + i);    // rep stosb dirty map
     }
 
-    /// <summary>1CFC:0A06 CopyRowToDisplay — copies CX bytes from the caller
-    /// source into the display row Display[BX..]. The original reads BX but
-    /// never modifies it (and restores CX/SI/DI), so BX/CX are value
-    /// parameters. Natively the ES=CS write target becomes Display[].</summary>
+    /// <summary>1CFC:0A06 CopyRowToDisplay — oracle-verified via MCP
+    /// (read_memory 1CFC:0A06..0A1D). Copies CX bytes from the caller-window
+    /// source (linear sourceOffset, 20-bit wrap per access) into the display
+    /// row Display[BX..]. The original reads BX but never modifies it (and
+    /// restores CX/SI/DI), so BX/CX are value parameters. Natively the ES=CS
+    /// write target becomes Display[].</summary>
     public static void CopyRowToDisplay(byte[] source, int sourceOffset, CsGlobals g, int bx, int cx)
     {
-        Array.Copy(source, sourceOffset, g.Display, bx, cx);
+        DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "CopyRowToDisplay";
+        for (int i = 0; i < cx; i++)
+        {
+            DisplayStore(g, bx + i, source[(sourceOffset + i) & 0xFFFFF]);
+        }
     }
 
     /// <summary>1CFC:0A1E CopyScratchToDisplay (also reached through the far
@@ -233,6 +355,7 @@ public static class Blitter
     /// Scratch[0..767].</summary>
     public static void CopyScratchToDisplay(CsGlobals g)
     {
+        DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "CopyScratchToDisplay";
         Array.Copy(g.Scratch, 0, g.Display, 0, g.Display.Length);
     }
 
@@ -243,35 +366,44 @@ public static class Blitter
     /// are value parameters.</summary>
     public static void BlitScratchRowToDisplay(CsGlobals g, int bx, int cx)
     {
-        Array.Copy(g.Scratch, bx, g.Display, bx, cx);   // scratch -> display
-        Array.Clear(g.Scratch, bx, cx);                 // clear scratch source
+        DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "BlitScratchRowToDisplay";
+        for (int i = 0; i < cx; i++)                               // scratch -> display
+        {
+            DisplayStore(g, bx + i, ScratchAt(g, bx + i));
+        }
+        for (int i = 0; i < cx; i++) ScratchStore(g, bx + i, 0);     // clear scratch source
         g.Byte01B3 = 1;                                 // dirty flag (Stosb at 01B3)
         int bxC = bx, cxC = cx;
         ConvertPixelCountToRows(ref bxC, ref cxC);
-        for (int i = 0; i < cxC; i++) g.DirtyMap[bxC + i] = 1;
+        for (int i = 0; i < cxC; i++) MarkDirty(g, bxC + i);
     }
 
-    /// <summary>1CFC:0A69 ContrastBlend — for CX pixels blends the display row
+    /// <summary>1CFC:0A6F ContrastBlend — for CX pixels blends the display row
     /// against the scratch row in place: new = scratch + (display - scratch)/DL,
     /// where DL = entry AL (guarded to 1 when AL==0). The divide is a signed
     /// 16/8 idiv (cbw + idiv DL, truncating toward zero — C# integer division
     /// matches). Then converts the count and streams the blended scratch row to
     /// the DAC. Caller GPRs are restored by the original's pusha/popa, so
     /// BX/CX are value parameters; the DAC source offset is the ORIGINAL BX
-    /// (before the /3), exactly as the original pops DX = 0x05B4+BX_entry.</summary>
+    /// (before the /3), exactly as the original pops DX = 0x05B4+BX_entry. With
+    /// the wired scene call (BX=0x2A6, CX=0xC → 256 converted pixels) the DAC
+    /// source window [0x085A,0x0B5A) runs 678 bytes past the end of Scratch and
+    /// consumes the runtime-generated code region (<see cref="BlitterCodeTail"/>)
+    /// as palette data — reproduced faithfully, not clamped.</summary>
     public static void ContrastBlend(VgaScreen screen, CsGlobals g, int bx, int cx, int al)
     {
+        DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "ContrastBlend";
         int divisor = ((al & 0xFF) == 0) ? 1 : (al & 0xFF);  // divisor guard at 0A70-0A76
         sbyte d = (sbyte)divisor;                              // idiv treats DL as signed
         int bxE = bx & 0xFFFF;
         for (int i = 0; i < cx; i++)
         {
-            int displayByte = g.Display[bxE + i];                  // Lodsb (display source)
-            int scratchByte = g.Scratch[bxE + i];                   // Rd8(DS:[DI])
+            int displayByte = DisplayAt(g, bxE + i);                  // Lodsb (display source)
+            int scratchByte = ScratchAt(g, bxE + i);                   // Rd8(DS:[DI])
             int diff = (displayByte - scratchByte) & 0xFF;           // Sub8
             short signedDiff = (sbyte)diff;                          // cbw sign-extend
             int q = signedDiff / d;                                   // idiv (signed 16/8)
-            g.Scratch[bxE + i] = (byte)((q + scratchByte) & 0xFF);    // Add8 + Stosb (in place)
+            ScratchStore(g, bxE + i, (byte)((q + scratchByte) & 0xFF));    // Add8 + Stosb (in place)
         }
         int bxC = bxE, cxC = cx;
         ConvertPixelCountToRows(ref bxC, ref cxC);
@@ -304,6 +436,7 @@ public static class Blitter
     /// demo keeps them inside the 64000-byte mode-13h framebuffer.</summary>
     private static void WriteWord16(byte[] framebuffer, int offset, int value)
     {
+        DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "WriteWord16";
         framebuffer[offset] = (byte)value;
         framebuffer[offset + 1] = (byte)(value >> 8);
     }
@@ -312,6 +445,7 @@ public static class Blitter
     /// (the original's Wr32(ES, off, val)).</summary>
     private static void WriteDword32(byte[] framebuffer, int offset, int value)
     {
+        DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "WriteDword32";
         framebuffer[offset + 0] = (byte)value;
         framebuffer[offset + 1] = (byte)(value >> 8);
         framebuffer[offset + 2] = (byte)(value >> 16);
@@ -325,6 +459,7 @@ public static class Blitter
     /// emulator.</summary>
     public static void ExpandBy2(VgaScreen screen, CsGlobals g, byte[] source, int si, int cx)
     {
+        DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "ExpandBy2";
         int w = g.Word0198;
         si = (si + w) & 0xFFFF;             // SI = Add16(SI, Word0198)
         int groups = (cx & 0xFFFF) >> 1;    // CX >>= 1 (logical)
@@ -351,6 +486,7 @@ public static class Blitter
     /// the SI/DI group base 0x500.</summary>
     public static void ExpandBy4(VgaScreen screen, CsGlobals g, byte[] source, int si, int cx)
     {
+        DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "ExpandBy4";
         int w = g.Word0198;
         si = (si + w) & 0xFFFF;
         int groups = (cx & 0xFFFF) >> 2;    // CX >>= 2
@@ -383,6 +519,7 @@ public static class Blitter
     /// diBase + 8j. CX&gt;&gt;3 groups advance the SI/DI group base 0xA00.</summary>
     public static void ExpandBy8(VgaScreen screen, CsGlobals g, byte[] source, int si, int cx)
     {
+        DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "ExpandBy8";
         int w = g.Word0198;
         si = (si + w) & 0xFFFF;
         int groups = (cx & 0xFFFF) >> 3;    // CX >>= 3

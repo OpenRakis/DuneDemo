@@ -98,11 +98,13 @@ public sealed class CsGlobals
     // scratch buffer (0x05B4 - 0x02B4 = 0x300), hence the same 768-byte size.
     public readonly byte[] Display = new byte[768];
 
-    // --- Scratch row buffer, CS:0x05B4.. ---
+    // --- Scratch row buffer, CS:0x05B4..0x08B3 ---
     // ScanRunsAndOutputDac reads DAC source data from CS:0x05B4 + 3*j (j =
     // dirty-map index), i.e. three source bytes per dirty-map entry. Modelled
     // as its own array indexed from 0, so original absolute offset 0x05B4+X
-    // becomes Scratch[X]. Size 768 = 256 entries * 3 bytes; widened during
-    // verification if a caller proves to index further.
+    // becomes Scratch[X]. Size 768 = 256 entries * 3 bytes. Reads past the end
+    // resolve into the runtime-generated code region 0x08B4-0x0BB3 (captured in
+    // BlitterCodeTail) via Blitter.ReadSourceByte — ContrastBlend's DAC window
+    // deliberately overreads the scratch row into the blitter library's own code.
     public readonly byte[] Scratch = new byte[768];
 }
