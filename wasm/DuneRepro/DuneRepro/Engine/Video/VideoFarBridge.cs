@@ -59,6 +59,8 @@
 //     doubles as both, so the present lands with the memory-model
 //     reconciliation tranche. MainLoop.CopyScratchToDisplayHook is wired to
 //     the 768-byte CsGlobals Scratch->Display copy meanwhile.
+using System;
+using System.Collections.Generic;
 using DuneRepro.Engine.Runtime;
 
 namespace DuneRepro.Engine.Video;
@@ -125,6 +127,10 @@ public sealed class VideoFarBridge
     // never sees CX=0 (live set-block headers); the model's stopgap-empty EsPage
     // does, so CX=0 calls are skipped here (same philosophy as the div-by-zero
     // guard in SceneSystem.LocalPath95D2). Lands for real with the loader tranche.
+    /// <summary>DIAG (corruption hunt): first N dispatches' source provenance.</summary>
+    public static readonly List<string> RleSrcDiag = new();
+    private static int _diagN;
+
     private void OnRleDispatch0D99()
     {
         DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "OnRleDispatch0D99";
@@ -134,8 +140,53 @@ public sealed class VideoFarBridge
             RleDispatchGuardSwallows++;
             return; // degenerate row count from the empty stopgap scene page
         }
+        DiagRleSource(_scenes.Si);
         RleDecoder.Dispatch0D99(Screen, Globals, _source, _scenes.Si, _scenes.Di,
             _scenes.Bx, _scenes.Cx, _scenes.Dx);
+    }
+
+    // Where does the RLE source window actually point? Classify the 8 bytes at
+    // SI under each candidate memory convention so the corruption hunt can tell
+    // "init image / string table" (Ds window) from "compressed .SQZ" (heap
+    // RealMem at the model's DS segment).
+    private void DiagRleSource(int si)
+    {
+        if (_diagN >= 64) return;
+        _diagN++;
+        int s = si & 0xFFFF;
+        byte[] n8 = new byte[8];
+        for (int i = 0; i < 8; i++) n8[i] = _source[(s + i) & 0xFFFF];
+        string win = Classify(n8, "win");
+        int hbase = (_scenes.Heap.DsSegment << 4) & 0xFFFFF;
+        byte[] h8 = new byte[8];
+        for (int i = 0; i < 8; i++) h8[i] = _heapSource[(hbase + s + i) & 0xFFFFF];
+        string heap = Classify(h8, $"heap ds={_scenes.Heap.DsSegment:X4}");
+        RleSrcDiag.Add($"si={s:X4} di={_scenes.Di:X4} cx={_scenes.Cx:X4} {win} | {heap}");
+    }
+
+    private static string Classify(byte[] n8, string where)
+    {
+        int pr = 0;
+        foreach (byte b in n8) if (b >= 32 && b < 127) pr++;
+        string asset = AssetHeadIndex(n8);
+        return $"{where} pr={pr}/8 asset={asset}";
+    }
+
+    private static Dictionary<string, string>? _headMap;
+    private static string AssetHeadIndex(byte[] n8)
+    {
+        if (_headMap == null)
+        {
+            _headMap = new Dictionary<string, string>();
+            foreach (var kv in DuneRepro.Engine.Resources.AssetStore.Raw)
+                if (kv.Value.Length >= 8)
+                    _headMap[Convert.ToHexString(kv.Value, 0, 8)] = "raw:" + kv.Key;
+            foreach (var kv in DuneRepro.Engine.Resources.AssetStore.Decoded)
+                if (kv.Value.Length >= 8 && !_headMap.ContainsKey(Convert.ToHexString(kv.Value, 0, 8)))
+                    _headMap[Convert.ToHexString(kv.Value, 0, 8)] = "dec:" + kv.Key;
+        }
+        _headMap.TryGetValue(Convert.ToHexString(n8), out var hit);
+        return hit ?? "-";
     }
 
     // 0x4484 → 1CFC:0160 → 1CFC:0AA4 — scan the dirty map's runs and output

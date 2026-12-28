@@ -50,6 +50,27 @@ public sealed class BrowserPump : IDisposable
     private bool _disposed;
     private long _ticks;
     private double _lastTickMs;
+    private long _framesEmitted;
+    private Engine.Video.FramePresenter? _presenter;
+
+    // Palette-mapped RGB24 (320x200x3) of the current framebuffer, reusing the
+    // presenter's scratch buffer. Only called from the frame-export branch.
+    private byte[] Rgb24()
+    {
+        _presenter ??= new Engine.Video.FramePresenter(_runtime.Video.Screen);
+        _presenter.Render();
+        var src = _presenter.BgraArray;
+        var dst = _rgbScratch ??= new byte[Engine.Video.VgaScreen.Width * Engine.Video.VgaScreen.Height * 3];
+        for (int i = 0, o = 0; i < src.Length; i += 4, o += 3)
+        {
+            dst[o + 0] = src[i + 2];
+            dst[o + 1] = src[i + 1];
+            dst[o + 2] = src[i + 0];
+        }
+        return dst;
+    }
+
+    private byte[]? _rgbScratch;
 
     // Ke alive for the app lifetime (the timer's event handler would keep it
     // alive anyway; this makes ownership explicit and idempotent).
@@ -109,6 +130,19 @@ public sealed class BrowserPump : IDisposable
                     $"far={FarTelemetry(scenes)}");
             }
 
+            // 0. Frame export for the headless capture loop. Headless Chrome in
+            //    this environment never composites the Avalonia canvas (the DOM
+            //    canvas stays blank in every launch mode), so the vdiff timeline
+            //    is fed from the engine framebuffer itself instead of screenshots:
+            //    every 375 ticks (~3 s) the palette-mapped Mode 13h screen is
+            //    emitted as one base64 RGB24 line. Capped so a long-running page
+            //    does not grow the console without bound.
+            if (_ticks % 375 == 1 && _framesEmitted < 2000)
+            {
+                _framesEmitted++;
+                Console.Error.WriteLine($"[frame] t={(int)(_watch.Elapsed.TotalMilliseconds / 1000)} {Convert.ToBase64String(Rgb24())}");
+            }
+
             // 1. INT 8 heartbeat: emit every due tick (burst-capped accumulator;
             //    tempo exact in elapsed time regardless of timer granularity).
             bool trace = _ticks <= 4000;
@@ -163,14 +197,24 @@ public sealed class BrowserPump : IDisposable
     public void PumpMixerToWallClock()
     {
         double nowMs = _watch.Elapsed.TotalMilliseconds;
-        double dueFrames = (nowMs - _lastMixerPumpMs) * _mixer.SampleRateHz / 1000.0;
+        // Carry the sub-block remainder across calls: truncating every tick
+        // drops up to a blocksize of frames per tick, so the mixer is fed at
+        // floor(tickMs * rate / 1000 / blocksize) blocks per tick — e.g. an
+        // 8 ms tick at 48 kHz with blocksize 512 yields 384 frames → 0 blocks
+        // forever, and a 16.7 ms tick yields 1 block per tick = 64 % of
+        // real time (slow, underrunning music). The remainder makes the long-run
+        // supply exactly rate-accurate regardless of tick granularity.
+        double dueFrames = (nowMs - _lastMixerPumpMs) * _mixer.SampleRateHz / 1000.0 + _mixerPumpRemainder;
         _lastMixerPumpMs = nowMs;
         int blocks = (int)(dueFrames / _mixer.Blocksize);
+        _mixerPumpRemainder = dueFrames - blocks * _mixer.Blocksize;
         for (int i = 0; i < blocks; i++)
         {
             _mixer.PumpMixer();
         }
     }
+
+    private double _mixerPumpRemainder;
 
     public void Dispose()
     {

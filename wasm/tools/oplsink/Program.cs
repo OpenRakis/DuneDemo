@@ -46,6 +46,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -71,6 +72,7 @@ internal static class Program
             Console.Error.WriteLine("       oplsink loop [seconds]");
             Console.Error.WriteLine("       oplsink inputgate");
             Console.Error.WriteLine("       oplsink vshot [seconds] [outPng]");
+            Console.Error.WriteLine("       oplsink dshot [seconds] [outDir]");
             return 2;
         }
         switch (args[0])
@@ -81,10 +83,90 @@ internal static class Program
             case "loop": return await LoopMode(args).ConfigureAwait(false);
             case "inputgate": return await InputGateMode(args).ConfigureAwait(false);
             case "vshot": return await VShotMode(args).ConfigureAwait(false);
+            case "dshot": return DesktopShot(args);
+            case "findstr": return FindStr(args);
             default:
                 Console.Error.WriteLine($"unknown mode '{args[0]}'");
                 return 2;
         }
+    }
+
+    // Search every loaded asset (raw + SQZ-decoded) for a needle; finds which
+    // asset holds the string table that leaks into the framebuffer.
+    private static int FindStr(string[] args)
+    {
+        string needle = args.Length > 1 ? args[1] : "Searches for Equipment";
+        AssetStore.LoadAsync().GetAwaiter().GetResult();
+        var nb = System.Text.Encoding.ASCII.GetBytes(needle);
+        foreach (var kv in AssetStore.Raw)
+        {
+            int i = IndexOf(kv.Value, nb);
+            Console.WriteLine($"RAW  {kv.Key,-16} len={kv.Value.Length,-9:N0} needle@{i}");
+        }
+        foreach (var kv in AssetStore.Decoded)
+        {
+            int i = IndexOf(kv.Value, nb);
+            Console.WriteLine($"DEC  {kv.Key,-16} len={kv.Value.Length,-9:N0} needle@{i}");
+        }
+        return 0;
+    }
+
+    private static int IndexOf(byte[] hay, byte[] needle)
+    {
+        for (int i = 0; i + needle.Length <= hay.Length; i++)
+        {
+            int j = 0;
+            while (j < needle.Length && hay[i + j] == needle[j]) j++;
+            if (j == needle.Length) return i;
+        }
+        return -1;
+    }
+
+    // Desktop twin of wasm\tools\capture\framegrab.mjs: drives DemoRuntime
+    // headless and dumps the live Mode 13h framebuffer through the same
+    // FramePresenter the browser uses, once per second, for <duration>s.
+    // Proves whether video corruption is engine-side (reproduces here) or
+    // browser-side (only in WASM). Desktop walk = synchronous spin (no
+    // WalkYieldException chunking), so this isolates chunking from engine bugs.
+    private static int DesktopShot(string[] args)
+    {
+        AssetStore.LoadAsync().GetAwaiter().GetResult();
+        int duration = args.Length > 1 ? int.Parse(args[1]) : 60;
+        string outDir = args.Length > 2 ? args[2] : "logs\\captures\\desktop-tranche";
+        Directory.CreateDirectory(outDir);
+
+        using var runtime = new DemoRuntime();
+        runtime.Start();
+        var presenter = new FramePresenter(runtime.Video.Screen);
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var rgbScratch = new byte[VgaScreen.Width * VgaScreen.Height * 3];
+        int t = 0;
+        while (sw.Elapsed.TotalSeconds < duration)
+        {
+            runtime.PumpLoop(TimeSpan.FromMilliseconds(250));
+
+            presenter.Render();
+            var bgra = presenter.BgraArray;
+            for (int i = 0, o = 0; i < bgra.Length; i += 4, o += 3)
+            {
+                rgbScratch[o + 0] = bgra[i + 2]; // R
+                rgbScratch[o + 1] = bgra[i + 1]; // G
+                rgbScratch[o + 2] = bgra[i + 0]; // B
+            }
+            File.WriteAllBytes(Path.Combine(outDir, $"t{t:D4}.rgb"), rgbScratch);
+            File.WriteAllBytes(Path.Combine(outDir, $"t{t:D4}.idx"), runtime.Video.Screen.Framebuffer.ToArray());
+            File.WriteAllBytes(Path.Combine(outDir, $"t{t:D4}.pal"), runtime.Video.Screen.Palette.ToArray());
+            PngDump.WriteRgb24(Path.Combine(outDir, $"t{t:D4}.png"), bgra, VgaScreen.Width, VgaScreen.Height, presenter.Stride);
+            if (t % 5 == 0)
+                Console.WriteLine($"t={t} phase={runtime.Loop.Phase} cursor={runtime.Loop.PhaseCursor} playerStatus=0x{runtime.Music.PlayerStatus:X2} musicStatus=0x{runtime.Chain.MusicStatus:X2} engineClock=0x{runtime.Chain.EngineClockLow:X4} fetch={runtime.Scenes.FetchSetElementCalls} earlyRet={runtime.Scenes.FetchEarlyRet} fbStats={runtime.Video.FramebufferStats()} rleSrc={DuneRepro.Engine.Video.VideoFarBridge.RleSrcDiag.Count} last=[{string.Join(" | ", DuneRepro.Engine.Video.VideoFarBridge.RleSrcDiag.Skip(Math.Max(0, DuneRepro.Engine.Video.VideoFarBridge.RleSrcDiag.Count - 2)))}]");
+
+            double due = (t + 1) * 1.0;
+            double elapsed = sw.Elapsed.TotalSeconds;
+            if (elapsed < due) Thread.Sleep((int)((due - elapsed) * 1000));
+            t++;
+        }
+        Console.WriteLine($"dshot: {t} frames -> {outDir}");
+        return 0;
     }
 
     // ------------------------------------------------------------------
@@ -393,6 +475,11 @@ internal static class Program
         foreach (var line in runtime.Heap.HeapTrace)
         {
             Console.WriteLine($"      trace: {line}");
+        }
+        Console.WriteLine($"      rleSrc diag: {DuneRepro.Engine.Video.VideoFarBridge.RleSrcDiag.Count} entries");
+        foreach (var line in DuneRepro.Engine.Video.VideoFarBridge.RleSrcDiag.Take(24))
+        {
+            Console.WriteLine($"      rleSrc: {line}");
         }
         foreach (var (name, count) in AssetStore.OpenRawRequests.OrderBy(kv => kv.Key))
         {
