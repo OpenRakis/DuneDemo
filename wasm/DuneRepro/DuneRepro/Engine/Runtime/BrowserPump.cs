@@ -89,7 +89,8 @@ public sealed class BrowserPump : IDisposable
             if (_ticks == 1 || _ticks % 256 == 0 || slow)
             {
                 Console.Error.WriteLine($"[BrowserPump] tick={_ticks} gap={gapMs:F0}ms iterations={_runtime.Iterations} " +
-                    $"engineClock=0x{_runtime.Chain.EngineClockLow:X4} clockTicks={_runtime.Clock.TotalTicksEmitted}");
+                    $"engineClock=0x{_runtime.Chain.EngineClockLow:X4} clockTicks={_runtime.Clock.TotalTicksEmitted} " +
+                    $"phase={_runtime.Loop.Phase} cursor={_runtime.Loop.PhaseCursor} musicStatus=0x{_runtime.Chain.MusicStatus:X2}");
             }
 
             // 1. INT 8 heartbeat: emit every due tick (burst-capped accumulator;

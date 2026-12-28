@@ -98,6 +98,65 @@ Each line gets a recorded evidence link (harness output, capture, or doc):
       (monthly) workflow re-run that re-executes the determinism gate and
       fails loudly if the demo regresses.
 
+### 4E. Visual fidelity: 100% faithful screenshots, pacing, scenes, music
+
+**Principle (owner):** the engine code is the same logic as the target, so the
+WASM demo's screenshots must be **pixel-identical** to the original running
+under Spice86 — no file listing, no status text, nothing but the demo's own
+video + music. The listing/status screen the WASM demo used to show was a
+harness artifact (`MainViewModel.Status` TextBlock in `MainView.axaml`), now
+removed from the view (diagnostics go to the console). Firefox is out of
+scope; music is settled (Chrome).
+
+Ground truth first — capture the ORIGINAL exe, then make the WASM demo match:
+
+- [ ] **A. Ground-truth timeline:** `wasm\tools\capture\dossnap.mjs` (Node,
+      MCP over one keep-alive connection) captures the Spice86 oracle's
+      `screenshot` tool every 3 s through ≥2 full demo loops into
+      `logs\captures\dos\` + `index.jsonl`. Establishes the scene timeline of
+      record (what the demo really shows, in order).
+- [ ] **B. WASM timeline + diff harness:** `wasm\tools\capture\wasmsnap.mjs`
+      (headless Chrome, raw CDP, same cadence) captures the deployed browser
+      build into `logs\captures\wasm\`; `wasm\tools\capture\vdiff.mjs`
+      (pngjs) pairs frames by elapsed second, slides the WASM timeline to find
+      the best global phase offset, and reports per-second diff scores + worst
+      frames (`logs\captures\vdiff-report.csv`).
+- [ ] **C. Divergence hunt:** every divergence class root-caused and fixed in
+      `wasm\DuneRepro\DuneRepro\Engine` until vdiff converges (pixel-identical
+      or documented-quirk only). Known candidate resolved: harness status text
+      removed from the view.
+- [ ] **D. Semantic-name sweep (WASM C# only):** rename ported members to
+      semantic names as ground truth proves each one; memory-mapped globals
+      keep Spice86 names; `; SSSS:OOOO` comments stay. Behavior-preserving —
+      every step keeps all gates green.
+- [ ] **E. Verdict:** vdiff report shows the WASM timeline matching the DOS
+      timeline for a full loop; evidence linked here.
+
+Findings log:
+
+- **WASM black screen root-caused (not a browser bug).** BrowserPump phase
+  breadcrumbs prove the engine walks correctly in the browser (script cursor
+  advancing through W0/W1 gates at demo tempo, `musicStatus=0x80`, AudioWorklet
+  receiving non-zero samples). The screen is black because the scene-data
+  pipeline is data-starved by design: `SceneSystem` seeds empty stop-gap word
+  lists (0xFFFF sentinels) until the resource-loading tranche lands —
+  `WalkWordListToDriver` returns at the first sentinel, no elements are
+  fetched, nothing RLE-decodes, nothing blits. The remaining step2 items
+  (B55D block manager + embedded payloads, real BA15/BA52/BA7B allocator,
+  heap seeding) are the gate for video, then vdiff can converge.
+- **WASM music:** headless Chrome CDP probe confirms OPL samples flowing
+  (`AudioWorkletNode` rms>0, 512 nonzero samples). In a visible Chrome the
+  AudioContext obeys the autoplay policy — the JS unlock resumes it on the
+  first trusted click/keydown/touchend, so one click is required after load.
+- **Capture tooling:** `dossnap.mjs` (MCP screenshot loop, tolerates this
+  build's initialize-500 quirk), `wasmsnap.mjs` (headless Chrome CDP),
+  `vdiff.mjs` (time-aligned pngjs diff). Fresh-boot ground truth in
+  `logs\captures\dos-fresh\` (t=0 starfield, t≈12 s blue dunes, t≈39 s purple
+  sunset — content appears immediately under the oracle).
+
+Gates per commit: `build.bat` BYTE-EXACT MATCH, `verify_re_docs.py` exit 0,
+abcheck rate-ratio PASS, vdiff evidence committed with each milestone.
+
 ## Dependencies
 
 - Step 1 (oracle + settled semantics), Step 2 (runtime, scenes, video,

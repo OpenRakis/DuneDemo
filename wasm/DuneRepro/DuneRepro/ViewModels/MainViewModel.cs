@@ -33,6 +33,7 @@ public partial class MainViewModel : ViewModelBase
             sb.AppendLine($"assets loaded: {AssetStore.Raw.Count} files, {AssetStore.Decoded.Count} .SQZ decoded");
             foreach (var (name, data) in AssetStore.Decoded)
                 sb.AppendLine($"{name,-10} {data.Length,7:N0} bytes");
+            Console.WriteLine(sb.ToString());
 
             // Music wiring: the 209E player image IS the decoded DUNEADL.SQZ
             // (overlay architecture — the exe contains no 209E code), and the
@@ -60,10 +61,12 @@ public partial class MainViewModel : ViewModelBase
             }
 
             Status = sb.ToString();
+            Console.WriteLine(Status);
         }
         catch (Exception ex)
         {
             Status = "asset load failed: " + ex;
+            Console.WriteLine(Status);
         }
     }
 
