@@ -59,6 +59,7 @@ public sealed class DemoRuntime : IDisposable
     private Thread? _loopThread;
     private volatile bool _stopRequested;
     private long _browserClockWaits; // breadcrumb counter (browser branch only)
+    private long _walkSliceDeadline; // Stopwatch timestamp; set per RunIteration call by PumpLoop (browser only)
     private long _iterations; // DS-side analogue: completed 0749-loop iterations
 
     /// <summary>Completed iterations of the 017E:0749 driver loop.</summary>
@@ -226,9 +227,28 @@ public sealed class DemoRuntime : IDisposable
         }
         var sw = Stopwatch.StartNew();
         long n = 0;
+        long yields = 0;
         while (!_stopRequested)
         {
-            Loop.RunIteration();
+            // Cooperative chunking (plan step 3): grant the walk a wall-clock
+            // slice per RunIteration call. Exhausting it makes the pacing gates
+            // throw WalkYieldException, unwinding to here; the walk resumes on
+            // the next call from its saved phase (WalkScript / pacing loops).
+            _walkSliceDeadline = Stopwatch.GetTimestamp() + (long)(Stopwatch.Frequency * budget.TotalMilliseconds / 1000.0);
+            try
+            {
+                Loop.RunIteration();
+            }
+            catch (WalkYieldException)
+            {
+                // The walk is mid-pass (state saved in MainLoop/TimingCore).
+                // Return to the JS event loop NOW — that is the whole point:
+                // unwinding through this catch and back through the Avalonia
+                // dispatcher timer gives the browser a rendering/input turn.
+                _ = ++yields; // breadcrumb only
+                return; // next DispatcherTimer tick resumes the walk
+            }
+
             Interlocked.Increment(ref _iterations);
             if (++n % 65536 == 0) Console.Error.WriteLine($"[PumpLoop] heartbeat iterations={n} engineClock=0x{Chain.EngineClockLow:X4}");
             if (sw.Elapsed >= budget)
@@ -301,15 +321,20 @@ public sealed class DemoRuntime : IDisposable
             // otherwise deadlock (pacing waits for music, music needs mixer
             // pumps, mixer pumps need the event loop, the event loop needs this
             // spin to return).
-            long deadline = Stopwatch.GetTimestamp() + Stopwatch.Frequency * 2;
+            //
+            // Cooperative chunking (plan step 3 starvation fix): when the wall
+            // slice granted to this RunIteration call (see PumpLoop) is
+            // exhausted, throw WalkYieldException — the walk's phase state and
+            // the pacing loops' spin positions are saved, the UI thread is
+            // released to render, and the next pump tick resumes mid-gate.
             _ = ++_browserClockWaits;
             while (Chain.EngineClockLow == observed)
             {
                 Clock.Pump();
                 BrowserWaitHook?.Invoke();
-                if (Stopwatch.GetTimestamp() - deadline > 0)
+                if (Stopwatch.GetTimestamp() - _walkSliceDeadline > 0)
                 {
-                    return; // proceed anyway (documented deviation)
+                    throw new WalkYieldException(); // yield to the host UI thread
                 }
             }
             return;

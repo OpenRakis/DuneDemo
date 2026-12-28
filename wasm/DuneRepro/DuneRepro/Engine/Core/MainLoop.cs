@@ -125,30 +125,56 @@ public sealed class MainLoop
     /// One outer iteration of the demo loop: 0749 … 07CD … back to 0749.
     /// The driver calls this in a loop (Esc resets the demo; Ctrl+C exits via
     /// the console/host — the loop itself has no exit path, matching the target).
+    ///
+    /// Browser-wasm cooperative chunking (plan step 3): a pacing gate may throw
+    /// <see cref="WalkYieldException"/> when the host's wall-clock slice for
+    /// this call is exhausted. The walk state (phase + pending words) lives in
+    /// fields, so the next PumpLoop tick resumes the SAME pass mid-gate instead
+    /// of restarting it — scene-handler side effects are never duplicated.
+    /// Desktop never throws; the flow below is byte-for-byte the desktop path.
     /// </summary>
     public void RunIteration()
     {
-        // 0749: mov AX,0x18; call far [4488] — row scale 24.
-        SetRowScaleHook?.Invoke(0x18);
-
-        // 0750: call A989 — consume the Esc latch; 0753 je 07CD when seen.
-        if (_timing.ConsumeEsc())
+        if (!_walkPending)
         {
-            _escResets++; // diagnostics: Esc-driven loop resets (input gate)
-            ScratchClear(); // 07CD → 0749.
-            return;
+            // 0749: mov AX,0x18; call far [4488] — row scale 24.
+            SetRowScaleHook?.Invoke(0x18);
+
+            // 0750: call A989 — consume the Esc latch; 0753 je 07CD when seen.
+            if (_timing.ConsumeEsc())
+            {
+                _escResets++; // diagnostics: Esc-driven loop resets (input gate)
+                ScratchClear(); // 07CD → 0749.
+                return;
+            }
+
+            // 0755: call far [44A8] — present the scratch buffer.
+            CopyScratchToDisplayHook?.Invoke();
+
+            // 0759: call 8499 — music bridge (port of the 83xx/84xx glue).
+            _music.MusicBridge();
+
+            // 075C: mov SI,0x567; call 0810 — reset the script cursor.
+            _scriptCursor = 0;
+            _walkPhase = WalkPhase.PassStart;
         }
 
-        // 0755: call far [44A8] — present the scratch buffer.
-        CopyScratchToDisplayHook?.Invoke();
+        WalkOutcome outcome;
+        try
+        {
+            outcome = WalkScript();
+        }
+        catch (WalkYieldException)
+        {
+            // Browser slice exhausted inside a pacing gate: remember that the
+            // walk is mid-pass (phase + words are already in fields) and let
+            // the host pump return to the JS event loop.
+            _walkPending = true;
+            throw;
+        }
 
-        // 0759: call 8499 — music bridge (port of the 83xx/84xx glue).
-        _music.MusicBridge();
-
-        // 075C: mov SI,0x567; call 0810 — reset the script cursor.
-        _scriptCursor = 0;
-
-        WalkOutcome outcome = WalkScript();
+        _walkPhase = WalkPhase.PassStart;
+        _walkPending = false;
         if (outcome == WalkOutcome.ExitDirect)
         {
             return; // 0768-area jmp 0749 — the sentinel path with Demo option clear skips ScratchClear.
@@ -179,108 +205,165 @@ public sealed class MainLoop
     private int _escResets;
     public int EscResets => Volatile.Read(ref _escResets);
 
+    /// <summary>Browser walk resumption phases (see <see cref="RunIteration"/>).</summary>
+    private enum WalkPhase
+    {
+        PassStart, // 0762: fetch W0
+        W0Gate,    // 0773: call A92D (blocking)
+        TearDown,  // 0778-078F: teardown, present, W1 scene handler, fetch W2
+        W2Gate,    // 0792: call A92D (blocking)
+        W3Group,   // 0799-07C4: W3 group, DS swap, Esc gate, W4 dispatch, fetch W5
+        W5Gate,    // 07C8: call A924 (blocking)
+    }
+
+    // Walk resumption state: only meaningful while _walkPending is set (the
+    // browser chunking path). Desktop keeps _walkPhase == PassStart throughout.
+    private WalkPhase _walkPhase = WalkPhase.PassStart;
+    private bool _walkPending;
+    private ushort _w0, _w2, _w5; // pending script words for the blocking gates
+
     private WalkOutcome WalkScript()
     {
         while (true)
         {
-            // 0762: fetch W0.
-            _phase = $"W0-fetch(cursor={_scriptCursor})";
-            ushort w0 = FetchScriptWord(); // 080A: mov SI,[547D]; lods AX,word CS:[SI] → 0810: mov [547D],SI; ret.
-
-            // 0765: mov BX,AX; inc AX; jne 0773 — W0 != 0xFFFF → busy pacing.
-            if (w0 != 0xFFFF)
+            switch (_walkPhase)
             {
-                // 0773: call A92D — pace while the music channel is busy; 0776 jb 07CD on CF (Esc seen).
-                if (_timing.PaceWhileMusicBusy(w0))
+                case WalkPhase.PassStart:
                 {
-                    _escResets++; // the pacing loop's ActivityCheck (A88D→A989) consumed the key
-                    return WalkOutcome.ExitViaScratchClear;
+                    // 0762: fetch W0.
+                    _phase = $"W0-fetch(cursor={_scriptCursor})";
+                    _w0 = FetchScriptWord(); // 080A: mov SI,[547D]; lods AX,word CS:[SI] → 0810: mov [547D],SI; ret.
+
+                    // 0765: mov BX,AX; inc AX; jne 0773 — W0 != 0xFFFF → busy pacing.
+                    if (_w0 != 0xFFFF)
+                    {
+                        _walkPhase = WalkPhase.W0Gate;
+                        break;
+                    }
+
+                    // 076A: test byte [3EBF],0x40; jne 07CD — Demo option set → ScratchClear exit; clear → jmp 0749.
+                    if ((_chain.Options & DemoOptions.Demo) != 0)
+                    {
+                        return WalkOutcome.ExitViaScratchClear;
+                    }
+
+                    return WalkOutcome.ExitDirect;
+                }
+
+                case WalkPhase.W0Gate:
+                {
+                    // 0773: call A92D — pace while the music channel is busy; 0776 jb 07CD on CF (Esc seen).
+                    if (_timing.PaceWhileMusicBusy(_w0))
+                    {
+                        _escResets++; // the pacing loop's ActivityCheck (A88D→A989) consumed the key
+                        return WalkOutcome.ExitViaScratchClear;
+                    }
+
+                    _walkPhase = WalkPhase.TearDown;
+                    break;
+                }
+
+                case WalkPhase.TearDown:
+                {
+                    // 0778: call 07E7 — teardown (see RunTeardown).
+                    _phase = $"teardown(cursor={_scriptCursor})";
+                    RunTeardown();
+
+                    // 077B: call far [44A8] — present the scratch buffer.
+                    _phase = $"present(cursor={_scriptCursor})";
+                    CopyScratchToDisplayHook?.Invoke();
+
+                    // 077F: fetch W1; 0782: mov BP,AX; call 93F9 — scene handler with DS juggling.
+                    ushort w1 = FetchScriptWord();
+                    _phase = $"W1(0x{w1:X4},cursor={_scriptCursor})";
+                    SceneHandlerHook?.Invoke(w1);
+
+                    // 0787: and byte [5410],0x7F; call 2BEB — clear bit 7, remove the scene-pump callback.
+                    _sceneStateFlags &= 0x7F;
+                    _scheduler.RemoveScenePumpCallback();
+
+                    // 078F: fetch W2 (the 0792 gate runs next).
+                    _w2 = FetchScriptWord();
+                    _walkPhase = WalkPhase.W2Gate;
+                    break;
+                }
+
+                case WalkPhase.W2Gate:
+                {
+                    // 0792: mov BX,AX; call A92D; 0797 jb 07CD.
+                    if (_timing.PaceWhileMusicBusy(_w2))
+                    {
+                        _escResets++; // pacing carry = Esc seen (see 0773 site)
+                        return WalkOutcome.ExitViaScratchClear;
+                    }
+
+                    _walkPhase = WalkPhase.W3Group;
+                    break;
+                }
+
+                case WalkPhase.W3Group:
+                {
+                    // 0799: fetch W3; 079C: or AX,AX; js 07AC — negative W3 skips the 944D group.
+                    ushort w3 = FetchScriptWord();
+                    _phase = $"W3(0x{w3:X4},cursor={_scriptCursor})";
+                    if ((short)w3 >= 0)
+                    {
+                        // 07A0: mov BP,0x121C; call 944D — the W3 word rides AX through the veneer chain.
+                        Handler944DHook?.Invoke(w3);
+
+                        // 07A6: call 9439 — conditional far [4484] when the scene DS differs.
+                        Handler9439Hook?.Invoke();
+
+                        // 07A9: call 2C7E — remove the scene-pump callback, conditionally re-add it.
+                        _scheduler.RescheduleScenePumpCallback(ScenePumpHandler);
+                    }
+
+                    // 07AC: call 93E7 — scene-DS swap (push [5FEC]; pop [5FF0]).
+                    SceneDsSwapHook?.Invoke();
+
+                    // 07AF: or byte [5410],0x80; call A989; 07B7 je 07CD — set bit 7, exit on Esc.
+                    _sceneStateFlags |= 0x80;
+                    if (_timing.ConsumeEsc())
+                    {
+                        _escResets++; // diagnostics: Esc-driven loop resets (input gate)
+                        return WalkOutcome.ExitViaScratchClear;
+                    }
+
+                    // 07B9: fetch W4; 07BC: clc; call near AX — dispatch handler; 07BF jb 07CD on CF.
+                    ushort w4 = FetchScriptWord();
+                    bool dispatchCarry = DispatchHandlerHook?.Invoke(w4) ?? false;
+                    if (dispatchCarry)
+                    {
+                        return WalkOutcome.ExitViaScratchClear;
+                    }
+
+                    // 07C1: fetch W5; 07C4: or AX,AX; je 0762 — W5 == 0 continues the walk.
+                    _w5 = FetchScriptWord();
+                    if (_w5 != 0)
+                    {
+                        _walkPhase = WalkPhase.W5Gate;
+                    }
+                    else
+                    {
+                        _walkPhase = WalkPhase.PassStart;
+                    }
+
+                    break;
+                }
+
+                case WalkPhase.W5Gate:
+                {
+                    // 07C8: call A924 — idle pacing; 07CB jae 0762 (CF=0 continues, CF=1 exits).
+                    if (_timing.PaceWhileMusicIdle(_w5))
+                    {
+                        _escResets++; // pacing carry = Esc seen (see 0773 site)
+                        return WalkOutcome.ExitViaScratchClear;
+                    }
+
+                    _walkPhase = WalkPhase.PassStart;
+                    break;
                 }
             }
-            else
-            {
-                // 076A: test byte [3EBF],0x40; jne 07CD — Demo option set → ScratchClear exit; clear → jmp 0749.
-                if ((_chain.Options & DemoOptions.Demo) != 0)
-                {
-                    return WalkOutcome.ExitViaScratchClear;
-                }
-
-                return WalkOutcome.ExitDirect;
-            }
-
-            // 0778: call 07E7 — teardown (see RunTeardown).
-            _phase = $"teardown(cursor={_scriptCursor})";
-            RunTeardown();
-
-            // 077B: call far [44A8] — present the scratch buffer.
-            _phase = $"present(cursor={_scriptCursor})";
-            CopyScratchToDisplayHook?.Invoke();
-
-            // 077F: fetch W1; 0782: mov BP,AX; call 93F9 — scene handler with DS juggling.
-            ushort w1 = FetchScriptWord();
-            _phase = $"W1(0x{w1:X4},cursor={_scriptCursor})";
-            SceneHandlerHook?.Invoke(w1);
-
-            // 0787: and byte [5410],0x7F; call 2BEB — clear bit 7, remove the scene-pump callback.
-            _sceneStateFlags &= 0x7F;
-            _scheduler.RemoveScenePumpCallback();
-
-            // 078F: fetch W2; 0792: mov BX,AX; call A92D; 0797 jb 07CD.
-            ushort w2 = FetchScriptWord();
-            _phase = $"W2pace(0x{w2:X4},cursor={_scriptCursor})";
-            if (_timing.PaceWhileMusicBusy(w2))
-            {
-                _escResets++; // pacing carry = Esc seen (see 0773 site)
-                return WalkOutcome.ExitViaScratchClear;
-            }
-
-            // 0799: fetch W3; 079C: or AX,AX; js 07AC — negative W3 skips the 944D group.
-            ushort w3 = FetchScriptWord();
-            _phase = $"W3(0x{w3:X4},cursor={_scriptCursor})";
-            if ((short)w3 >= 0)
-            {
-                // 07A0: mov BP,0x121C; call 944D — the W3 word rides AX through the veneer chain.
-                Handler944DHook?.Invoke(w3);
-
-                // 07A6: call 9439 — conditional far [4484] when the scene DS differs.
-                Handler9439Hook?.Invoke();
-
-                // 07A9: call 2C7E — remove the scene-pump callback, conditionally re-add it.
-                _scheduler.RescheduleScenePumpCallback(ScenePumpHandler);
-            }
-
-            // 07AC: call 93E7 — scene-DS swap (push [5FEC]; pop [5FF0]).
-            SceneDsSwapHook?.Invoke();
-
-            // 07AF: or byte [5410],0x80; call A989; 07B7 je 07CD — set bit 7, exit on Esc.
-            _sceneStateFlags |= 0x80;
-            if (_timing.ConsumeEsc())
-            {
-                _escResets++; // diagnostics: Esc-driven loop resets (input gate)
-                return WalkOutcome.ExitViaScratchClear;
-            }
-
-            // 07B9: fetch W4; 07BC: clc; call near AX — dispatch handler; 07BF jb 07CD on CF.
-            ushort w4 = FetchScriptWord();
-            bool dispatchCarry = DispatchHandlerHook?.Invoke(w4) ?? false;
-            if (dispatchCarry)
-            {
-                return WalkOutcome.ExitViaScratchClear;
-            }
-
-            // 07C1: fetch W5; 07C4: or AX,AX; je 0762 — W5 == 0 continues the walk.
-            ushort w5 = FetchScriptWord();
-            if (w5 != 0)
-            {
-                // 07C8: call A924 — idle pacing; 07CB jae 0762 (CF=0 continues, CF=1 exits).
-                if (_timing.PaceWhileMusicIdle(w5))
-                {
-                    _escResets++; // pacing carry = Esc seen (see 0773 site)
-                    return WalkOutcome.ExitViaScratchClear;
-                }
-            }
-
-            // 0762: next pass (the je/jae back-edges land here with the cursor already advanced).
         }
     }
 

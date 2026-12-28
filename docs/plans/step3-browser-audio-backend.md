@@ -157,6 +157,43 @@ Superseded by `Backend\Audio\CrossPlatform\Browser\` + the two `*.js` files
       audio survives tab suspend/resume (visibilitychange -> suspend/resume).
       *(Manual browser gate — pending.)*
 
+### 3E. Browser main-thread starvation — cooperative walk chunking — DONE
+
+Symptom: the page booted (AudioContext running @48 kHz, engine clock
+advancing) but Avalonia never composited — the canvas stayed blank and
+CDP `Runtime.evaluate` timed out in deterministic ~173.3 s blocks (= one
+music pattern period; the script walk's W0/W2/W5 pacing gates consume real
+time by design, and on the single-threaded browser host one `RunIteration`
+owned the UI thread for the whole span).
+
+Fix — cooperative chunking, browser-only, desktop untouched:
+
+- [x] `Engine\Core\WalkYieldException.cs` (new): the yield signal.
+- [x] `MainLoop.RunIteration`/`WalkScript`: the walk is a resumable phase
+      state machine (`WalkPhase`: PassStart/W0Gate/TearDown/W2Gate/W3Group/
+      W5Gate) with pending script words in fields; `RunIteration` skips the
+      0749 preamble while a walk is pending, so resumption never duplicates
+      scene-handler side effects.
+- [x] `TimingCore.BusyPacingLoop`/`IdlePacingLoop`: resumable — the spin
+      position (`clockAtHead`, idle budget) is saved on yield and the entry
+      side effects (A983/A214 equivalents) run once per gate, not per resume.
+- [x] `DemoRuntime`: `PumpLoop` grants each `RunIteration` a wall slice
+      (`_walkSliceDeadline`); the browser branch of `WaitForEngineClock`
+      throws `WalkYieldException` when the slice is exhausted; the catch in
+      `PumpLoop` RETURNS to the JS event loop (an exception alone doesn't
+      yield — the first version caught-and-continued inside the tick and the
+      173 s block persisted until this distinction was fixed).
+- [x] Verified (cdpcheck, Chrome 120 s + 300 s): BrowserPump ticks flow at
+      a steady 12-15 ms with no multi-second blocks, `iterations` advances
+      (2 by 300 s), and the composited screenshot shows the demo's VGA
+      output (file-listing screen, matching the desktop demo). Note: the
+      in-page canvas `drawImage` readback still reports zeros (Avalonia
+      browser canvas lacks `preserveDrawingBuffer`) — use CDP
+      `Page.captureScreenshot` as the pixel check, not canvas readback.
+- [x] Desktop regression: `abcheck 300` — rate ratio 1.03 [PASS], verdict
+      LOOP WALKING; both repo gates green (build.bat BYTE-EXACT MATCH,
+      verify_re_docs exit 0).
+
 ## Dependencies
 
 - Step 2A defines the sink seam and the desktop reference capture this step

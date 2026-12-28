@@ -47,6 +47,15 @@ public sealed class TimingCore
     // Default 1 reproduces that closed-gate behaviour.
     private byte _gateByte3977 = 1;
 
+    // Browser cooperative chunking (plan step 3): pacing-loop resumption state.
+    // Only ever set by the WalkYieldException catch in the browser path;
+    // desktop never touches these fields.
+    private bool _busyLoopPending;
+    private ushort _busyLoopClockAtHead;
+    private bool _idleLoopPending;
+    private ushort _idleLoopClockAtHead;
+    private ushort _idleLoopBudget;
+
     public TimingCore(PitTimerChain chain, KeyboardHandler keyboard, Scheduler scheduler, DemoRandom random)
     {
         _chain = chain;
@@ -315,14 +324,28 @@ public sealed class TimingCore
     /// </summary>
     private void BusyPacingLoop(ushort scriptWord)
     {
-        _keyboard.ClearLastKeyScancode(); // 017E:A937 (inlined A983 body)
+        // Browser cooperative chunking (plan step 3): the clock spin may throw
+        // WalkYieldException when the host slice is exhausted; the spin position
+        // (clockAtHead) is saved so the next pump tick resumes mid-gate. Desktop
+        // never throws, so the desktop flow is unchanged.
+        bool resumed = _busyLoopPending;
+        _busyLoopPending = false;
+        ushort clockAtHead = resumed ? _busyLoopClockAtHead : (ushort)0;
+        if (!resumed)
+        {
+            _keyboard.ClearLastKeyScancode(); // 017E:A937 (inlined A983 body)
+        }
 
         while (true)
         {
-            // 017E:A941 loop head: push word [54BF] — the clock is captured
-            // HERE, per iteration (the spin at A97A waits for THIS value).
-            ushort clockAtHead = _chain.EngineClockLow;
+            if (!resumed)
+            {
+                // 017E:A941 loop head: push word [54BF] — the clock is captured
+                // HERE, per iteration (the spin at A97A waits for THIS value).
+                clockAtHead = _chain.EngineClockLow;
+            }
 
+            resumed = false;
             ushort threshold = ComputePacingThreshold();
             if (scriptWord <= threshold)
             {
@@ -340,7 +363,16 @@ public sealed class TimingCore
                 _keyboard.ClearLastKeyScancode(); // 017E:A977: call A983 — other key: clear and keep going
             }
 
-            WaitForClockChange(clockAtHead); // 017E:A97A: cmp AX,[54BF]; je self
+            try
+            {
+                WaitForClockChange(clockAtHead); // 017E:A97A: cmp AX,[54BF]; je self
+            }
+            catch (WalkYieldException)
+            {
+                _busyLoopPending = true;
+                _busyLoopClockAtHead = clockAtHead;
+                throw;
+            }
         }
 
         ExitPacingPath(); // 017E:A90D
@@ -359,26 +391,56 @@ public sealed class TimingCore
     /// </summary>
     private void IdlePacingLoop(ushort waitSeed)
     {
-        _keyboard.ClearLastKeyScancode(); // 017E:A8DB (inlined A983 body)
-
-        // 017E:A8DE: cmp byte [3977],0; jne A8EC — A214 runs only when the
-        // gate byte is zero (live demo: never).
-        if (_gateByte3977 == 0)
+        // Browser cooperative chunking (plan step 3): the clock spin may throw
+        // WalkYieldException when the host slice is exhausted; the spin position
+        // and budget are saved so the next pump tick resumes mid-gate. Desktop
+        // never throws, so the desktop flow is unchanged.
+        bool resumed = _idleLoopPending;
+        _idleLoopPending = false;
+        if (!resumed)
         {
-            A214Hook?.Invoke(); // 017E:A8E6: call A214
+            _keyboard.ClearLastKeyScancode(); // 017E:A8DB (inlined A983 body)
+
+            // 017E:A8DE: cmp byte [3977],0; jne A8EC — A214 runs only when the
+            // gate byte is zero (live demo: never).
+            if (_gateByte3977 == 0)
+            {
+                A214Hook?.Invoke(); // 017E:A8E6: call A214
+            }
         }
 
-        ushort budget = waitSeed; // 017E:A8EC: pop CX (the caller's script word)
+        ushort budget = resumed ? _idleLoopBudget : waitSeed; // 017E:A8EC: pop CX (the caller's script word)
 
         while (true)
         {
-            ushort clockAtHead = _chain.EngineClockLow; // 017E:A8F2: push [54BF]
+            ushort clockAtHead;
+            if (!resumed)
+            {
+                clockAtHead = _chain.EngineClockLow; // 017E:A8F2: push [54BF]
+            }
+            else
+            {
+                clockAtHead = _idleLoopClockAtHead;
+            }
+
             if (ActivityCheck())
             {
                 break; // 017E:A8FA: jb A90D — any pending key exits
             }
 
-            WaitForClockChange(clockAtHead); // 017E:A900 spin: while clock == clockAtHead
+            try
+            {
+                WaitForClockChange(clockAtHead); // 017E:A900 spin: while clock == clockAtHead
+            }
+            catch (WalkYieldException)
+            {
+                _idleLoopPending = true;
+                _idleLoopClockAtHead = clockAtHead;
+                _idleLoopBudget = budget;
+                throw;
+            }
+
+            resumed = false;
 
             // 017E:A909: add CX,AX — AX = (ushort)(clockAtHead - clock),
             // i.e. the negative of this spin's delta. CF=1 (loop) iff the

@@ -95,7 +95,7 @@ await send('Log.enable');
 
 // Instrument WebAudio before any page script runs.
 const initSource = `
-window.__probe = { contexts: [], buffers: 0, frames: 0, analysers: [] };
+window.__probe = { contexts: [], buffers: 0, frames: 0, analysers: [], workletMessages: 0, workletSamples: 0 };
 (function () {
   const OrigCtx = window.AudioContext || window.webkitAudioContext;
   if (!OrigCtx) return;
@@ -124,6 +124,24 @@ window.__probe = { contexts: [], buffers: 0, frames: 0, analysers: [] };
     }
     return origConnect.call(this, target, ...rest);
   };
+  // Count samples pushed into the AudioWorklet port (C# -> audio thread).
+  if (window.AudioWorkletNode) {
+    const OrigWorklet = window.AudioWorkletNode;
+    window.AudioWorkletNode = function (...args) {
+      const node = new OrigWorklet(...args);
+      try {
+        const port = node.port;
+        const origPost = port.postMessage.bind(port);
+        port.postMessage = function (msg, ...rest) {
+          window.__probe.workletMessages++;
+          if (msg && msg.byteLength !== undefined) window.__probe.workletSamples += msg.byteLength / 4;
+          return origPost(msg, ...rest);
+        };
+      } catch (e) { /* fall through */ }
+      return node;
+    };
+    window.AudioWorkletNode.prototype = OrigWorklet.prototype;
+  }
 })();
 `;
 await send('Page.addScriptToEvaluateOnNewDocument', { source: initSource });
@@ -133,7 +151,30 @@ if (doProfile) { await send('Profiler.enable'); await send('Profiler.start'); }
 
 await send('Page.navigate', { url });
 
-await sleep(waitMs);
+// Poll the probe periodically during the wait window so a long run shows WHEN
+// audio/video first appear (the walk is pacing-bound; early samples may all be
+// silence while the music timeline is still ramping).
+const pollExpr = `(() => {
+  const p = window.__probe ?? {};
+  const taps = (p.analysers ?? []).map(t => {
+    const buf = new Float32Array(t.analyser.fftSize);
+    t.analyser.getFloatTimeDomainData(buf);
+    let sum = 0, nonzero = 0;
+    for (const v of buf) { sum += v * v; if (v !== 0) nonzero++; }
+    return { node: t.node, rms: Math.sqrt(sum / buf.length), nonzero };
+  });
+  return JSON.stringify({ wm: p.workletMessages ?? 0, ws: p.workletSamples ?? 0, taps });
+})()`;
+const pollDeadline = Date.now() + waitMs;
+while (Date.now() < pollDeadline) {
+  await sleep(30000);
+  try {
+    const r = await send('Runtime.evaluate', { expression: pollExpr, returnByValue: true }, 8000);
+    console.log(`[poll @${Math.round((Date.now() - pollDeadline + waitMs) / 1000)}s] ${r.result.value}`);
+  } catch (e) {
+    console.log(`[poll] evaluate failed: ${e.message}`);
+  }
+}
 
 if (doProfile) {
   try {
@@ -182,19 +223,29 @@ const evalExpr = `(() => {
   }
   return JSON.stringify({
     buffers: p.buffers ?? 0, frames: p.frames ?? 0,
+    workletMessages: p.workletMessages ?? 0, workletSamples: p.workletSamples ?? 0,
     ctx: ctxInfo, pixels, taps,
     bodyText: document.body ? document.body.innerText.slice(0, 500) : '',
   });
 })()`;
 
-const watchdog = sleep(waitMs + 20000).then(() => { throw new Error('EVAL_WATCHDOG: page main thread wedged'); });
+// The browser main thread starves while the music-paced walk loop owns it
+// (pumpLoop multi-second blocks), so a single evaluate can hit the CDP
+// timeout even though the page is healthy. Retry a few times, and let a
+// successful retry past the watchdog still count.
 let report = null;
-try {
-  const r = await Promise.race([send('Runtime.evaluate', { expression: evalExpr, returnByValue: true }), watchdog]);
-  report = JSON.parse(r.result.value);
-} catch (e) {
-  console.log('WATCHDOG/FATAL: ' + e.message);
+let evalErrors = 0;
+const evalDeadline = Date.now() + Math.max(waitMs + 60000, 60000);
+while (!report && Date.now() < evalDeadline) {
+  try {
+    const r = await send('Runtime.evaluate', { expression: evalExpr, returnByValue: true }, 12000);
+    report = JSON.parse(r.result.value);
+  } catch (e) {
+    evalErrors++;
+    await sleep(3000);
+  }
 }
+if (!report) console.log(`WATCHDOG/FATAL: evaluate never returned (${evalErrors} attempts)`);
 
 if (report) console.log(JSON.stringify({ ...report, consoleLineCount: consoleLines.length }, null, 2));
 if (outPng) {
