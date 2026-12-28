@@ -1,4 +1,4 @@
-namespace Spice86.Core.Emulator.Devices.Sound;
+﻿namespace Spice86.Core.Emulator.Devices.Sound;
 
 using Spice86.Audio.Backend.Audio;
 using Spice86.Audio.Common;
@@ -390,6 +390,10 @@ public sealed class SoftwareMixer : ISoundChannelCreator, IDisposable {
 
     /// <summary>Mixer sample rate in Hz (pacing constant for the host pump).</summary>
     public int SampleRateHz => _sampleRateHz;
+
+    /// <summary>Playback underruns reported by the browser audio worklet
+    /// (0 on hosts without a browser player). Telemetry for pacing checks.</summary>
+    public int AudioUnderruns => (_audioPlayer as Spice86.Audio.Backend.Audio.CrossPlatform.Browser.BrowserAudioPlayer)?.Underruns ?? 0;
 
     /// <summary>Mixer block size in frames (pacing constant for the host pump).</summary>
     public int Blocksize => _blocksize;

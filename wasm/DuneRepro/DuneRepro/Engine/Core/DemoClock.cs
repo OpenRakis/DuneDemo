@@ -157,6 +157,15 @@ public sealed class DemoClock : IDisposable
                 // Single-threaded host: no clock thread. The host drives Pump()
                 // (-> PumpOnce) from a UI timer; tempo stays exact because
                 // emission is an elapsed-time accumulator, not a sleep cadence.
+                // The burst cap must not engage on foreground load: a busy UI
+                // thread (real RLE decoding, GPU compositing) makes individual
+                // timer wakes take tens of ms, and the desktop default cap
+                // (one 60 Hz frame = 4 ticks) would DISCARD every tick beyond
+                // it, so the engine clock — and with it the music tempo — ran
+                // far slower than wall time. Two seconds of ticks covers any
+                // foreground gap; only background-tab throttling (>1 s gaps)
+                // still discards, which is the intended dropped-IRQ semantics.
+                MaxBurstPerWake = (int)Math.Ceiling(TicksPerSecond * 2.0);
                 return;
             }
             _thread = new Thread(RunLoop)

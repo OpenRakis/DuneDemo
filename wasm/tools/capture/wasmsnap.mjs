@@ -41,6 +41,13 @@ const chrome = spawn(chromePath, [
   '--autoplay-policy=no-user-gesture-required',
   '--user-data-dir=' + userData,
   '--window-size=640,400',
+  // Keep host timers at full rate: hidden/occluded-page throttling pins
+  // setTimeout/DispatcherTimer to 1 Hz, which would run the demo at ~1/30
+  // tempo (burst-capped DemoClock) and stall every pacing gate.
+  '--disable-background-timer-throttling',
+  '--disable-backgrounding-occluded-windows',
+  '--disable-renderer-backgrounding',
+  '--disable-features=CalculateNativeWinOcclusion',
   'about:blank',
 ], { stdio: ['ignore', 'ignore', 'ignore'] });
 
@@ -66,7 +73,7 @@ ws.onmessage = ev => {
     if (p) { pending.delete(msg.id); msg.error ? p.rej(new Error(JSON.stringify(msg.error))) : p.res(msg.result); }
   } else if (msg.method === 'Runtime.consoleAPICalled') {
     const text = (msg.params.args ?? []).map(a => a.value ?? a.description ?? a.type).join(' ');
-    console.log(`[console:${msg.params.type}] ${String(text).slice(0, 200)}`);
+    console.log(`[console:${msg.params.type}] ${String(text).slice(0, 1000)}`);
   } else if (msg.method === 'Runtime.exceptionThrown') {
     console.log(`[pageerror] ${String(msg.params.exceptionDetails?.exception?.description ?? msg.params.exceptionDetails?.text).slice(0, 200)}`);
   }

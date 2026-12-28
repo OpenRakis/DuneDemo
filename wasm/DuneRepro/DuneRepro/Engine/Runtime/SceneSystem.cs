@@ -51,6 +51,15 @@ public sealed partial class SceneSystem
     /// <summary>The ES-swapped data page: scene "set" blocks and the heap.</summary>
     public readonly DsPage EsPage;
 
+    /// <summary>The 9594 BLOCK page: the target's 9594 does
+    /// `lds SI,[5FD7]` — DS←[5FD9] — so every DS-relative read in the 9594
+    /// subtree (95A4 pointer table, 95AA/95B2 RLE header lodsw, 9624 [SI-2]
+    /// run count, 962C/9647 lods source) resolves through the block segment
+    /// staged at [5FD9] by 94A7, NOT through ES=[5FF0] (oracle disasm: the
+    /// [5FF0]=0x30D4 region is all zeros even live; the block directory at
+    /// [5FD9]=0x91F6 holds the real monotonic offset table).</summary>
+    public readonly DsPage BlockPage;
+
     /// <summary>The 017E heap/RLE loader family (017E:BA15 .. 017E:BBCE),
     /// ported in <see cref="HeapManager"/>. Dormant by design: nothing in the
     /// default wiring calls it yet, so the W1 walk/audio path is unaffected.
@@ -178,18 +187,27 @@ public sealed partial class SceneSystem
     {
         Ds = new DsPage();
         Heap = new HeapManager(this);
-        // The EsPage window shares the heap family's RealMem: decoded set
-        // blocks land at Heap.Mem[(heapES<<4)+off], and FetchSetElement
-        // re-anchors this window at the staged block segment ([5FD9]) so the
-        // 9594 walk's `lds SI,[5FD7]` DS-swap sees the real block bytes.
-        // Base 0 until the first staging (the walk then reads zeros, exactly
-        // as the pre-fix model did — the guard in OnRleDispatch0D99 eats it).
-        EsPage = new DsPage(Heap.Mem, 0);
-        // Stopgap seed: empty word lists (0xFFFF sentinel) so the walk does
-        // not spin on zeros until scene-data initialization lands. See header.
-        for (int off = 0x14A0; off < 0x1580; off += 2)
+        // The EsPage window shares the heap family's RealMem and tracks the
+        // live ES register emulation: every ES:off access resolves at
+        // (EsSeg<<4)+(off&0xFFFF) with 20-bit wrap, exactly as the 8086 would,
+        // so decoded set blocks written by the heap family at their real ES
+        // segments are visible here from the first staging onwards. Real-mode
+        // segments need NOT be 64 KiB-aligned (the target's heap ES is e.g.
+        // 0x9746); the old fixed base-0 window made every ES read see zeros,
+        // which is what starved the whole video path (CX=0 RLE swallows).
+        EsPage = new DsPage(Heap.Mem, 0, () => EsSeg);
+        // The 9594 subtree swaps DS to the block segment [5FD9]; BlockPage
+        // tracks that word live so all block reads land in the heap image.
+        BlockPage = new DsPage(Heap.Mem, 0, () => Ds.W(0x5FD9));
+        // Load-time image seed: the target's EXE loader copies DS:0x0000..0x44C3
+        // (file 0xBEA0..EOF of the byte-exact build) into DS before the program
+        // runs. Seeding the whole image gives the walk word lists (DS 0x14A0..
+        // 0x1580, 0x3A84..), the B3xx pair table, the ASCIIZ name pool and the
+        // 42A7 directory their real load-time values, replacing the old 0xFFFF
+        // stopgap that made every walk ret on the first word.
+        for (int i = 0; i < DsInitImageData.Length; i++)
         {
-            Ds.W(off, 0xFFFF);
+            Ds.B(i, DsInitImageData.Bytes[i]);
         }
 
         // Resource directory: the full embedded DS region (B3xx pair table,
@@ -317,13 +335,12 @@ public sealed partial class SceneSystem
             // NOTE: 94DF pushes SI (=entry[new] address) and 94EE pops it back,
             // so the 94F4/94F6 writes land in table entry[new], NOT in DS:[old].
             // A/B 2026-12-28 (bisect E2..F2): the WIP EsPage.Rebase(EsSeg)
-            // calls around the 94E5/94EF ES:[DI] reads made the demo CRAWL
-            // (5x 0x20000 scan backstops, 657k farHandlerCalls, progressing=False).
-            // The model's EsPage window assumes a 64 KiB-aligned base, but the
-            // heap's ES is not (e.g. 0x9746), so the rebased reads land at
-            // misaligned addresses and the scan walks the engine window forever.
-            // Faithful ES:DI reads return with the B55D block-manager tranche
-            // (real heap seeding gives aligned heap segments).
+            // calls around the 94E5/94EF ES:[DI] reads made the demo CRAWL —
+            // root cause found 2026-12-29: DsPage masked its linear base with
+            // & 0xFFFF0, so Rebase(0x9746) anchored at 0x7460 (top segment
+            // nibble dropped) instead of 0x97460. The mask is gone and EsPage
+            // now tracks the EsSeg register live; real-mode segments need no
+            // 64 KiB alignment.
 
             Si = id;                      // 94E0: mov si,ax — AX=id (the target passes the NEW id to BA15)
             (Di, EsSeg) = HeapAllocate(id); // 94E2: call 0xBC15 (BA15) — seamed
@@ -411,13 +428,34 @@ public sealed partial class SceneSystem
     /// loop. The target clobbers SI across 950F (never pushes it) and restores
     /// CX/DX/DI with the 9555 terminator pops — mirrored here.
     /// </summary>
+    public static string LastScanDiag = "";
+
     private void ScanExpandSetEntries()
     {
         ushort savedCx = Cx, savedDx = Dx, savedDi = Di;
-        EsPage.Rebase(EsSeg); // the scan's `es lodsw` reads the set block at ES=EsSeg
+        {
+            // Block fingerprint: compare the block's first 512 bytes against every
+            // decoded asset (AssetStore.Decoded == SqzDecoder == python ground
+            // truth). best=<name>(<leading-match>/<asset-len>) says whether the
+            // runtime heap block IS the decoded payload, and where it diverges.
+            var blk = new byte[512];
+            for (int i = 0; i < 512; i++) blk[i] = EsPage.B(i);
+            string bestName = "-"; int bestMatch = -1; int bestLen = 0;
+            foreach (var kv in DuneRepro.Engine.Resources.AssetStore.Decoded)
+            {
+                var d = kv.Value; int m = 0; int lim = Math.Min(512, d.Length);
+                while (m < lim && blk[m] == d[m]) m++;
+                if (m > bestMatch) { bestMatch = m; bestName = kv.Key; bestLen = d.Length; }
+            }
+            LastScanDiag = $"es={Heap.EsSegment:X4} cur=[54AC]{Ds.W(0x54AC):X4} top=[54AE]{Ds.W(0x54AE):X4} lim=[54B0]{Ds.W(0x54B0):X4} " +
+                $"bbce={Heap.BbceOk}/{Heap.BbceErr} blk={Convert.ToHexString(blk)} best={bestName}({bestMatch}/{bestLen})";
+        }
+        // EsPage tracks EsSeg live (base provider), so the scan's `es lodsw`
+        // reads the set block at ES=EsSeg without an explicit re-anchor.
         Si = 2;               // 951F: mov si,2
         const int StartSi = 2;
         long iterations = 0;
+        var trace = new string[12]; int tN = 0;
         while (true)
         {
             if (++iterations > 0x20000)
@@ -425,9 +463,11 @@ public sealed partial class SceneSystem
                 // Degenerate-data backstop (see the SI-wrap guard below): a
                 // deterministic walk over 64 KiB of state cannot take more than
                 // two full state-space passes before cycling.
+                LastScanDiag += $" FLOOD it={iterations} trace=[{string.Join(",", trace)}]";
                 break;
             }
             ushort w = EsPage.W(Si & 0xFFFF);   // 9522: es lodsw
+            if (tN < 12) trace[tN++] = $"{Si:X4}:{w:X4}";
             Si = (ushort)((Si + 2) & 0xFFFF);
             if (w == 0x100)
             {
@@ -525,15 +565,16 @@ public sealed partial class SceneSystem
         Si = Ds.W(0x5FD7);                     // 9598: lds si,[5FD7] (DS:=[5FD9])
         Bp = (ushort)(Ax & 0x1FF);            // 959C: mov bp,ax; and bp,0x1FF
         Bp = (ushort)(Bp << 1);               // 95A2: shl bp,1
-        Si = (ushort)((Si + EsPage.W((Si + Bp) & 0xFFFF)) & 0xFFFF); // 95A4: add si,word ds:[bp+si]
+        Si = (ushort)((Si + BlockPage.W((Si + Bp) & 0xFFFF)) & 0xFFFF); // 95A4: add si,word ds:[bp+si] (DS=[5FD9])
 
         Cx = Ax;                                  // 95A7: mov cx,ax
-        Ax = EsPageLodsw();                       // 95AA: lodsw (RLE header word 0)
+        Ax = BlockPageLodsw();                      // 95AA: lodsw (RLE header word 0)
         byte ch = (byte)((Cx >> 8) & 0x60);        // 95AB: and ch,0x60
         Ax = (ushort)((Ax & 0x00FF) | ((((Ax >> 8) | ch) & 0xFF) << 8)); // 95AE: or ah,ch
         Di = Ax;                                     // 95B0: mov di,ax
-        Ax = EsPageLodsw();                       // 95B2: lodsw (RLE header word 1)
+        Ax = BlockPageLodsw();                      // 95B2: lodsw (RLE header word 1)
         Cx = Ax;                                     // 95B3: mov cx,ax
+        Dbg($"9594 hdr si={Si:X4} cx={Cx:X4} di={Di:X4} es={EsSeg:X4}");
         if (FlagByte957F != 0)                 // 95B5: cmp byte cs:[957F],0; je; mov ch,[957F]
         {
             Cx = (ushort)((Cx & 0x00FF) | (FlagByte957F << 8));
@@ -542,19 +583,22 @@ public sealed partial class SceneSystem
         Ax &= 0x1C00;                           // 95C3: and ax,0x1C00 (popped id)
         if (Ax != 0)                             // 95C6: jne 95D2
         {
-            LocalPath95D2();
+            Dbg("9594 -> local95D2");
+            LocalPath95D2(); Dbg("9594 local95D2 done");
         }
         else
         {
+            Dbg("9594 -> far4418");
             FarCall(0x4418);                       // 95C8: call far ss:[4418] -> 1CFC:010F
+            Dbg("9594 far4418 done");
         }
         // 95CD: mov ax,ss; mov ds,ax — DS restore; the model's DS page never
         // left, so this is a no-op here.
     }
 
-    private ushort EsPageLodsw()
+    private ushort BlockPageLodsw()
     {
-        ushort v = EsPage.W(Si & 0xFFFF);
+        ushort v = BlockPage.W(Si & 0xFFFF);
         Si = (ushort)((Si + 2) & 0xFFFF);
         return v;
     }
@@ -578,7 +622,7 @@ public sealed partial class SceneSystem
             return; // div-by-zero guard; the target would #DIV — model proceeds
         }
         Bp = Ds.W((Bp + 0x3DFC) & 0xFFFF); // 95D8: mov bp,[bp+3DFC] — SS-default (8B AE); SS never swaps
-        LastLocalPath95D2 = $"swapped={Ax:X4} bp={Bp:X4} esBase={EsPage.BaseSegment:X4}";
+        LastLocalPath95D2 = $"swapped={Ax:X4} bp={Bp:X4} blockSeg={BlockPage.BaseSegment:X4}";
 
         Ax = (ushort)(Di & 0x1FF); // 95DC: mov ax,di; and ax,0x1FF
         ushort dxSaved = Dx;        // 95E1: push dx
@@ -587,8 +631,10 @@ public sealed partial class SceneSystem
         Div16();
         Dx = dxSaved;              // 95E8: pop dx
         ushort q1 = Ax;               // 95E9: push ax (q1 rides in a local)
-        Cx &= 0x00FF;                // 95EA: mov ax,cx; xor ah,ah -> AX=CX&0xFF
-        Ax = (ushort)((Ax & 0x00FF) << 8); // 95EF: xchg al,ah -> (CX&0xFF)<<8
+        // 95EA: mov ax,cx; xor ah,ah — CX is READ ONLY here (target keeps
+        // FD33; clobbering it fed Rle0CF7 cx=0 → 65535-row loop, 116 s stall).
+        ushort cxLow = (ushort)(Cx & 0x00FF);
+        Ax = (ushort)(cxLow << 8);   // 95EF: xchg al,ah (AH=0) -> (CX&0xFF)<<8
         // 95F1: xor dx,dx; 95F3: div bp -> AX=q2, DX=r2
         Div16();
         Dx = dxSaved;              // 95F5: pop dx
@@ -597,12 +643,17 @@ public sealed partial class SceneSystem
         Cx = (ushort)((Cx & 0xFF00) | cl);
         Ax = q1;                    // 95F8: pop ax — q1 back in AX
 
+        Dbg($"95D2 pre: q1={q1:X4} q2={q2Saved:X2} cx={Cx:X4} di={Di:X4} dx={Dx:X4} bp={Bp:X4}");
         if (((short)Di) < 0)       // 95F9: or di,di; 95FB: jns 9800
         {
+            Dbg("95D2 rle>");
             DecodeRleToScratch();   // 95FD: call 960A
+            Dbg("95D2 rle<");
         }
         LastLocalPath95D2 += $" -> q1={q1:X4} q2={q2Saved:X2} cx={Cx:X4} di={Di:X4} dx={Dx:X4}";
+        Dbg("95D2 far4490>");
         FarCall(0x4490);           // 9800: call far ss:[4490] -> 1CFC:0169
+        Dbg("95D2 far4490<");
         // 9805: mov ax,ss; mov ds,ax — DS restore (no-op in the model).
     }
 
@@ -641,16 +692,16 @@ public sealed partial class SceneSystem
         DecodeRleToScratchCalls++;
         // 9617..9622: BP=((DI&0x1FF)+3)>>2<<1 rides in the dead BX counter —
         // BX is subtracted but never tested, so the arithmetic is skipped.
-        ushort runCount = Ds.B((Si - 2) & 0xFFFF); // 9624: mov cx,[si-2]; 9627: xor ch,ch
+        ushort runCount = BlockPage.B((Si - 2) & 0xFFFF); // 9624: mov cx,[si-2] (DS=[5FD9]); 9627: xor ch,ch
         int dest = 0x66F6;                           // 9614: mov di,66F6 (SS:scratch)
         for (int run = 0; run < runCount; run++)
         {
-            byte ctl = EsPage.B(Si & 0xFFFF);      // 962C: lods al (DS:SI on target)
+            byte ctl = BlockPage.B(Si & 0xFFFF);   // 962C: lods al (DS=[5FD9]:SI on target)
             Si = (ushort)((Si + 1) & 0xFFFF);
             if ((ctl & 0x80) != 0)
             {
                 int n = 1 - (sbyte)ctl;             // 963F..9643: CL = 1-ctl (2..129)
-                byte val = EsPage.B(Si & 0xFFFF);   // 9647: lods al — fill value
+                byte val = BlockPage.B(Si & 0xFFFF); // 9647: lods al — fill value
                 Si = (ushort)((Si + 1) & 0xFFFF);
                 for (int i = 0; i < n; i++)
                 {
@@ -663,7 +714,7 @@ public sealed partial class SceneSystem
                 int n = ctl + 1;                     // 9631..9635: CL = ctl+1 (1..128)
                 for (int i = 0; i < n; i++)
                 {
-                    Ds.B((dest + i) & 0xFFFF, EsPage.B((Si + i) & 0xFFFF)); // 9639: rep movsb
+                    Ds.B((dest + i) & 0xFFFF, BlockPage.B((Si + i) & 0xFFFF)); // 9639: rep movsb (src DS=[5FD9], dst ES=SS engine window)
                 }
                 Si = (ushort)((Si + n) & 0xFFFF);
                 dest += n;
@@ -707,9 +758,16 @@ public sealed partial class SceneSystem
     /// 017E:93F9 — the W1 dispatch wrapper: call 93E7; push [5FEE];
     /// push [5FEC]; pop [5FEE]; call BP (BP=W1); pop [5FEE]; ret.
     /// </summary>
+    private static int _w1Trace;
+    private static int _dbgTrace;
+    internal static void Dbg(string msg)
+    {
+        if (_dbgTrace++ < 2000) Console.Error.WriteLine($"[dbg] {_dbgTrace} [+{Engine.Core.TraceClock.Ms}ms] {msg}");
+    }
     public void Dispatch93F9(ushort w1)
     {
         SceneSystem.HotSpot = "Dispatch93F9";
+        if (_w1Trace++ < 500) Console.Error.WriteLine($"[w1] 0x{w1:X4}");
         SceneDsJuggle();                       // 93F9: call 93E7
         ushort staged = Ds.W(0x5FEE);        // push [5FEE]
         Ds.W(0x5FEE, Ds.W(0x5FEC));        // push [5FEC]; pop [5FEE]
@@ -743,8 +801,8 @@ public sealed partial class SceneSystem
             // 017E:082A — call 940F; AX=0x36; call 94A7; BX=2; DX=0x6C;
             // 10x loop: push AX; call 9594; pop AX; inc AX; cmp 0xA; jb.
             case 0x082A:
-                ScratchClear();
-                FetchSetElement(0x36);
+                ScratchClear(); Dbg("082a clear");
+                FetchSetElement(0x36); Dbg("082a fetch36");
                 Bx = 2;
                 Dx = 0x6C;
                 // The target's loop counter rides AX but is preserved across the
@@ -752,7 +810,7 @@ public sealed partial class SceneSystem
                 // clobbered by every dispatch, so the counter lives in a local.
                 for (ushort counter = 0; counter != 0x0A; counter++)
                 {
-                    DispatchWordListPair();
+                    DispatchWordListPair(); Dbg($"082a pair{counter}");
                 }
                 Ax = 0x0A; // 00A41: the loop exits with AX = 0x0A
                 break;

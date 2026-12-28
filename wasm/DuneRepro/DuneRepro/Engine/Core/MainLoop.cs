@@ -191,7 +191,7 @@ public sealed class MainLoop
     /// </summary>
     // Diagnostics: which phase of the walk the loop thread is in (stall analysis).
     private volatile string _phase = "not-started";
-    public string Phase => _phase;
+    public string Phase => _phase + "|" + _walkPhase;
     public int PhaseCursor => _scriptCursor;
 
     // Diagnostics: Esc-driven loop resets (input gate test). Incremented at
@@ -222,10 +222,17 @@ public sealed class MainLoop
     private bool _walkPending;
     private ushort _w0, _w2, _w5; // pending script words for the blocking gates
 
+    private int _traceCount;
+    private void Trace(string msg)
+    {
+        if (_traceCount < 3000) { _traceCount++; Console.Error.WriteLine($"[walk] {_traceCount} [+{TraceClock.Ms}ms] {msg}"); }
+    }
+
     private WalkOutcome WalkScript()
     {
         while (true)
         {
+            Trace($"phase={_walkPhase} cursor={_scriptCursor}");
             switch (_walkPhase)
             {
                 case WalkPhase.PassStart:
@@ -267,16 +274,16 @@ public sealed class MainLoop
                 {
                     // 0778: call 07E7 — teardown (see RunTeardown).
                     _phase = $"teardown(cursor={_scriptCursor})";
-                    RunTeardown();
+                    Trace("teardown>"); RunTeardown(); Trace("teardown<");
 
                     // 077B: call far [44A8] — present the scratch buffer.
                     _phase = $"present(cursor={_scriptCursor})";
-                    CopyScratchToDisplayHook?.Invoke();
+                    Trace("present>"); CopyScratchToDisplayHook?.Invoke(); Trace("present<");
 
                     // 077F: fetch W1; 0782: mov BP,AX; call 93F9 — scene handler with DS juggling.
                     ushort w1 = FetchScriptWord();
                     _phase = $"W1(0x{w1:X4},cursor={_scriptCursor})";
-                    SceneHandlerHook?.Invoke(w1);
+                    Trace("W1>"); SceneHandlerHook?.Invoke(w1); Trace("W1<");
 
                     // 0787: and byte [5410],0x7F; call 2BEB — clear bit 7, remove the scene-pump callback.
                     _sceneStateFlags &= 0x7F;
@@ -309,17 +316,17 @@ public sealed class MainLoop
                     if ((short)w3 >= 0)
                     {
                         // 07A0: mov BP,0x121C; call 944D — the W3 word rides AX through the veneer chain.
-                        Handler944DHook?.Invoke(w3);
+                        Trace("944D>"); Handler944DHook?.Invoke(w3); Trace("944D<");
 
                         // 07A6: call 9439 — conditional far [4484] when the scene DS differs.
-                        Handler9439Hook?.Invoke();
+                        Trace("9439>"); Handler9439Hook?.Invoke(); Trace("9439<");
 
                         // 07A9: call 2C7E — remove the scene-pump callback, conditionally re-add it.
-                        _scheduler.RescheduleScenePumpCallback(ScenePumpHandler);
+                        Trace("2C7E>"); _scheduler.RescheduleScenePumpCallback(ScenePumpHandler); Trace("2C7E<");
                     }
 
                     // 07AC: call 93E7 — scene-DS swap (push [5FEC]; pop [5FF0]).
-                    SceneDsSwapHook?.Invoke();
+                    Trace("93E7>"); SceneDsSwapHook?.Invoke(); Trace("93E7<");
 
                     // 07AF: or byte [5410],0x80; call A989; 07B7 je 07CD — set bit 7, exit on Esc.
                     _sceneStateFlags |= 0x80;

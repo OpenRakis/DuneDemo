@@ -59,6 +59,7 @@ public sealed class DemoRuntime : IDisposable
     private Thread? _loopThread;
     private volatile bool _stopRequested;
     private long _browserClockWaits; // breadcrumb counter (browser branch only)
+    private long _yieldTraces; // diagnostics: first N yield stack traces
     private long _walkSliceDeadline; // Stopwatch timestamp; set per RunIteration call by PumpLoop (browser only)
     private long _iterations; // DS-side analogue: completed 0749-loop iterations
 
@@ -239,13 +240,14 @@ public sealed class DemoRuntime : IDisposable
             {
                 Loop.RunIteration();
             }
-            catch (WalkYieldException)
+            catch (WalkYieldException yex)
             {
                 // The walk is mid-pass (state saved in MainLoop/TimingCore).
                 // Return to the JS event loop NOW — that is the whole point:
                 // unwinding through this catch and back through the Avalonia
                 // dispatcher timer gives the browser a rendering/input turn.
                 _ = ++yields; // breadcrumb only
+                if (++_yieldTraces <= 5) Console.Error.WriteLine($"[PumpLoop] yield #{_yieldTraces} phase={Loop.Phase} cursor={Loop.PhaseCursor}\n{yex.StackTrace}");
                 return; // next DispatcherTimer tick resumes the walk
             }
 

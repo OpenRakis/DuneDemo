@@ -56,6 +56,11 @@ public sealed class TimingCore
     private ushort _idleLoopClockAtHead;
     private ushort _idleLoopBudget;
 
+    // Diagnostics: last pacing-gate entry (stall analysis).
+    private volatile string _pacingDiag = "-";
+    public string PacingDiag => _pacingDiag;
+    private int _busyIters;
+
     public TimingCore(PitTimerChain chain, KeyboardHandler keyboard, Scheduler scheduler, DemoRandom random)
     {
         _chain = chain;
@@ -335,6 +340,7 @@ public sealed class TimingCore
         {
             _keyboard.ClearLastKeyScancode(); // 017E:A937 (inlined A983 body)
         }
+        _pacingDiag = $"busy(word=0x{scriptWord:X4},thr=0x{ComputePacingThreshold():X4},it=0)";
 
         while (true)
         {
@@ -347,6 +353,8 @@ public sealed class TimingCore
 
             resumed = false;
             ushort threshold = ComputePacingThreshold();
+            _busyIters++;
+            _pacingDiag = $"busy(word=0x{scriptWord:X4},thr=0x{threshold:X4},it={_busyIters})";
             if (scriptWord <= threshold)
             {
                 break; // 017E:A965: cmp BX,DX; jbe A90D
@@ -410,6 +418,7 @@ public sealed class TimingCore
         }
 
         ushort budget = resumed ? _idleLoopBudget : waitSeed; // 017E:A8EC: pop CX (the caller's script word)
+        _pacingDiag = $"idle(seed=0x{waitSeed:X4},budget=0x{budget:X4})";
 
         while (true)
         {

@@ -15,6 +15,8 @@
 //
 // Word access is little-endian, exactly as the 8086 would see it; byte access
 // is direct. Nothing here interprets contents — that is SceneSystem's job.
+using System;
+
 namespace DuneRepro.Engine.Runtime;
 
 /// <summary>
@@ -28,6 +30,10 @@ public sealed class DsPage
     private int _base; // linear address of the window's segment base (mutable: the
                        // 9594 walk's `lds SI,[5FD7]` DS-swap is emulated by
                        // re-anchoring this window at the staged block segment)
+    private readonly Func<int>? _baseProvider; // live segment-register emulation:
+                       // when set, the base is (provider() << 4) read at every
+                       // access, so the window tracks the emulated ES/DS register
+                       // instead of a fixed anchor.
 
     /// <summary>Standalone 64 KiB page (tests): own memory, base 0.</summary>
     public DsPage() : this(new RealMem(), 0)
@@ -35,22 +41,36 @@ public sealed class DsPage
     }
 
     /// <summary>Window over shared memory at segment <paramref name="baseSeg"/>.</summary>
-    public DsPage(RealMem mem, int baseSeg)
+    public DsPage(RealMem mem, int baseSeg) : this(mem, baseSeg, null)
     {
-        _mem = mem;
-        _base = (baseSeg << 4) & 0xFFFF0;
     }
 
+    /// <summary>Window whose segment base is provided live by
+    /// <paramref name="baseProvider"/> (returns the current segment register
+    /// value); <paramref name="baseSeg"/> seeds the fallback used only when the
+    /// provider is null. NOTE: no 64 KiB alignment assumption — real-mode
+    /// segments need not be aligned (the target's heap ES is e.g. 0x9746), and
+    /// masking the linear base to 0xFFFF0 would drop the segment's top nibble
+    /// (0x9746 &lt;&lt; 4 = 0x97460, not 0x7460).</summary>
+    public DsPage(RealMem mem, int baseSeg, Func<int>? baseProvider)
+    {
+        _mem = mem;
+        _base = baseSeg << 4;
+        _baseProvider = baseProvider;
+    }
+
+    private int EffectiveBase => _baseProvider != null ? _baseProvider() << 4 : _base;
+
     /// <summary>The segment this window is anchored at (DS value on the target).</summary>
-    public int BaseSegment => _base >> 4;
+    public int BaseSegment => EffectiveBase >> 4;
 
     /// <summary>Re-anchor the window at a new segment base — the model's
     /// equivalent of the target swapping DS (or ES) to a different segment,
     /// e.g. the 9594 `lds SI,[5FD7]` that points DS at the staged block
-    /// segment [5FD9].</summary>
+    /// segment [5FD9]. No-op when the window was built with a base provider.</summary>
     public void Rebase(int baseSeg)
     {
-        _base = (baseSeg << 4) & 0xFFFF0;
+        _base = baseSeg << 4;
     }
 
     /// <summary>The raw 1 MiB image backing this window. Native 1CFC ports
@@ -58,13 +78,13 @@ public sealed class DsPage
     /// this array is the window itself (Image[off] == B(off)).</summary>
     public byte[] Image => _mem.Raw;
 
-    public ushort W(int off) => _mem.RdW(_base + off);
+    public ushort W(int off) => _mem.RdW(EffectiveBase + off);
 
-    public void W(int off, ushort value) => _mem.WrW(_base + off, value);
+    public void W(int off, ushort value) => _mem.WrW(EffectiveBase + off, value);
 
-    public byte B(int off) => _mem.Rd(_base + off);
+    public byte B(int off) => _mem.Rd(EffectiveBase + off);
 
-    public void B(int off, byte value) => _mem.Wr(_base + off, value);
+    public void B(int off, byte value) => _mem.Wr(EffectiveBase + off, value);
 
     /// <summary>Far pair (offset, segment) as the target stores it: offset word
     /// first, then segment word (e.g. the 0x5E63 set table stride 4).</summary>

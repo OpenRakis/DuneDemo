@@ -26,6 +26,7 @@
 //     a consistent state instead of bursting hundreds of ticks.
 using System;
 using System.Diagnostics;
+using System.Linq;
 using Avalonia.Threading;
 using DuneRepro.Engine.Audio;
 using Spice86.Core.Emulator.Devices.Sound;
@@ -90,25 +91,47 @@ public sealed class BrowserPump : IDisposable
             {
                 Console.Error.WriteLine($"[BrowserPump] tick={_ticks} gap={gapMs:F0}ms iterations={_runtime.Iterations} " +
                     $"engineClock=0x{_runtime.Chain.EngineClockLow:X4} clockTicks={_runtime.Clock.TotalTicksEmitted} " +
-                    $"phase={_runtime.Loop.Phase} cursor={_runtime.Loop.PhaseCursor} musicStatus=0x{_runtime.Chain.MusicStatus:X2}");
+                    $"phase={_runtime.Loop.Phase} cursor={_runtime.Loop.PhaseCursor} musicStatus=0x{_runtime.Chain.MusicStatus:X2} " +
+                    $"mv1=0x{_runtime.Chain.MusicValue1:X4} mv2=0x{_runtime.Chain.MusicValue2:X4} pacing={_runtime.Timing.PacingDiag}");
+                var scenes = _runtime.Scenes;
+                Console.Error.WriteLine($"[BrowserPump] telem fetchSet={scenes.FetchSetElementCalls} earlyRet={scenes.FetchEarlyRet} swap={scenes.FetchSwapPath} " +
+                    $"tableAWrites={scenes.TableAWrites} walkWordList={scenes.WalkWordListCalls} dispatchPair={scenes.DispatchPairCalls} " +
+                    $"expandSet={scenes.ExpandSetEntriesCalls} rleToScratch={scenes.DecodeRleToScratchCalls} heapOpen={_runtime.Heap.OpenAttempts} " +
+                    $"compact={_runtime.Heap.CompactHeapCalls} tableA={_runtime.Heap.TableAOccupancy()} unhandledW1={_runtime.UnhandledSceneWords.Count} " +
+                    $"load={_runtime.Heap.LoadResourceEntryCalls} size0={_runtime.Heap.LoadSizeZeroCalls} rleDisp={_runtime.Heap.RleDispatchCalls} " +
+                    $"open={_runtime.Heap.Int21OpenCalls} openOK={_runtime.Heap.Int21OpenSuccesses} " +
+                    $"videoHandler={_runtime.Video.HandlerCalls} rleSwallow={_runtime.Video.RleDispatchGuardSwallows} " +
+                    $"cmp={Engine.Video.Blitter.CompareCalls}/{Engine.Video.Blitter.CompareMismatches} " +
+                    $"scanRuns={Engine.Video.Blitter.ScanRunsRunWrites} dac={Engine.Video.Blitter.DacCalls}/{Engine.Video.Blitter.DacNonZero} fb={_runtime.Video.FramebufferStats().NonZero} " +
+                    $"pal={_runtime.Video.Screen.Palette.Count(b => b != 0)} underruns={_mixer.AudioUnderruns} " +
+                    $"heapNZ={_runtime.Heap.Mem.Raw.Count(b => b != 0)} scan=[{SceneSystem.LastScanDiag}] openReq={string.Join(",", DuneRepro.Engine.Resources.AssetStore.OpenRawRequests.Select(kv => kv.Key + ":" + kv.Value))} " +
+                    $"heapTrace=[{string.Join(" | ", _runtime.Heap.HeapTrace.Take(_runtime.Heap.HeapTrace.Count))}] " +
+                    $"far={FarTelemetry(scenes)}");
             }
 
             // 1. INT 8 heartbeat: emit every due tick (burst-capped accumulator;
             //    tempo exact in elapsed time regardless of timer granularity).
+            bool trace = _ticks <= 4000;
             double t0 = _watch.Elapsed.TotalMilliseconds;
+            if (trace) Console.Error.WriteLine($"[stage] t={_ticks} [+{Engine.Core.TraceClock.Ms}ms] s1>");
             _runtime.Clock.Pump();
             double t1 = _watch.Elapsed.TotalMilliseconds;
+            if (trace) Console.Error.WriteLine($"[stage] t={_ticks} [+{Engine.Core.TraceClock.Ms}ms] s1< clockTicks={_runtime.Clock.TotalTicksEmitted}");
 
             // 2. Mixer: render the blocks of audio that elapsed wall time asks
             //    for. Partial acceptance (queue full) is back-pressure, not an
             //    error — the mixed samples for those blocks are dropped, exactly
             //    like dropped IRQs on an overloaded machine.
+            if (trace) Console.Error.WriteLine($"[stage] t={_ticks} s2>");
             PumpMixerToWallClock();
             double t2 = _watch.Elapsed.TotalMilliseconds;
+            if (trace) Console.Error.WriteLine($"[stage] t={_ticks} s2<");
 
             // 3. The 017E:0749 driver loop, bounded by a wall-clock budget so the
             //    browser's event loop (rendering, audio callbacks) still gets runs.
+            if (trace) Console.Error.WriteLine($"[stage] t={_ticks} s3>");
             _runtime.PumpLoop(_loopBudget);
+            if (trace) Console.Error.WriteLine($"[stage] t={_ticks} s3< iterations={_runtime.Iterations}");
             if (slow)
             {
                 Console.Error.WriteLine($"[BrowserPump] slow tick={_ticks} gap={gapMs:F0}ms clockPump={t1 - t0:F0}ms mixer={t2 - t1:F0}ms pumpLoop={_watch.Elapsed.TotalMilliseconds - t2:F0}ms");
@@ -120,6 +143,17 @@ public sealed class BrowserPump : IDisposable
             _timer.Stop();
             Console.Error.WriteLine($"BrowserPump stopped: {ex}");
         }
+    }
+
+    private static string FarTelemetry(SceneSystem scenes)
+    {
+        var parts = new System.Collections.Generic.List<string>();
+        foreach (var kv in scenes.FarCallCounts)
+        {
+            parts.Add(kv.Key.ToString("X4") + ":" + kv.Value);
+        }
+        parts.Sort(StringComparer.Ordinal);
+        return string.Join(",", parts);
     }
 
     /// <summary>Renders the number of mixer blocks that elapsed wall time

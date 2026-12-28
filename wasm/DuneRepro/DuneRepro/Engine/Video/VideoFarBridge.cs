@@ -73,6 +73,12 @@ public sealed class VideoFarBridge
 
     private readonly SceneSystem _scenes;
     private readonly byte[] _source;
+    /// <summary>The heap-family image (real-segment addressed). The 440C/449C
+    /// blitters read their source through the CALLER's ES (1CFC:09A8 does
+    /// `push ES; pop DS`), i.e. the set-block segment EsSeg — whose bytes live
+    /// in HeapManager's memory, not the Ds globals window. EsLinear() indexes
+    /// THIS array.</summary>
+    private readonly byte[] _heapSource;
 
     /// <summary>
     /// Linear 20-bit address of an offset into the caller's ES segment — the
@@ -88,10 +94,14 @@ public sealed class VideoFarBridge
     /// <summary>Total wired-handler invocations (walk-gate telemetry).</summary>
     public long HandlerCalls;
 
+    /// <summary>OnRleDispatch0D99 degenerate-CX guard swallows.</summary>
+    public long RleDispatchGuardSwallows;
+
     public VideoFarBridge(SceneSystem scenes)
     {
         _scenes = scenes;
         _source = scenes.Ds.Image; // DS:SI window (base 0): Image[off] == B(off)
+        _heapSource = scenes.Heap.Mem.Raw; // real-segment-addressed heap image for EsLinear()
         scenes.RegisterFarHandler(0x440C, OnCompareAndCopyRow);
         scenes.RegisterFarHandler(0x449C, OnCopyRowToDisplay);
         scenes.RegisterFarHandler(0x4418, OnRleDispatch0D99);
@@ -121,6 +131,7 @@ public sealed class VideoFarBridge
         HandlerCalls++;
         if (_scenes.Cx == 0)
         {
+            RleDispatchGuardSwallows++;
             return; // degenerate row count from the empty stopgap scene page
         }
         RleDecoder.Dispatch0D99(Screen, Globals, _source, _scenes.Si, _scenes.Di,
@@ -149,7 +160,7 @@ public sealed class VideoFarBridge
     {
         DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "OnCompareAndCopyRow";
         HandlerCalls++;
-        Blitter.CompareAndCopyRow(_source, EsLinear(_scenes.Dx), Globals, _scenes.Bx, _scenes.Cx);
+        Blitter.CompareAndCopyRow(_heapSource, EsLinear(_scenes.Dx), Globals, _scenes.Bx, _scenes.Cx);
     }
 
     // 0x449C → 1CFC:0172 → 1CFC:0A06 — CopyRowToDisplay: copies CX bytes
@@ -160,7 +171,7 @@ public sealed class VideoFarBridge
     {
         DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "OnCopyRowToDisplay";
         HandlerCalls++;
-        Blitter.CopyRowToDisplay(_source, EsLinear(_scenes.Dx), Globals, _scenes.Bx, _scenes.Cx);
+        Blitter.CopyRowToDisplay(_heapSource, EsLinear(_scenes.Dx), Globals, _scenes.Bx, _scenes.Cx);
     }
 
     // 0x44A0 → 1CFC:0175 → 1CFC:0A6F — ContrastBlend: fades the display row

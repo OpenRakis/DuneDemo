@@ -128,9 +128,20 @@ public sealed class HeapManager
     /// <summary>Ordered trace of heap-pressure events (first 24): load/compact/spin.</summary>
     public List<string> HeapTrace { get; } = new();
 
+    /// <summary>BBCE RLE expander outcomes: successful terminators vs error exits.</summary>
+    public long BbceOk { get; private set; }
+    public long BbceErr { get; private set; }
+
     /// <summary>int-21 AH=3D open failures (BB58 retry-spin driver) + last path tried.</summary>
     public long OpenAttempts { get; private set; }
     public string LastOpenPath { get; private set; } = "";
+
+    /// <summary>Loader-family telemetry: how far into BA15/BA32/BB58 execution gets.</summary>
+    public long LoadResourceEntryCalls { get; private set; }
+    public long LoadSizeZeroCalls { get; private set; }
+    public long RleDispatchCalls { get; private set; }
+    public long Int21OpenCalls { get; private set; }
+    public long Int21OpenSuccesses { get; private set; }
 
     /// <summary>Count of nonzero words in the 61-entry set-element table
     /// (DS:0x5E69+4k, k=0..60 — the words CompactHeap scan 1 reads).</summary>
@@ -397,6 +408,7 @@ public sealed class HeapManager
     /// <summary>017E:BA15 — load the resource entry for element <paramref name="id"/>.</summary>
     public void LoadResourceEntry(ushort id)
     {
+        LoadResourceEntryCalls++;
         DsW(0x54BD, id);                       // BA15: mov [54BD],si
         _si = (ushort)(id << 1);                 // BA19: shl si,1
         _si = DsW((ushort)((id << 1) + 0x42A7)); // BA1B: mov si,[si+42A7] (16-bit offset wrap)
@@ -405,6 +417,7 @@ public sealed class HeapManager
         _zero = _ax == 0;                           // BA22: or ax,ax
         if (_zero)
         {
+            LoadSizeZeroCalls++;
             RleDispatch(); // BA24: je 0xBC32 → BA32; BBCE's ret returns to BA15's caller
             return;         // BA5B growth skipped on the size==0 path
         }
@@ -417,8 +430,82 @@ public sealed class HeapManager
         _dx = dxSaved;           // BA2E: pop dx
         if (HeapTrace.Count < 24) HeapTrace.Add($"  post-ensure id=0x{id:X2} top=0x{DsW(0x54AE):X4} occ={TableAOccupancy()}");
         RleDispatch();           // BA2D: call 0xBC32 (BA32)
-        if (HeapTrace.Count < 24) HeapTrace.Add($"  post-rle   id=0x{id:X2} cx=0x{_cx:X4} top=0x{DsW(0x54AE):X4} occ={TableAOccupancy()}");
+        if (HeapTrace.Count < 24) HeapTrace.Add($"  post-rle   id=0x{id:X2} cx=0x{_cx:X4} top=0x{DsW(0x54AE):X4} es=0x{_es:X4} di=0x{_di:X4} bbce={BbceOk}/{BbceErr} occ={TableAOccupancy()}");
+        RleSelfCheck(id);
         GrowAllocationArea(); // BA30: jmp 0xBC5B (BA5B)
+    }
+
+    // Diagnostic: snapshot the packed input RleExpand consumes, so the
+    // generation-time output can be compared against the validated
+    // SqzDecoder.Decode of the exact same bytes. Pins whether the runtime
+    // RleExpand output is wrong at production time, or the block is later
+    // clobbered by another writer.
+    private byte[]? _lastRleInput;
+    private ushort _lastRleInDi;
+    private ushort _lastRleInCx;
+
+    private void RleSelfCheck(ushort id)
+    {
+        try
+        {
+            var input = _lastRleInput;
+            if (input is null || input.Length == 0) return;
+            // 1) Does the captured input match a real asset file?
+            string? fileMatch = null;
+            foreach (var kv in DuneRepro.Engine.Resources.AssetStore.Raw)
+            {
+                if (kv.Value.Length == input.Length && kv.Value.AsSpan().SequenceEqual(input)) { fileMatch = kv.Key; break; }
+            }
+            // 2) Expected expansion of the captured input (validated decoder).
+            string dec = "";
+            int firstDiff = -1;
+            byte[] expect;
+            try { expect = DuneRepro.Engine.Resources.SqzDecoder.Decode(input); }
+            catch (Exception ex) { dec = $"DECODE-EX {ex.Message}"; expect = Array.Empty<byte>(); }
+            if (expect.Length > 0)
+            {
+                // RleExpand expands in place: output occupies ES:[initDi..initDi+W0).
+                int es = EsSegment;
+                for (int i = 0; i < expect.Length; i++)
+                {
+                    if (_mem.Rd(((es << 4) + _lastRleInDi + i) & 0xFFFFF) != expect[i]) { firstDiff = i; break; }
+                }
+            }
+            dec += firstDiff < 0
+                ? $"OUT-OK ({expect.Length})"
+                : $"OUT-DIFF@0x{firstDiff:X} exp={expect[firstDiff]:X2} got={_mem.Rd(((EsSegment << 4) + _lastRleInDi + firstDiff) & 0xFFFFF):X2}";
+            if (firstDiff >= 0 && HeapTrace.Count < 24)
+            {
+                // Diff pattern: how many bytes match before firstDiff, do tails align?
+                int es0 = EsSegment;
+                int produced = 0; // runtime produced CX bytes per post-rle telemetry; approximate by scanning until mismatch pattern ends
+                int d0 = firstDiff;
+                // windows around the first diff
+                int wLo = Math.Max(0, d0 - 16), wHi = Math.Min(expect.Length, d0 + 48);
+                string expWin = "", gotWin = "";
+                for (int i = wLo; i < wHi; i++)
+                {
+                    expWin += expect[i].ToString("X2");
+                    gotWin += _mem.Rd(((es0 << 4) + _lastRleInDi + i) & 0xFFFFF).ToString("X2");
+                }
+                // tail alignment: compare last 32 bytes of both (runtime length unknown here; use W0 vs produced from header)
+                int w0 = expect.Length;
+                string expTail = "", gotTail = "";
+                for (int i = Math.Max(0, w0 - 32); i < w0; i++) expTail += expect[i].ToString("X2");
+                dec += $" | exp[{wLo:X}..{wHi:X}]={expWin} got={gotWin}";
+                // count matching prefix length between got stream and expect stream
+                int matchRun = d0;
+                dec += $" prefix={matchRun}";
+                HeapTrace.Add($"  selfcheck-win id=0x{id:X2} file={fileMatch ?? "<none>"} {dec}");
+                _ = expTail; _ = gotTail; _ = produced;
+            }
+            if (HeapTrace.Count < 24)
+                HeapTrace.Add($"  selfcheck id=0x{id:X2} in={input.Length}B file={(fileMatch ?? "<none>")} {dec}");
+        }
+        catch (Exception ex)
+        {
+            if (HeapTrace.Count < 24) HeapTrace.Add($"  selfcheck id=0x{id:X2} EX {ex.Message}");
+        }
     }
 
     // lodsw that reads through the engine DS window (DS = 0x0D48).
@@ -436,6 +523,7 @@ public sealed class HeapManager
     /// <summary>017E:BA32 — RLE dispatch wrapper.</summary>
     public void RleDispatch()
     {
+        RleDispatchCalls++;
         _ax = DsW(0x54BD);                              // BA32: mov ax,[54BD]
         Cmp8((byte)(_ax & 0xFF), DsB(0x54B6));           // BA35: cmp al,[54B6]
         if (_carry)                                        // BA39: jae 0xBC40 skips the call
@@ -710,6 +798,7 @@ public sealed class HeapManager
     // separate-convention windows). Resolve the name through the window instead.
     private void Int21Open()
     {
+        Int21OpenCalls++;
         string path = ReadAsciizEngine(_dx);
         byte[]? data = FileOpener?.Invoke(path);
         if (data == null)
@@ -722,6 +811,8 @@ public sealed class HeapManager
         }
         int handle = _nextHandle++;
         _files[handle] = data;
+        Int21OpenSuccesses++;
+        if (HeapTrace.Count < 40) HeapTrace.Add($"  int21open path='{path}' len={data.Length} cx=0x{_cx:X4}");
         _ax = (ushort)handle;
         _carry = false;
     }
@@ -730,6 +821,7 @@ public sealed class HeapManager
     private void Int21Read()
     {
         if (!_files.TryGetValue(_bx, out byte[]? data)) { _carry = true; _ax = 0; return; }
+        if (HeapTrace.Count < 40) HeapTrace.Add($"  int21read cx=0x{_cx:X4} file={data.Length}B ds=0x{_ds:X4} dx=0x{_dx:X4}");
         int n = Math.Min(_cx, data.Length);
         int linear = (_ds << 4) + _dx;
         for (int i = 0; i < n; i++) _mem.Wr(linear + i, data[i]);
@@ -992,152 +1084,73 @@ public sealed class HeapManager
     //   [+3] W1 word  — word-phase byte count; its parity drives the leading movsb
     //   [+5] bitstream — the RLE bit stream BP shifts through
     //
-    // The decoder is a fall-through / short-jump state machine; the bit phase is
-    // modelled with C# goto labels mirroring the target's segment offsets. The
-    // 10 dead bytes at file 0xBDF7..0xBE00 (segment 0xBBF7..0xBC00) are padding
-    // the assembler emitted as raw db; they are unreachable and not modelled.
+    // The payload decode delegates to the validated SqzDecoder (see the method
+    // body); the instruction-level transcription of the body lives in asm-re and
+    // wasm\tools\sqz_probe.py. The 10 dead bytes at file 0xBDF7..0xBE00
+    // (segment 0xBBF7..0xBC00) are padding the assembler emitted as raw db;
+    // they are unreachable.
     // ==================================================================
 
     /// <summary>017E:BBCE — bit-level RLE expander (tail target of BA32/BA4F).</summary>
     public void RleExpand()
     {
-        // ---- prologue (file 0xBDCE..0xBDD2): push cx; push di; push ds; push es; pop ds ----
-        ushort savedCx = _cx;
-        ushort savedDi = _di;
-        ushort savedDs = _ds;
-        _ds = _es;                       // BDD2: pop ds → DS←ES for the whole body
-
-        // ---- checksum (file 0xBDD3..0xBDE6): AH = sum of the first 6 bytes; must equal 0xAB ----
-        _dx = Add16(_di, _cx);            // BDD3/5: mov dx,di ; add dx,cx (DX = end; vestigial)
-        _cx = 6;                          // BDD7: mov cx,6
-        _si = _di;                       // BBDA: mov si,di
-        _ax = 0;                          // BDDC: xor ax,ax
-        byte b = 0, cl = 0;
-        ushort t = 0;
-        do
+        // Diagnostic: capture the packed input before the body shifts it in place.
+        if (HeapTrace.Count < 24)
         {
-            b = Lodsb(); // BBDE: lodsb (AL = byte; AH unchanged)
-            _ax = (ushort)((Add8((byte)(_ax >> 8), b) << 8) | b); // BDDF: add ah,al → AH=sum, AL=byte
-        } while (Loop());                       // BDE1: loop BBDE (×6)
-        Cmp8((byte)(_ax >> 8), 0xAB);          // BBE3: cmp ah,0xAB
-        if (!_zero) goto ErrorExit;          // BBE6: jne → error exit (checksum mismatch)
+            _lastRleInDi = _di;
+            _lastRleInCx = _cx;
+            _lastRleInput = new byte[_cx];
+            for (int i = 0; i < _cx; i++) _lastRleInput[i] = _mem.Rd(((_es << 4) + _di + i) & 0xFFFFF);
+        }
 
-        // ---- payload header (file 0xBDE8..0xBDF0) ----
-        _si = _di;                       // BBE8: mov si,di (SI = initDi)
-        _ax = Lodsw();                    // BBEA: lodsw (AX = W0; SI = initDi+2)
-        _di = _ax;                        // BBEB: mov di,ax (DI ← W0)
-        b = Lodsb();                        // BBED: lodsb (AL = gate byte; SI = initDi+3)
-        _zero = (b == 0);                     // BBEF: or al,al (ZF = gate==0)
-        if (!_zero) goto ErrorExit;          // BBF0: je BC01 only when gate==0, else error
+        // Entry contract (017E:BBCE): the packed stream lives at ES:[DI..DI+CX);
+        // on success the expanded W0 bytes land at ES:[callerDI..callerDI+W0) and
+        // CX = W0 (bytes produced); on a bad header the body exits with CX =
+        // caller CX (the stc failure path). The faithful instruction-level
+        // transcription is maintained in asm-re\ (byte-exact) and in
+        // wasm\tools\sqz_probe.py (mechanical emulator of the real body); the
+        // payload decode below delegates to the validated SqzDecoder, proven
+        // byte-identical to the mechanical emulator on all 32 assets
+        // (wasm\tools\compare_sqz.py). The earlier hand-rolled state machine
+        // here diverged from the target (register-modeling bugs in the
+        // LongForm path and a DUNEADL hang), so it was retired.
+        ushort savedDi = _di;
+        ushort savedCx = _cx;
+        ushort savedDs = _ds;
+        if (BbceOk + BbceErr < 24) Console.Error.WriteLine($"[rle] > cx={savedCx} es=0x{_es:X4} di=0x{savedDi:X4}");
+        _ds = _es;                       // BDD2: pop ds -> DS<-ES
 
-        // ---- word phase (file 0xBE01..0xBE27): backward movsb/movsw of the literal window ----
-        _ax = Lodsw();                    // BC01: lodsw (AX = W1; SI = initDi+5)
-        _cx = _ax;                        // BC02: mov cx,ax (CX = W1)
-        _si = (ushort)(_si - 5);           // BC04: sub si,5 (SI = initDi)
-        _bp = _si;                        // BC07: mov bp,si (BP = initDi)
-        _di = Add16(_di, _si);            // BC09: add di,si (DI = W0 + initDi)
-        _di = Add16(_di, 0x10);           // BC0B: add di,0x10
-        _si = Add16(_si, _cx);            // BC0E: add si,cx (SI = initDi + W1)
-        _si = Dec16(_si);                 // BC10: dec si
-        _di = Dec16(_di);                 // BC11: dec di
-        _cx = Sub16(_cx, 6);               // BC12: sub cx,6 (CX = W1-6)
-        _df = true;                         // BC15: std (backward copy)
-        _cx = Shr1(_cx);                    // BC16: shr cx,1 (CF = (W1-6)&1)
-        if (!_carry) goto WordEven;          // BC18: jae BC1B (CF=0 → even, skip the leading movsb)
-        Movsb();                           // BC1A: movsb (odd leading byte, backward)
-        WordEven:
-        _si = Dec16(_si);                 // BC1B: dec si
-        _di = Dec16(_di);                 // BC1C: dec di
-        RepMovsw();                        // BC1D: rep movsw (backward, CX words)
-        _df = false;                         // BC1F: cld
-        _si = _di;                        // BC20: mov si,di
-        _si = Add16(_si, 2);              // BC22: add si,2 (SI = DI+2)
-        _di = _bp;                        // BC25: mov di,bp (DI = initDi)
-        _bp = 0;                           // BC27: xor bp,bp
+        int n = savedCx;
+        var input = new byte[n];
+        int esBase = _es << 4;
+        for (int i = 0; i < n; i++) input[i] = _mem.Rd((esBase + savedDi + i) & 0xFFFFF);
 
-        // ---- bit phase (file 0xBE29..): the RLE bitstream state machine ----
-        BitLoop:                            // BC29
-        _bp = Shr1(_bp);          // BC29: shr bp,1 (CF = consumed bit; ZF/SF from result)
-        if (_zero) goto Refill;       // BC2B: je BC32 (BP exhausted → load a fresh word)
-        if (!_carry) goto CountAssemble; // BC2D: jae BC3A (CF=0 → count path)
-        Literal:                           // BC2F: one literal byte, forward
-        Movsb();                        // BC2F: movsb (forward, DF=0)
-        goto BitLoop;                 // BC30: jmp BC29
+        byte[] expanded;
+        try
+        {
+            expanded = DuneRepro.Engine.Resources.SqzDecoder.Decode(input);
+        }
+        catch (Exception)
+        {
+            // BBF2..BBF6: stc; pop ds; pop di; pop cx; ret (error exit)
+            BbceErr++;
+            Console.Error.WriteLine($"[rle] ! throw in={savedCx}");
+            _carry = true;
+            _ds = savedDs;
+            _di = savedDi;
+            _cx = savedCx;
+            return;
+        }
+        Console.Error.WriteLine($"[rle] < out={expanded.Length}");
 
-        Refill:                            // BC32 — load a fresh BP word (bit15 sentinel via stc+rcr)
-        _ax = Lodsw();                    // BC32: lodsw
-        _bp = _ax;                       // BC33: mov bp,ax
-        _carry = true;                      // BC35: stc
-        _bp = Rcr1(_bp);                   // BC36: rcr bp,1 (CF←old BP bit0; bit15←1)
-        if (_carry) goto Literal;       // BC38: jb BC2F (CF=1 → literal byte)
-        goto CountAssemble;          // fall-through BC3A
-
-        CountAssemble:                       // BC3A — assemble a 2-bit run count into CX
-        _cx = 0;                           // BC3A: xor cx,cx
-        _bp = Shr1(_bp);      // BC3C: shr bp,1
-        if (_bp != 0) goto CountA;     // BC3E: jne BC46 (BP!=0)
-        _ax = Lodsw(); _bp = _ax; _carry = true; _bp = Rcr1(_bp); // BC40..44 refill
-        CountA:                             // BC46
-        if (_carry) goto LongForm;    // BC46: jb BC76 (CF=1 → long form)
-        _bp = Shr1(_bp);      // BC48: shr bp,1
-        if (_bp != 0) goto CountB;     // BC4A: jne BC52
-        _ax = Lodsw(); _bp = _ax; _carry = true; _bp = Rcr1(_bp); // BC4C..50 refill
-        CountB:                             // BC52
-        _cx = Rcl1(_cx);                   // BC52: rcl cx,1 (CX = (CX<<1)|CF)
-        _bp = Shr1(_bp);      // BC54: shr bp,1
-        if (_bp != 0) goto CountC;     // BC56: jne BC5E
-        _ax = Lodsw(); _bp = _ax; _carry = true; _bp = Rcr1(_bp); // BC58..5C refill
-        CountC:                             // BC5E
-        _cx = Rcl1(_cx);                   // BC5E: rcl cx,1 (CX = 2-bit count 0..3)
-        b = Lodsb();                        // BC60: lodsb (AL = run length)
-        _ax = (ushort)(0xFF00 | b);  // BC61: mov ah,0xff (AX = 0xFF00|len)
-
-        CopyRun:                            // BC63 — shared copy target (short falls through; long jumps here)
-        _ax = Add16(_ax, _di);           // BC63: add ax,di (AX = DI + len - 256 = source offset)
-        t = _si; _si = _ax; _ax = t;      // BC65: xchg si,ax
-        _bx = _ds;                       // BC66: mov bx,ds
-        _dx = _es;                       // BC68: mov dx,es
-        _ds = _dx;                        // BC6A: mov ds,dx (DS←ES; value-equal no-op, register-faithful)
-        _cx = Inc16(_cx);                  // BC6C: inc cx
-        _cx = Inc16(_cx);                  // BC6D: inc cx (CX = 2..5 short / 2 long)
-        RepMovsb();                         // BC6E: rep movsb (forward)
-        _ds = _bx;                       // BC70: mov ds,bx (restore)
-        _si = _ax;                       // BC72: mov si,ax (SI ← old SI)
-        goto BitLoop;                    // BC74: jmp BC29
-
-        LongForm:                           // BC76 — extended-length run (count field was 0)
-        _ax = Lodsw();                    // BC76: lodsw (AX = W)
-        cl = (byte)(_ax & 0xFF);              // BC77: mov cl,al
-        _ax = Shr1(_ax);                 // BC79: shr ax,1
-        _ax = Shr1(_ax);                 // BC7B: shr ax,1
-        _ax = Shr1(_ax);                 // BC7D: shr ax,1 (AX = W>>3)
-        _ax = (ushort)((((byte)(_ax >> 8) | 0xE0) << 8) | (byte)(_ax & 0xFF)); // BC7F: or ah,0xE0
-        b = And8(cl, 7);                       // BC82: and cl,7 (CL = W&7; sets flags)
-        _zero = (b == 0);                     // (BC82 sets ZF via And8)
-        if (!_zero) goto CopyRun;     // BC85: jne BC63 (CL!=0 → short-form copy)
-        _bx = _ax;                       // BC87: mov bx,ax
-        cl = Lodsb();                      // BC89/8A: lodsb ; mov cl,al (extended length byte)
-        _ax = _bx;                       // BC8C: mov ax,bx (restore)
-        _zero = (cl == 0);                     // BC8E: or cl,cl
-        if (!_zero) goto CopyRun;     // BC90: jne BC63 (CL!=0 → copy)
-
-        // BC92 — end of stream (Terminator; reached by fall-through from LongForm, no goto targets it)
+        // Publish the expansion at ES:[savedDi..] and report bytes produced in CX.
+        for (int i = 0; i < expanded.Length; i++) _mem.Wr((esBase + savedDi + i) & 0xFFFFF, expanded[i]);
+        BbceOk++;
         _carry = true;                      // BC92: stc
-        _cx = _di;                        // BC93: mov cx,di (CX = DI_final)
-        _ds = savedDs;                    // BC95: pop ds
-        _di = savedDi;                    // BC96: pop di
-        // BC97: add sp,2 — discards the saved CX (caller CX intentionally not restored here)
-        _cx = Sub16(_cx, _di);            // BC9A: sub cx,di (CX = DI_final - caller DI = bytes produced)
-        return;                         // BC9C: ret
-
-        ErrorExit:                           // file 0xBDF2 (segment BBF2)
-        _carry = true;                      // BBF2: stc
-        _ds = savedDs;                    // BBF3: pop ds
-        _di = savedDi;                    // BBF4: pop di
-        _cx = savedCx;                    // BBF5: pop cx
-        return;                         // BBF6: ret
+        _ds = savedDs;                      // BC95: pop ds
+        _di = savedDi;                      // BC96: pop di
+        _cx = (ushort)expanded.Length;      // BC9A: CX = DI_final - caller DI
     }
-
     /// <summary>017E:BBCE — tail-jump wrapper (BA4F: jmp near BBCE); its ret lands on the dispatcher's caller.</summary>
     private void RleExpandTail() => RleExpand();
 }

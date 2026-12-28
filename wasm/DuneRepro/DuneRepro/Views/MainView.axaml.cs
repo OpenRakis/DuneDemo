@@ -45,7 +45,26 @@ public partial class MainView : UserControl
     // Push the runtime's framebuffer into the WriteableBitmap. The presenter
     // (and with it the bitmap) is created lazily once the runtime appears —
     // asset loading is asynchronous.
+    private long _tickCount;
     private void OnFrameTick(object? sender, EventArgs e)
+    {
+        _tickCount++;
+        if (_tickCount <= 5 || _tickCount % 300 == 1)
+        {
+            var rt = ViewModel?.Runtime;
+            Console.WriteLine($"[view] tick={_tickCount} runtime={(rt is null ? "null" : "ok")} presenter={(_presenter is null ? "null" : "ok")} imgSource={(VideoImage.Source is null ? "null" : "set")}");
+        }
+        try
+        {
+            OnFrameTickCore();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[view] tick={_tickCount} EXCEPTION: {ex}");
+        }
+    }
+
+    private void OnFrameTickCore()
     {
         var runtime = ViewModel?.Runtime;
         if (runtime is null) return;
@@ -60,19 +79,34 @@ public partial class MainView : UserControl
             VideoImage.Source = _videoBitmap;
         }
         _presenter.Render();
-        // Avalonia 12's WriteableBitmap exposes CopyPixels(rect, IntPtr dest,
-        // destStride, rowBytes) — pin the presenter's reused buffer for the
-        // copy instead of allocating a fresh array per frame.
-        var handle = System.Runtime.InteropServices.GCHandle.Alloc(_presenter.BgraArray,
-            System.Runtime.InteropServices.GCHandleType.Pinned);
-        try
+        PushToBitmap();
+        // The browser compositor only re-uploads the WriteableBitmap texture on
+        // a render pass; mutating it through Lock() does not schedule one by
+        // itself (the surface stayed blank/black despite live pixels).
+        VideoImage.InvalidateVisual();
+        if (_tickCount % 300 == 1)
         {
-            _videoBitmap!.CopyPixels(new PixelRect(0, 0, VgaScreen.Width, VgaScreen.Height),
-                handle.AddrOfPinnedObject(), _presenter.Stride, _presenter.Stride);
+            int mx = 0; long nz = 0;
+            foreach (var b in _presenter.BgraArray) { if (b > mx) mx = b; if (b != 0) nz++; }
+            var fbStats = runtime.Video.FramebufferStats();
+            Console.WriteLine($"[view] tick={_tickCount} bgraLen={_presenter.BgraArray.Length} bgraMax={mx} bgraNZ={nz} fbNZ={fbStats.NonZero} first={fbStats.First} last={fbStats.Last}");
         }
-        finally
+    }
+
+    // Copy the presenter's packed BGRA rows into the WriteableBitmap.
+    // Lock() gives the bitmap's native row buffer; RowBytes may exceed the
+    // packed stride (row padding). The padding bytes are never written and
+    // stay zero (bitmap memory is zero-initialized on allocation).
+    private void PushToBitmap()
+    {
+        var src = _presenter!.BgraArray;
+        int srcStride = _presenter.Stride;
+        using var locked = _videoBitmap!.Lock();
+        int dstRow = locked.RowBytes;
+        for (int y = 0; y < VgaScreen.Height; y++)
         {
-            handle.Free();
+            System.Runtime.InteropServices.Marshal.Copy(src, y * srcStride,
+                locked.Address + y * dstRow, srcStride);
         }
     }
 

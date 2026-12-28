@@ -32,6 +32,9 @@ using System;
 
 public static partial class RleDecoder
 {
+    private static long _r0cf7Rows;   // DIAG: rows the 0CF7 row loop iterated
+    private static long _r0cf7Pixels; // DIAG: pixels drawn by 0CF7
+
     // ------------------------------------------------------------------
     // 16-bit arithmetic (register values are always kept in 0..0xFFFF)
     // ------------------------------------------------------------------
@@ -521,6 +524,10 @@ public static partial class RleDecoder
 
         // --- prologue @0CF7 ---
         Wr0193(g, Ch(cx));                           // 0CF7  mov byte CS:[0193],CH
+        // 0CFC xor CH,CH clears CH ONLY — the row-loop `loop 0D4E` counts
+        // (CX>>8)&0xFF iterations, not CX&0xFF. Masking the whole register to
+        // CX&0xFF here silently converted a 0xFD33 row count into 0x33.
+        int rowCount = (cx >> 8) & 0xFF;
         cx &= 0x00FF;                                       // 0CFC  xor CH,CH
         ax &= 0x03FF;                                      // 0CFE  and AX,0x03FF (pixels/row)
         g.Word0CF3 = (ushort)ax;                    // 0D01  mov word CS:[0CF3],AX
@@ -552,7 +559,9 @@ public static partial class RleDecoder
         g.Word0CF5 = (ushort)bx;                    // 0D49  mov word CS:[0CF5],BX
 
         // --- row head @0D4E (static row loop: loop 0D4E @0D8E) ---
+        DuneRepro.Engine.Runtime.SceneSystem.Dbg($"0CF7 enter si={si:X4} ax={ax:X4} di={di:X4} bx={bx:X4} cx={cx:X4} dx={dx:X4} bp={bp:X4}");
     L_0D4E:
+        _r0cf7Rows++;
         ax = g.Word0D4F;                            // 0D4E  mov AX,imm16 — imm field IS slot [0D4F]
         int siSaved = si;                                      // 0D51  push SI (pop @0D7D restores)
         // 0D52 F6E7 mul BH (8-bit): AX = AL*BH; CF=OF=(product>0xFF) — the
@@ -572,6 +581,7 @@ public static partial class RleDecoder
 
         // --- pixel loop @0D66 (stos honours the live DF flag) ---
     L_0D66:
+        _r0cf7Pixels++;
         ax = SetAl(ax, Dh(dx));                            // 0D66  mov AL,DH
         {
             int pre = Al(ax);
@@ -608,6 +618,7 @@ public static partial class RleDecoder
         g.Word0CF5 = (ushort)bx;                    // 0D89  mov word CS:[0CF5],BX
         cx = (cx - 1) & 0xFFFF;                            // 0D8E  loop 0D4E (static row loop)
         if (cx != 0) goto L_0D4E;
+        DuneRepro.Engine.Runtime.SceneSystem.Dbg($"0CF7 exit rows={_r0cf7Rows} pixels={_r0cf7Pixels}");
         g.DirectionFlag = false;                        // 0D90  cld
         return;                                                       // 0D91  ret far
 

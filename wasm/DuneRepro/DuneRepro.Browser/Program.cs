@@ -19,7 +19,13 @@ internal sealed partial class Program
         // also blocks data: module imports), the demo still runs silently.
         try
         {
-            await BrowserAudio.InitializeAsync();
+            // LatencyMs sizes the worklet ring buffer (BrowserAudioPlayer
+            // capacity). The single-threaded browser host writes in bursts
+            // whenever the UI thread is busy; a ring with only ~100 ms of
+            // headroom starves between bursts (audible underruns). 350 ms
+            // absorbs the busiest foreground gaps; the cost is latency, which
+            // nothing in this demo measures.
+            await BrowserAudio.InitializeAsync(new BrowserAudioOptions { LatencyMs = 350 });
         }
         catch (Exception ex)
         {
