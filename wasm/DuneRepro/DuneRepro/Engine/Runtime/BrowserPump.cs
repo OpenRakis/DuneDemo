@@ -132,7 +132,13 @@ public sealed class BrowserPump : IDisposable
                     $"mixBlocks={_mixerBlocksLastCall} " +
                     $"pal={_runtime.Video.Screen.Palette.Count(b => b != 0)} underruns={_mixer.AudioUnderruns} " +
                     $"heapNZ={_runtime.Heap.Mem.Raw.Count(b => b != 0)} heapHist=[{HeapBlockHist(_runtime.Heap.Mem.Raw)}] scan=[{SceneSystem.LastScanDiag}] openReq={string.Join(",", DuneRepro.Engine.Resources.AssetStore.OpenRawRequests.Select(kv => kv.Key + ":" + kv.Value))} " +
-                    $"ds5FD7={scenes.Ds.W(0x5FD7):X4} ds5FD9={scenes.Ds.W(0x5FD9):X4} heapEs={_runtime.Heap.EsSegment:X4} " +
+                    $"ds5FD7={scenes.Ds.W(0x5FD7):X4} ds5FD9={scenes.Ds.W(0x5FD9):X4} " +
+                    $"t1=[541F:{scenes.Ds.W(0x541F):X4} 5411:{scenes.Ds.W(0x5411):X4} 5413:{scenes.Ds.W(0x5413):X4} 3ACB:{scenes.Ds.W(0x3ACB):X4}] " +
+                    $"t2=[54AE:{scenes.Ds.W(0x54AE):X4} 54AC:{scenes.Ds.W(0x54AC):X4} 5E43:{scenes.Ds.W(0x5E43):X4} 60DA:{scenes.Ds.W(0x60DA):X4} 60C7:{scenes.Ds.W(0x60C7):X4} 60C9:{scenes.Ds.W(0x60C9):X4} esc:{_runtime.Heap.EscalationsFromGrow} seam805a:{(scenes.SeamCounts.TryGetValue("805A@805A", out var _s805a) ? _s805a : 0)}] " +
+                    $"gate=[0006:{scenes.Ds.B(0x0006):X2} 0002:{scenes.Ds.W(0x0002):X4} 11D2:{scenes.Ds.B(0x11D2):X2} 53E6:{scenes.Ds.B(0x53E6):X2}] " +
+                    "fams=" + string.Join(",", scenes.FamilyCalls.OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => $"{kv.Key}:{kv.Value}")) + " " +
+                    "w1=[" + string.Join(",", scenes.W1WordHistogram.OrderBy(kv => kv.Key).Select(kv => $"{kv.Key:X4}:{kv.Value}")) + "] " +
+                    $"heapEs={_runtime.Heap.EsSegment:X4} " +
                     $"clears={Engine.Video.Blitter.ScratchClearCalls} srcls=[wZ/wA/wO={Engine.Video.VideoFarBridge.WinZero}/{Engine.Video.VideoFarBridge.WinAsset}/{Engine.Video.VideoFarBridge.WinOther} hZ/hA/hO={Engine.Video.VideoFarBridge.HeapZero}/{Engine.Video.VideoFarBridge.HeapAsset}/{Engine.Video.VideoFarBridge.HeapOther}] " +
                     $"rleSrc=[{string.Join(" | ", Engine.Video.VideoFarBridge.RleSrcDiag.Take(12))}] " +
                     $"heapTrace=[{string.Join(" | ", _runtime.Heap.HeapTrace.Take(_runtime.Heap.HeapTrace.Count))}] " +

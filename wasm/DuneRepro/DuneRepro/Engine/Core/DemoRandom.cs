@@ -1,12 +1,13 @@
 // Native model of the demo's two random number generators. Both are the same
 // 16-bit-state linear congruential generator observed in the cfg graph:
 //
-//   product = state * 0xCBD1          (32-bit, `mul DX`)
+//   product = state * multiplier       (32-bit, `mul DX`)
 //   state'  = (product & 0xFFFF) + 1  (`inc AX`, stored back)
-//   output  = (product >> 8) & 0xFFFF (the `mov AL,AH` / `mov AH,DL` pair
-//                                       moves bits 8..23 of the product into
-//                                       AX — verified at 017E:B005 and
-//                                       017E:AFF2)
+//   output  = ((state' >> 8) & 0xFF) | ((product >> 16) << 8)
+//             (the `mov AL,AH` runs AFTER the `inc AX`, so the low output
+//             byte is state'>>8, not product>>8 — verified at 017E:B005,
+//             017E:AFF2 and 017E:AFDD; the two differ exactly when
+//             (product & 0xFF) == 0xFF)
 //
 // The two generators differ only in their state slot and post-processing:
 //   * 017E:B005 "ranged" generator — state DS:0x5E47, masks the output to
@@ -46,19 +47,29 @@ public sealed class DemoRandom
     }
 
     /// <summary>
-    /// One step of the shared LCG. Returns the new state word and writes the
-    /// generator's output word (bits 8..23 of the 32-bit product) to
+    /// One step of the 0xCBD1 LCG (DS:0x5E45 / DS:0x5E47). Returns the new
+    /// state word and writes the generator's output word to
     /// <paramref name="output"/>.
     /// </summary>
     private static ushort LcgStep(ushort state, out ushort output)
+        => LcgStepWith(state, Multiplier, out output);
+
+    /// <summary>
+    /// One step of the shared LCG shape with an arbitrary multiplier. The
+    /// target reads AH *after* the `inc AX` (017E:B005, 017E:AFF2,
+    /// 017E:AFDD all run `inc AX; mov [state],AX; mov AL,AH`), so the
+    /// output's low byte is state'&gt;&gt;8, not product&gt;&gt;8; the two differ
+    /// exactly when (product &amp; 0xFF) == 0xFF (the inc carries into AH).
+    /// </summary>
+    private static ushort LcgStepWith(ushort state, ushort multiplier, out ushort output)
     {
         // `mul DX`: AX = product bits 0..15, DX = product bits 16..31.
-        uint product = (uint)state * Multiplier;
+        uint product = (uint)state * multiplier;
         // `inc AX` then store: the new state is the low word plus one, with
         // 16-bit wrap (the demo keeps only the word).
         ushort newState = (ushort)((product & 0xFFFF) + 1);
-        // `mov AL,AH` / `mov AH,DL`: AX = DL:AH = product bits 8..23.
-        output = (ushort)((product >> 8) & 0xFFFF);
+        // `mov AL,AH` / `mov AH,DL`: AX = DL:AH, with AH read post-inc.
+        output = (ushort)(((newState >> 8) & 0xFF) | (((product >> 16) & 0xFF) << 8));
         return newState;
     }
 
@@ -110,4 +121,38 @@ public sealed class DemoRandom
         _rawState = LcgStep(_rawState, out ushort value);
         return value;
     }
+
+    // RNG #3 state slot, DS:0x5E43 (017E:AFDD) — adjacent to the raw slot.
+    // Only AFDD steps it, and only with multiplier 0xE56D.
+    private ushort _maskedState; // DS:0x5E43
+
+    /// <summary>Snapshot/restore of RNG #3's state word (DS:0x5E43).</summary>
+    public ushort MaskedState
+    {
+        get => _maskedState;
+        set => _maskedState = value;
+    }
+
+    /// <summary>
+    /// 017E:AFDD — masked random word. Steps DS:0x5E43 with multiplier
+    /// 0xE56D (NOT 0xCBD1) and returns output &amp; mask: the target body is
+    /// `push DX; mov AX,[5E43]; mov DX,0xE56D; mul DX; inc AX; mov [5E43],AX;
+    /// mov AL,AH; mov AH,DL; and AX,BX; pop DX; ret` — the mask arrives in the
+    /// caller's BX.
+    /// </summary>
+    public ushort NextMasked(ushort mask)
+    {
+        _maskedState = LcgStepWith(_maskedState, 0xE56D, out ushort value);
+        return (ushort)(value & mask);
+    }
+
+    /// <summary>
+    /// One step of the scene LCG — state word DS:0x1FB9, multiplier 0xE56D —
+    /// as performed by 017E:48BA/48CD/48E2 (the `call near [W[202E]]`
+    /// function-pointer slot family). Returns the output word;
+    /// <paramref name="newState"/> receives the stepped state so callers write
+    /// it back to DS:0x1FB9 themselves (the target stores it in place).
+    /// </summary>
+    public static ushort StepE56D(ushort state, out ushort newState)
+        => LcgStepWith(state, 0xE56D, out newState);
 }

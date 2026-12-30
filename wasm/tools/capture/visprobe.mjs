@@ -19,7 +19,7 @@ const page = browser.pages()[0] ?? await browser.newPage();
 const lines = [];
 page.on('console', m => {
   const t = m.text();
-  if (t.includes('telem') || t.includes('tick=') || m.type() === 'error') { lines.push(t.slice(0, 400)); console.log(t.slice(0, 400)); }
+  if (t.includes('telem') || t.includes('tick=') || m.type() === 'error') { lines.push(t.slice(0, 1600)); console.log(t.slice(0, 1600)); }
 });
 page.on('pageerror', e => { console.log('[pageerror]', String(e).slice(0, 400)); lines.push('PAGEERROR ' + String(e).slice(0, 400)); });
 await page.goto(url, { waitUntil: 'load', timeout: 60000 });

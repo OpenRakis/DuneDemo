@@ -230,9 +230,11 @@ because DS = 0x0D48 makes the two views overlap)
 
 1. **Why `unknown_017E_B229` writes `[0000:0020]` twice** (first `0xB285`, then
    `0xB8DF`) — a vector swap after confirming the tick fires, or something else?
-2. **What the word at linear `0x46C` is** — read once and copied into
-   `Word5E43/5E45/5E47`; in a real PC `0x400–0x4FF` is the BIOS data area. Need to see
-   who fills it.
+2. ~~**What the word at linear `0x46C` is**~~ — **answered (T2 tranche):** `0000:046C`
+   is the standard PC BDA *timer tick counter* (low word). The demo reads it once in
+   `unknown_017E_0F51` as RNG entropy and copies it into `Word5E43/5E45/5E47`. The
+   WASM repro has no BDA, so the read yields 0 at boot — accepted divergence; the
+   entropy slots still refill from the repro's tick source during the run.
 3. **ES = `0x96EB`** — heap buffer, decompression workspace, or video-adjacent? The
    five `EsGlobals` members suggest a structured scratch area.
 4. **1CFC entry-table semantics** — whether the game ever computes an entry by

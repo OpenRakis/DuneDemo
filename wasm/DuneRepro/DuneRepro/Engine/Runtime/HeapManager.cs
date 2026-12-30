@@ -111,6 +111,18 @@ public sealed class HeapManager
     /// </summary>
     public (ushort Di, ushort Es) LastPayload => (_di, _es);
 
+    /// <summary>
+    /// Stage the heap-manager's private register file from the scene side:
+    /// the 846F `jmp BA52` path enters GrowAllocationArea with the caller's
+    /// CX (the requested byte count) and the guard's DI, without the
+    /// EnsureHeapSpace/PublishHeapTop entry stages that would overwrite them.
+    /// </summary>
+    internal void StageDiCx(ushort di, ushort cx)
+    {
+        _di = di;
+        _cx = cx;
+    }
+
     /// <summary>Seam invocation counts (name@address -> count), shared with SceneSystem.</summary>
     public IReadOnlyDictionary<string, int> SeamCounts => _s.SeamCounts;
 

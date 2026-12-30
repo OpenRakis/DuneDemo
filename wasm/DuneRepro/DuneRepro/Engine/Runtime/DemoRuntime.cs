@@ -206,6 +206,7 @@ public sealed class DemoRuntime : IDisposable
     /// <summary>Start the demo: music, INT 8 clock, main-loop thread.</summary>
     public void Start()
     {
+        Scenes.InitBootTables0F51();    // 017E:0F51 — boot table-init chain
         Music.StartMusic();            // 209E:02A8 veneer
         Clock.Start();                 // INT 8 @ 1193182/5957 Hz
         _stopRequested = false;

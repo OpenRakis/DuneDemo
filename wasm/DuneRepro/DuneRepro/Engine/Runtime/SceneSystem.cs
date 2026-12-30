@@ -226,8 +226,9 @@ public sealed partial class SceneSystem
         // target's engine window (MCP oracle, port 3777, DS=0xD48, no-EMS
         // config per DUNE.BAT minus "EMS 386"):
         //   [54AC] heap cursor      = 0x0000
-        //   [54AE] heap-top word    = 0x9746 (dynamic; written only by the
-        //          heap-manager cluster BA7B/BA8F — see step2 plan recon)
+        //   [54AE] heap-top word    = 0x4074 (fresh-boot oracle trace: the
+        //          entry stub path leaves the DOS-loaded top here at 0F51
+        //          entry; the earlier 0x9746 came from a mid-run capture)
         //   [54B0] heap limit       = 0x9FFF
         //   [54B6] RleDispatch gate = 0x00 — write-breakpoint recon on the
         //          live target shows [54B6] held constant at 0x00 while the
@@ -240,7 +241,7 @@ public sealed partial class SceneSystem
         //          session-state\recon_execbp.ps1). The seam hooks stay wired
         //          for fidelity should the gate ever be non-zero.
         Ds.W(0x54AC, 0x0000);
-        Ds.W(0x54AE, 0x9746);
+        Ds.W(0x54AE, 0x4074);
         Ds.W(0x54B0, 0x9FFF);
         Ds.W(0x54B6, 0x0000);
 
