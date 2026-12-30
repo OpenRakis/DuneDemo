@@ -26,6 +26,10 @@
 //   0x443C/0x4434/0x4444 -> 1CFC:012A/0124/0130  CopyStridedRowsCall
 //                        -> 1CFC:1817 -> BlockOps.CopyStridedRows
 //   0x449C -> 1CFC:0172  CopyRowToDisplayCall       -> 1CFC:0A06 -> Blitter.CopyRowToDisplay
+//   0x4450 -> 1CFC:0139  ScaledLine run (16EE wrapper -> 1782/171C/174A)
+//                        -> ScaledLine.SetupScaledRasterAndDraw (ES=[5FF0] heap)
+//   0x4494 -> 1CFC:0165? -> 1CFC:39AE LFSR textured fill run
+//                        -> LfsrFill.Run (ES=[5FF0] heap; DF=1 on LOOP4 passes)
 //   0x4454 -> 1CFC:013C  EmptyStub (no-op)
 //   0x4490 -> 1CFC:0169  DecodeRleLineThunk         -> 1CFC:0D21 -> RleDecoder.Rle0CF7
 //                        (the model's "0CF7" labels in RleDecoder/CsGlobals are a
@@ -130,12 +134,17 @@ public sealed class VideoFarBridge
         _heapSource = scenes.Heap.Mem.Raw; // real-segment-addressed heap image for EsLinear()
         _esStore = new EsStore(scenes.Heap.Mem.Raw, Screen, () => scenes.EsSeg);
         _rleSource = new MemSource(scenes.Heap.Mem.Raw, () => scenes.Ds.W(0x5FD9));
+        // Share the 1CFC globals (notably DirectionFlag) with the 017E
+        // RunScript subsystem so its LOOP4 std/cld bracket drives the LFSR.
+        scenes.VideoGlobals = Globals;
         scenes.RegisterFarHandler(0x440C, OnCompareAndCopyRow);
         scenes.RegisterFarHandler(0x449C, OnCopyRowToDisplay);
         scenes.RegisterFarHandler(0x4418, OnRleDispatch0D99);
         scenes.RegisterFarHandler(0x441C, OnRle11DE);
         scenes.RegisterFarHandler(0x4424, OnScratchClear);
+        scenes.RegisterFarHandler(0x4450, OnFillRun4450);
         scenes.RegisterFarHandler(0x4454, OnEmptyStub);
+        scenes.RegisterFarHandler(0x4494, OnFillLfsr4494);
         scenes.RegisterFarHandler(0x442C, OnFillPatternBuffer);
         scenes.RegisterFarHandler(0x4428, OnFillPatternBufferZero);
         scenes.RegisterFarHandler(0x4430, OnCopyFullFrame);
@@ -347,6 +356,63 @@ public sealed class VideoFarBridge
     {
         DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "OnEmptyStub";
         HandlerCalls++;
+    }
+
+    // 0x4450 -> 1CFC:0139 -> 1CFC:16EE — the scaled-line fill run the RunScript
+    // AH==0xC0 word reaches (017E:2FD9). Entry register contract (oracle/live
+    // disasm): BP=mask seed (0xFFFF), AL=fill byte, BX=x0, CX=x1, DX=y0, DI=y1.
+    // The 16EE wrapper is GPR-neutral except BP <- CS:[018F] (the evolved mask).
+    // ES is staged to [5FF0]=0x30D4 by the caller, so plots land in the heap
+    // window through _esStore.
+    private void OnFillRun4450()
+    {
+        DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "OnFillRun4450";
+        HandlerCalls++;
+
+        // The wrapper pushes AX/BX/CX/DX/DI and pops them verbatim; only BP is
+        // replaced by the final [018F] mask. Snapshot the register file so the
+        // native raster's Globals mutations cannot leak into the caller's GPRs.
+        ushort saveAx = _scenes.Ax, saveBx = _scenes.Bx, saveCx = _scenes.Cx;
+        ushort saveDx = _scenes.Dx, saveDi = _scenes.Di;
+
+        DuneRepro.Engine.Runtime.EsStore.Who = "4450";
+        ScaledLine.SetupScaledRasterAndDraw(_esStore, Globals,
+            _scenes.Bx, _scenes.Cx, _scenes.Dx, _scenes.Di,
+            _scenes.Bp, _scenes.Ax & 0x00FF);
+        DuneRepro.Engine.Runtime.EsStore.Who = "?";
+
+        _scenes.Ax = saveAx;
+        _scenes.Bx = saveBx;
+        _scenes.Cx = saveCx;
+        _scenes.Dx = saveDx;
+        _scenes.Di = saveDi;
+        _scenes.Bp = Globals.Word018F; // 1711 mov bp,cs:[018F]
+    }
+
+    // 0x4494 -> 1CFC:0165-ish -> 1CFC:39AE — the LFSR textured fill the
+    // FixedPointScriptStep LOOP3/LOOP4 passes call per span. Entry contract:
+    // AX=seed, BX=W2+i (column), CX=span+1 (count), DX=ordered span word,
+    // SI=tap mask, DI=stride, BP=mask seed. The 017E LOOP4 brackets this call
+    // with std/cld, so Globals.DirectionFlag is true here only on odd passes.
+    private void OnFillLfsr4494()
+    {
+        DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "OnFillLfsr4494";
+        HandlerCalls++;
+
+        DuneRepro.Engine.Runtime.EsStore.Who = "39AE";
+        LfsrResult r = LfsrFill.Run(_esStore, Globals,
+            _scenes.Ax, _scenes.Bx, _scenes.Dx, _scenes.Cx,
+            _scenes.Si, _scenes.Di, _scenes.Bp);
+        DuneRepro.Engine.Runtime.EsStore.Who = "?";
+
+        // 39AE exit state (the 017E caller saves/restores BX/SI/CX itself, but
+        // the register file is mirrored for oracle slot cross-checks).
+        _scenes.Ax = r.Ax;
+        _scenes.Bx = r.Bx;
+        _scenes.Cx = r.Cx;
+        _scenes.Dx = r.Dx;
+        _scenes.Di = r.Di;
+        _scenes.Bp = r.Bp;
     }
 
     // 0x442C -> 1CFC:1662 — fill the scratch buffer with a color pattern.

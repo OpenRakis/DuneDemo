@@ -84,11 +84,80 @@ internal static class Program
             case "inputgate": return await InputGateMode(args).ConfigureAwait(false);
             case "vshot": return await VShotMode(args).ConfigureAwait(false);
             case "dshot": return DesktopShot(args);
+            case "watch": return WatchMode(args);
             case "findstr": return FindStr(args);
             default:
                 Console.Error.WriteLine($"unknown mode '{args[0]}'");
                 return 2;
         }
+    }
+
+    // watch <seconds> [needle]: runs DemoRuntime and, once per second, scans
+    // every memory window (FB, video tail, Ds window, EsPage, BlockPage,
+    // heap RealMem) for a needle (default "4th Fremen" — the phrase-table
+    // text that corrupts FB rows 25-54). Reports first-seen second and the
+    // window aliasing at detection time.
+    private static int WatchMode(string[] args)
+    {
+        AssetStore.LoadAsync().GetAwaiter().GetResult();
+        int duration = args.Length > 1 ? int.Parse(args[1]) : 60;
+        string needle = args.Length > 2 ? args[2] : "4th Fremen";
+        byte[] nb = System.Text.Encoding.ASCII.GetBytes(needle);
+
+        using var runtime = new DemoRuntime();
+        runtime.Start();
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        int t = 0;
+        bool reported = false;
+        while (sw.Elapsed.TotalSeconds < duration)
+        {
+            runtime.PumpLoop(TimeSpan.FromMilliseconds(250));
+            var fb = runtime.Video.Screen.Framebuffer;
+            int fbOff = IndexOf(fb, nb);
+            int fbTail = IndexOfRange(fb, nb, 0xFA00, fb.Length);
+            if (fbOff >= 0 && !reported)
+            {
+                reported = true;
+                Console.WriteLine($"t={t}s needle '{needle}' FIRST SEEN in FB at {fbOff} (row {fbOff / 320})");
+                Console.WriteLine($"  SceneSystem.HotSpot={DuneRepro.Engine.Runtime.SceneSystem.HotSpot}");
+                Console.WriteLine($"  Loop phase={runtime.Loop.Phase} cursor={runtime.Loop.PhaseCursor}");
+                // Where else does the needle live?
+                void Probe(string name, byte[] win)
+                {
+                    int i = IndexOf(win, nb);
+                    Console.WriteLine($"  {name,-12} len={win.Length,-9:N0} needle@{i}");
+                }
+                Probe("Ds.Image", runtime.Scenes.Ds.Image);
+                Probe("EsPage.Image", runtime.Scenes.EsPage.Image);
+                Probe("BlockPage.Image", runtime.Scenes.BlockPage.Image);
+                Probe("Heap.Mem.Raw", runtime.Scenes.Heap.Mem.Raw);
+                // Aliasing check: is Ds.Image the same object as Heap.Mem.Raw?
+                Console.WriteLine($"  Ds.Image==Heap.Mem.Raw ? {ReferenceEquals(runtime.Scenes.Ds.Image, runtime.Scenes.Heap.Mem.Raw)}");
+                Console.WriteLine($"  Ds.Image==FB ? {ReferenceEquals(runtime.Scenes.Ds.Image, fb)}");
+                Console.WriteLine($"  EsPage.Image==FB ? {ReferenceEquals(runtime.Scenes.EsPage.Image, fb)}");
+                Console.WriteLine($"  BlockPage.Image==FB ? {ReferenceEquals(runtime.Scenes.BlockPage.Image, fb)}");
+                Console.WriteLine($"  fbStats={runtime.Video.FramebufferStats()}");
+            }
+            if (t % 5 == 0)
+                Console.WriteLine($"t={t}s fb needle@{fbOff} tail needle@{fbTail} fbStats={runtime.Video.FramebufferStats()} phase={runtime.Loop.Phase}");
+            double due = (t + 1) * 1.0;
+            double elapsed = sw.Elapsed.TotalSeconds;
+            if (elapsed < due) Thread.Sleep((int)((due - elapsed) * 1000));
+            t++;
+        }
+        Console.WriteLine(reported ? "watch: corruption observed" : "watch: needle never appeared");
+        return 0;
+    }
+
+    private static int IndexOfRange(byte[] hay, byte[] needle, int start, int end)
+    {
+        for (int i = start; i + needle.Length <= end; i++)
+        {
+            int j = 0;
+            while (j < needle.Length && hay[i + j] == needle[j]) j++;
+            if (j == needle.Length) return i;
+        }
+        return -1;
     }
 
     // Search every loaded asset (raw + SQZ-decoded) for a needle; finds which

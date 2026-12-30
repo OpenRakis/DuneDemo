@@ -23,6 +23,11 @@ const intervalSec = Number(process.argv[3] ?? 3);
 const durationSec = Number(process.argv[4] ?? 400);
 const outDir = resolve(process.argv[5] ?? 'logs/captures/wasm');
 const port = process.argv[6] ?? '9334';
+// ESC_ON_BOOT=1: send an Escape key event as soon as the first [fbdump] line
+// with sec<=1 is pulled — resets the demo loop to its start, synchronizing the
+// repro timeline with an oracle that is Esc-reset at (near) the same wall time.
+const escOnBoot = process.env.ESC_ON_BOOT === '1';
+let escSent = false;
 mkdirSync(outDir, { recursive: true });
 
 const candidates = [
@@ -62,6 +67,22 @@ for (let i = 0; i < 60 && !target; i++) {
 }
 if (!target) { console.error('DevTools endpoint never came up.'); chrome.kill(); process.exit(2); }
 
+// Console-frame backpressure buffer: sync appendFileSync per CDP message stalls
+// the WebSocket reader and Chrome starts dropping console events. Queue and
+// flush asynchronously on a timer instead.
+const frameQ = [];
+let frames = 0;
+const framesPath = join(outDir, 'frames.jsonl');
+writeFileSync(framesPath, '');
+const fbdumpPath = join(outDir, 'fbdump.jsonl');
+writeFileSync(fbdumpPath, '');
+writeFileSync(join(outDir, 'telemetry.log'), '');
+setInterval(async () => {
+  if (!frameQ.length) return;
+  const batch = frameQ.splice(0, frameQ.length);
+  try { await appendFileSync(framesPath, batch.join('\n') + '\n'); } catch { /* ignore */ }
+}, 1000);
+
 const ws = new WebSocket(target.webSocketDebuggerUrl);
 await new Promise((res, rej) => { ws.onopen = res; ws.onerror = () => rej(new Error('ws error')); });
 let nextId = 1;
@@ -73,7 +94,13 @@ ws.onmessage = ev => {
     if (p) { pending.delete(msg.id); msg.error ? p.rej(new Error(JSON.stringify(msg.error))) : p.res(msg.result); }
   } else if (msg.method === 'Runtime.consoleAPICalled') {
     const text = (msg.params.args ?? []).map(a => a.value ?? a.description ?? a.type).join(' ');
-    console.log(`[console:${msg.params.type}] ${String(text).slice(0, 1000)}`);
+    const line = String(text);
+    if (line.startsWith('[frame] ')) {
+      frameQ.push(line);
+      frames++;
+    } else {
+      console.log(`[console:${msg.params.type}] ${line.slice(0, 8192)}`);
+    }
   } else if (msg.method === 'Runtime.exceptionThrown') {
     console.log(`[pageerror] ${String(msg.params.exceptionDetails?.exception?.description ?? msg.params.exceptionDetails?.text).slice(0, 200)}`);
   }
@@ -87,6 +114,26 @@ const send = (method, params = {}, timeoutMs = 20000) => new Promise((res, rej) 
 
 await send('Page.enable');
 await send('Runtime.enable');
+// Pull-based frame export: Chrome drops pushed Runtime.consoleAPICalled events
+// under load (obs7/obs8: ~10 of ~300 [frame] lines survived). Instead, patch
+// console.error BEFORE the .NET runtime binds it: [frame] lines go into a JS
+// ring buffer window.__fl, and the capture loop splices them out over CDP once
+// per second. Non-frame lines still pass through to the real console.error.
+await send('Page.addScriptToEvaluateOnNewDocument', { source: `
+  window.__fl = [];
+  window.__fd = [];
+  window.__tl = [];
+  const _ce = console.error.bind(console);
+  console.error = function (...a) {
+    try {
+      const s = a.map(x => (typeof x === 'string' ? x : String(x))).join(' ');
+      if (s.startsWith('[frame] ')) { window.__fl.push(s); if (window.__fl.length > 400) window.__fl.splice(0, window.__fl.length - 400); return; }
+      if (s.startsWith('[fbdump] ') || s.startsWith('[fbpal] ')) { window.__fd.push(s); if (window.__fd.length > 2000) window.__fd.splice(0, window.__fd.length - 2000); return; }
+      window.__tl.push(s); if (window.__tl.length > 100000) window.__tl.splice(0, window.__tl.length - 80000);
+    } catch {}
+    return _ce.apply(console, a);
+  };
+` });
 await send('Page.navigate', { url });
 
 const indexPath = join(outDir, 'index.jsonl');
@@ -108,6 +155,47 @@ while (Date.now() < deadline) {
     fails++;
     console.log(`[wasm t=${t}s] FAIL (${fails}): ${e.message}`);
     if (fails > 10) break;
+  }
+  // Pull engine-FB frames out of the JS ring buffer (pushed console events get
+  // dropped by Chrome; splicing over CDP does not).
+  try {
+    const r = await send('Runtime.evaluate', {
+      expression: 'window.__fl ? window.__fl.splice(0).join("\\n") : ""',
+      returnByValue: true,
+    });
+    const val = r?.result?.value;
+    if (typeof val === 'string' && val.length > 0) appendFileSync(framesPath, val + '\n');
+  } catch (e) {
+    console.log(`[pull FAIL t=${t}s] ${e.message}`);
+  }
+  // Pull engine telemetry (everything else the page logs) to telemetry.log.
+  try {
+    const r = await send('Runtime.evaluate', {
+      expression: 'window.__tl ? window.__tl.splice(0).join("\\n") : ""',
+      returnByValue: true,
+    });
+    const val = r?.result?.value;
+    if (typeof val === 'string' && val.length > 0) appendFileSync(join(outDir, 'telemetry.log'), val + '\n');
+  } catch { /* ignore */ }
+  // Pull engine raw-FB dumps out of their own ring buffer (reliable channel).
+  try {
+    const r = await send('Runtime.evaluate', {
+      expression: 'window.__fd ? window.__fd.splice(0).join("\\n") : ""',
+      returnByValue: true,
+    });
+    const val = r?.result?.value;
+    if (typeof val === 'string' && val.length > 0) appendFileSync(fbdumpPath, val + '\n');
+    if (escOnBoot && !escSent && typeof val === 'string' && /sec=([01])\b/.test(val)) {
+      escSent = true;
+      const wall = ((Date.now() - t0) / 1000).toFixed(2);
+      console.log(`[esc-on-boot] sending Escape at wall t=${wall}s`);
+      try {
+        await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27, key: 'Escape', code: 'Escape' });
+        await send('Input.dispatchKeyEvent', { type: 'keyUp', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27, key: 'Escape', code: 'Escape' });
+      } catch (e) { console.log('[esc-on-boot] dispatch FAIL: ' + e.message); }
+    }
+  } catch (e) {
+    console.log(`[pull fd FAIL t=${t}s] ${e.message}`);
   }
   n++;
   const wait = t0 + n * intervalSec * 1000 - Date.now();

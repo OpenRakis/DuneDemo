@@ -13,7 +13,7 @@
 //   veneer 014B → 1CFC:1866  CopyVideoStridedToDataContiguous (batch 4)
 //   veneer 014E → 1CFC:189D  CopyDataContiguousToVideoStrided (batch 4)
 //   (1CFC:1602 CopyBlock2D is frame-driven, reached by direct call)
-//   (1CFC:1640 SetupScaledRasterAndDraw, veneer 0139 → see ScaledLine.cs)
+//   (1CFC:16EE SetupScaledRasterAndDraw, veneer 0139 → see ScaledLine.cs)
 //
 // Ground truth: the LIVE Spice86 emulator (cfgcpu via MCP, started --Debug),
 // per the standing RE workflow. Each method reproduces its target's arithmetic
