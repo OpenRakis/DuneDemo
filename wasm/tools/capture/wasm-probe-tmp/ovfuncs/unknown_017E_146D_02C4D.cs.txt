@@ -1,0 +1,8 @@
+    public virtual Action unknown_017E_146D_02C4D() {
+        CheckExternalEvents(cs1, 0x146D);
+        VerifySpeculativeEntryOrFail(cs1, 0x146D, Signature_146D_push);
+        Stack.Push16(DsGlobals.Word3E0C);
+        VerifySpeculativeEntryOrFail(cs1, 0x1471, Signature_1471_call);
+        NearCall(cs1, 0x1474, unknown_017E_94A0_0AC80Entry);
+        throw FailAsUntested("Untested return from call at 017E:1471");
+    }

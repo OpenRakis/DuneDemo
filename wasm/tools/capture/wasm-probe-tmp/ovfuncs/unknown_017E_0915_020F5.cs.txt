@@ -1,0 +1,55 @@
+    public virtual Action unknown_017E_0915_020F5() {
+        ushort word1 = 0;
+        ushort word2;
+        CheckExternalEvents(cs1, 0x0915);
+        AX = 0x002C;
+        NearCall(cs1, 0x091B, unknown_017E_94A7_0AC87Entry);
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ZeroFlag, DirectionFlag) = NearCall(cs1, 0x091E, () => unknown_017E_509A_0687A());
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ZeroFlag, DirectionFlag) = NearCall(cs1, 0x0921, () => unknown_017E_93E7_0ABC7());
+        Stack.Push16(CX);
+        NearCall(cs1, 0x0925, unknown_017E_9796_0AF76Entry);
+        AX = Stack.Pop16();
+        Stack.Push16(AX);
+        AX = (ushort)((ushort)((ushort)AL * (ushort)AL) >> 1);
+        DX = (ushort)-AX;
+        Stack.Push16(DX);
+        BX = 0;
+        AX = Alu16.Xor(AX, AX);
+        NearCall(cs1, 0x0937, unknown_017E_9665_0AE45Entry);
+        AX = 1;
+        DX = Alu16.Add(DX, 0x0130);
+        NearCall(cs1, 0x0941, unknown_017E_9665_0AE45Entry);
+        AX = 2;
+        DX = Alu16.Add(DX, 0x0130);
+        NearCall(cs1, 0x094B, unknown_017E_966D_0AE4DEntry);
+        DX = Stack.Pop16();
+        Stack.Push16(DX);
+        DX <<= 1;
+        Stack.Push16(DX);
+        DX <<= 1;
+        DX = Alu16.Add(DX, 0x0045);
+        AX = 0x0024;
+        BX = 0x004E;
+        (EAX, DS) = NearCall(cs1, 0x095E, () => unknown_017E_96A5_0AE85());
+        DX = Stack.Pop16();
+        CX = Stack.Pop16();
+        word1 = Stack.Pop16();
+        Stack.Push16(word1);
+        Stack.Push16(CX);
+        DX += 0x03E2;
+        if (word1 <= 0x0014) {
+            DX = (ushort)((ushort)(word1 * 4) + 0x00F2);
+        }
+        AX = (ushort)(word1 >> 2);
+        AX = Alu16.Add(AX, 0x0025);
+        BX = 0x0067;
+        (EAX, DS) = NearCall(cs1, 0x0983, () => unknown_017E_96A5_0AE85());
+        word2 = Stack.Pop16();
+        AX = Stack.Pop16();
+        DX = (ushort)((ushort)-word2 >> 4);
+        DX += 0x0080;
+        AL = Alu8.Add(AL, 3);
+        BX = 0x004F;
+        (EAX, DS) = NearCall(cs1, 0x099B, () => unknown_017E_96A5_0AE85());
+        return unknown_017E_9836_0B016();
+    }

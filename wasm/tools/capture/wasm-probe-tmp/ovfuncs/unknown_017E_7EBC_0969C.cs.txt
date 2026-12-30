@@ -1,0 +1,41 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12) unknown_017E_7EBC_0969C() {
+        ushort index;
+        ushort index2;
+        CheckExternalEvents(cs1, 0x7EBC);
+        AX = UInt16[DS, SI];
+        SI += (ushort)(DirectionFlag ? -2 : 2);
+        CX = AX;
+        do {
+            CheckExternalEvents(cs1, 0x7EBF);
+            Stack.Push16(CX);
+            Stack.Push16(DI);
+            CX = UInt16[DS, DI];
+            DI = Alu16.Add(DI, 2);
+            do {
+                CheckExternalEvents(cs1, 0x7EC6);
+                Alu16.Sub(UInt16[DS, SI], UInt16[ES, DI]);
+                index = (ushort)(SI + (ushort)(DirectionFlag ? -2 : 2));
+                index2 = (ushort)(DI + (ushort)(DirectionFlag ? -2 : 2));
+                AH = (byte)FlagRegister16;
+                Alu8.Sub(UInt8[DS, index], UInt8[ES, index2]);
+                SI = (ushort)(index + (ushort)(DirectionFlag ? -1 : 1));
+                DI = (ushort)(index2 + (ushort)(DirectionFlag ? -1 : 1));
+                AX = (ushort)((byte)(AX >> 8) | (byte)FlagRegister16 << 8);
+                AL &= AH;
+                Alu8.And(AL, 0x40);
+                if ((AL & 0x40) != 0) {
+                    goto L_7EDD;
+                }
+                SI = Alu16.Sub(SI, 3);
+                CX--;
+            } while (CX != 0);
+            (EAX, EDX, EBX, EBP, SI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x7EDA, () => unknown_017E_7EE2_096C2());
+            SI = Alu16.Add(SI, 3);
+        L_7EDD:
+            DI = Stack.Pop16();
+            CX = Stack.Pop16();
+            CX--;
+        } while (CX != 0);
+        NearReturn();
+        return (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag);
+    }

@@ -1,0 +1,7 @@
+    public virtual (byte result, uint result2, uint result3, uint result4, uint result5, uint result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12) unknown_017E_A5BE_0BD9E() {
+        CheckExternalEvents(cs1, 0xA5BE);
+        DsGlobals.Word6033 = 0;
+        DsGlobals.Byte51E1 = 0;
+        NearReturn();
+        return (AH, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag);
+    }

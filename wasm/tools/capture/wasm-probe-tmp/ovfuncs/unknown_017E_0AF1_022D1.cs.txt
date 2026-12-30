@@ -1,0 +1,5 @@
+    public virtual Action unknown_017E_0AF1_022D1() {
+        CheckExternalEvents(cs1, 0x0AF1);
+        BX = 0x0180;
+        return unknown_017E_0AB6_02296();
+    }

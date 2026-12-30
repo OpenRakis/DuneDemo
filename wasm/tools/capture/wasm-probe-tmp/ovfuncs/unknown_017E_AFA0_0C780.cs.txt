@@ -1,0 +1,38 @@
+    public virtual Action unknown_017E_AFA0_0C780() {
+        byte flagOperand_AFB0 = 0;
+        CheckExternalEvents(cs1, 0xAFA0);
+        Stack.Push16(AX);
+        Stack.Push16(DsGlobals.Word54BF);
+        switch (BP) {
+            case 0x0915:
+                NearCall(cs1, 0xAFA7, unknown_017E_0915_020F5Entry);
+                break;
+            case 0x4075:
+                NearCall(cs1, 0xAFA7, unknown_017E_4075_05855Entry);
+                break;
+            default:
+                throw FailAsUntested($"Untested near call target 0x{BP:X4} at 017E:AFA5");
+        }
+        BX = Stack.Pop16();
+        BP = Stack.Pop16();
+        do {
+            CheckExternalEvents(cs1, 0xAFA9);
+            NearCall(cs1, 0xAFAC, unknown_017E_A989_0C169Entry);
+            if (ZeroFlag) {
+                goto L_AFAE;
+            }
+            flagOperand_AFB0 = DsGlobals.Byte552B;
+            Alu8.Sub(flagOperand_AFB0, 0);
+            if (flagOperand_AFB0 != 0) {
+                VerifySpeculativeEntryOrFail(cs1, 0xAFB7, Signature_AFB7_jmp);
+                return unknown_017E_A983_0C163_Asm();
+            }
+            AX = (ushort)(DsGlobals.Word54BF - BX);
+            Alu16.Sub(AX, BP);
+        } while (AX < BP);
+        return NearRet();
+    L_AFAE:
+        VerifySpeculativeRunOrFail(cs1, 0xAFAE, SpeculativeRun_AFAE);
+        CarryFlag = true;
+        return NearRet();
+    }

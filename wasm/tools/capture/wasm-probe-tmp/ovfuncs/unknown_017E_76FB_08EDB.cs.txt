@@ -1,0 +1,62 @@
+    public virtual Action unknown_017E_76FB_08EDB() {
+        ushort word1;
+        ushort index;
+        ushort index2;
+        byte flagOperand_7706 = 0;
+        ushort flagOperand_7716 = 0;
+        CheckExternalEvents(cs1, 0x76FB);
+        DsGlobals.Word53E4 = 0;
+        Alu16.Sub(AX, 0x000C);
+        if (AX == 0x000C) {
+            VerifySpeculativeRunOrFail(cs1, 0x7706, SpeculativeRun_7706);
+            flagOperand_7706 = DsGlobals.Byte1017;
+            Alu8.And(flagOperand_7706, 0x10);
+            if ((flagOperand_7706 & 0x10) != 0) {
+                VerifySpeculativeEntryOrFail(cs1, 0x770D, Signature_770D_mov);
+                DsGlobals.Word53E4 = 0x000A;
+            }
+        }
+        NearCall(cs1, 0x7716, unknown_017E_76AC_08E8CEntry);
+        flagOperand_7716 = DsGlobals.Word3A98;
+        Alu16.Sub(AX, flagOperand_7716);
+        if (AX == flagOperand_7716) {
+            return unknown_017E_7760_08F40();
+        }
+        Stack.Push16(AX);
+        (ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x7720, () => unknown_017E_7C6E_0944E());
+        word1 = Stack.Pop16();
+        DsGlobals.Word3A98 = word1;
+        SI = word1;
+        AX = word1;
+        NearCall(cs1, 0x7729, unknown_017E_7760_08F40Entry);
+        AL = UInt8[DS, SI + 0x3A9A];
+        AH = 0;
+        DsGlobals.Word391D = AX;
+        DsGlobals.Word3925 = AX;
+        DsGlobals.Word392D = AX;
+        Stack.Push16(DS);
+        Stack.Push16(DS);
+        ES = Stack.Pop16();
+        index = DsGlobals.Word5FD7;
+        DS = DsGlobals.Word5FD9;
+        BX = UInt16[DS, index];
+        SI = (ushort)(index + UInt16[DS, BX + index - 2] + 4);
+        EsGlobals.Word33E9 = UInt16[DS, SI];
+        index = (ushort)(SI + (ushort)(DirectionFlag ? -2 : 2));
+        index2 = (ushort)(0x33E9 + (ushort)(DirectionFlag ? -2 : 2));
+        UInt16[ES, index2] = UInt16[DS, index];
+        SI = (ushort)(index + (ushort)(DirectionFlag ? -2 : 2));
+        DI = (ushort)(index2 + (ushort)(DirectionFlag ? -2 : 2));
+        UInt16[ES, DI] = UInt16[DS, SI];
+        index = (ushort)(SI + (ushort)(DirectionFlag ? -2 : 2));
+        index2 = (ushort)(DI + (ushort)(DirectionFlag ? -2 : 2));
+        UInt16[ES, index2] = UInt16[DS, index];
+        SI = (ushort)(index + (ushort)(DirectionFlag ? -2 : 2));
+        DI = (ushort)(index2 + (ushort)(DirectionFlag ? -2 : 2));
+        AX = (ushort)(SI + 2);
+        SsUInt16[0x540B] = AX;
+        SI = Alu16.Add(SI, UInt16[DS, SI]);
+        SsUInt16[0x5409] = SI;
+        DS = Stack.Pop16();
+        return NearRet();
+    }

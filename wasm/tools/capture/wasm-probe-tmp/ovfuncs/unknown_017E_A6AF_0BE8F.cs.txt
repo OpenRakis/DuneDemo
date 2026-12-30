@@ -1,0 +1,9 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, ushort result7, ushort result8, ushort result9, ushort result10, bool result11, bool result12, bool result13, bool result14, bool result15, bool result16, bool result17) unknown_017E_A6AF_0BE8F() {
+        CheckExternalEvents(cs1, 0xA6AF);
+        (CX, AX) = (AX, CX);
+        AX = Alu16.Shl(AX, (int)CL);
+        DX = Alu16.Shl(DX, (int)CL);
+        CX = AX;
+        NearReturn();
+        return (ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ParityFlag, AuxiliaryFlag, ZeroFlag, SignFlag, OverflowFlag, DirectionFlag);
+    }

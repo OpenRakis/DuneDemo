@@ -1,0 +1,21 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12, bool result13, bool result14) unknown_017E_508B_0686B() {
+        ushort index;
+        ushort index2;
+        CheckExternalEvents(cs1, 0x508B);
+        Stack.Push16(DS);
+        ES = Stack.Pop16();
+        UInt16[ES, DI] = UInt16[DS, SI];
+        index = (ushort)(SI + (ushort)(DirectionFlag ? -2 : 2));
+        index2 = (ushort)(DI + (ushort)(DirectionFlag ? -2 : 2));
+        UInt16[ES, index2] = UInt16[DS, index];
+        SI = (ushort)(index + (ushort)(DirectionFlag ? -2 : 2));
+        DI = (ushort)(index2 + (ushort)(DirectionFlag ? -2 : 2));
+        UInt16[ES, DI] = UInt16[DS, SI];
+        index = (ushort)(SI + (ushort)(DirectionFlag ? -2 : 2));
+        index2 = (ushort)(DI + (ushort)(DirectionFlag ? -2 : 2));
+        UInt16[ES, index2] = UInt16[DS, index];
+        SI = (ushort)(index + (ushort)(DirectionFlag ? -2 : 2));
+        DI = (ushort)(index2 + (ushort)(DirectionFlag ? -2 : 2));
+        NearReturn();
+        return (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ZeroFlag, DirectionFlag);
+    }

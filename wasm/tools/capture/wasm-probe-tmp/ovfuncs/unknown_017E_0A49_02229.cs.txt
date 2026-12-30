@@ -1,0 +1,5 @@
+    public virtual Action unknown_017E_0A49_02229() {
+        CheckExternalEvents(cs1, 0x0A49);
+        NearCall(cs1, 0x0A4C, unknown_017E_09DF_021BFEntry);
+        return unknown_017E_0A4C_0222C();
+    }

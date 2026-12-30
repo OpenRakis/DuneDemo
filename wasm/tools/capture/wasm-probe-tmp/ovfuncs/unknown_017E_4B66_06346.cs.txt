@@ -1,0 +1,69 @@
+    public virtual Action unknown_017E_4B66_06346() {
+        ushort word1 = 0;
+        ushort word2;
+        ushort word3;
+        ushort word4 = 0;
+        ushort word5 = 0;
+        ushort word6 = 0;
+        ushort word7 = 0;
+        ushort word8 = 0;
+        CheckExternalEvents(cs1, 0x4B66);
+        NearCall(cs1, 0x4B69, unknown_017E_4B2B_0630BEntry);
+        AL = DsGlobals.Byte11D0;
+        Stack.Push16(DX);
+        Stack.Push16(BX);
+        BX = Alu16.Shl(BX, 1);
+        if ((short)BX < 0) {
+            BX = Alu16.Sub(0, BX);
+            CarryFlag = BX != 0;
+        }
+        BP = UInt16[DS, BX + 0x6316];
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x4B7B, () => unknown_017E_4AF8_062D8());
+        word1 = 0x0020;
+        word2 = BP;
+        (AX, word3) = IMul16((short)word2, (short)DX);
+        (AX, DX) = IDiv16(divisor: 0x0020, dividend: (int)((uint)word3 << 16 | (uint)AX));
+        (BX, AX) = (AX, BX);
+        (word2, word3) = IMul16((short)AX, (short)BP);
+        (word4, DX) = IDiv16(divisor: 0x0020, dividend: (int)((uint)word3 << 16 | (uint)word2));
+        word5 = BX;
+        word6 = word4;
+        if ((short)word4 < 0) {
+            word4 = (ushort)-word4;
+        }
+        AX = word4;
+        AX += DsGlobals.Word11D5;
+        if (AH > 1) {
+            VerifySpeculativeRunOrFail(cs1, 0x4B9C, SpeculativeRun_4B9C);
+            word1 = AX;
+            AX = word5;
+            DX = (ushort)((short)AX >> 15);
+            DL = AH;
+            AH = AL;
+            AL = 0;
+            (word2, DX) = IDiv16(divisor: (short)word1, dividend: (int)((uint)DX << 16 | (uint)AX));
+            word5 = word2;
+            AX = 0x0100;
+        }
+        DsGlobals.Byte11D5 = AL;
+        word7 = (ushort)(short)(sbyte)AH;
+        if ((short)word6 < 0) {
+            word7 = (ushort)-word7;
+        }
+        BX = Stack.Pop16();
+        BX += word7;
+        word2 = Stack.Pop16();
+        DX = word5;
+        DX += word2;
+        word8 = (ushort)(BX + 0x0060);
+        Alu16.Sub(word8, 0x00C0);
+        if (word8 >= 0x00C0) {
+            VerifySpeculativeEntryOrFail(cs1, 0x4BCA, Signature_4BCA_add);
+            DsGlobals.Byte11D0 += 0x80;
+            VerifySpeculativeEntryOrFail(cs1, 0x4BCF, Signature_4BCF_add);
+            DX = Alu16.Add(DX, 0x8000);
+        }
+        CX = word1;
+        AX = word8;
+        return NearRet();
+    }

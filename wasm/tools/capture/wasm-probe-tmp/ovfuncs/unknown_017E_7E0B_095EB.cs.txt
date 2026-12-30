@@ -1,0 +1,7 @@
+    public virtual Action unknown_017E_7E0B_095EB() {
+        CheckExternalEvents(cs1, 0x7E0B);
+        Stack.Push16(SI);
+        NearCall(cs1, 0x7E0F, unknown_017E_76F8_08ED8Entry);
+        SI = Stack.Pop16();
+        return unknown_017E_7E10_095F0();
+    }

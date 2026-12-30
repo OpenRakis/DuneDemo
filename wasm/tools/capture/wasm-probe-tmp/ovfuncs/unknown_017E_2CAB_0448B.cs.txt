@@ -1,0 +1,31 @@
+    public virtual Action unknown_017E_2CAB_0448B() {
+        CheckExternalEvents(cs1, 0x2CAB);
+        AX = Alu16.Xor(AX, AX);
+        NearCall(cs1, 0x2CB0, unknown_017E_9665_0AE45Entry);
+        DX += 6;
+        BX = Alu16.Add(BX, 0x001E);
+        AX = 1;
+        NearCall(cs1, 0x2CBC, unknown_017E_9665_0AE45Entry);
+        DX -= 2;
+        BX += 0x0014;
+        AL = DsGlobals.Byte537B;
+        AH = 0;
+        Stack.Push16(AX);
+        AL -= 0x0F;
+        if ((byte)(AL + 0x0F) < 0x0F) {
+            AX = 0;
+        }
+        if (AL > 5) {
+            AL = 5;
+        }
+        AL = Alu8.Add(AL, 2);
+        NearCall(cs1, 0x2CD9, unknown_017E_9665_0AE45Entry);
+        DX -= 0x0055;
+        BX -= 0x0035;
+        AX = Stack.Pop16();
+        if (AL >= 0x0E) {
+            AL = 0x0E;
+        }
+        AL = Alu8.Add(AL, 8);
+        return unknown_017E_966D_0AE4D();
+    }

@@ -1,0 +1,56 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12) unknown_017E_B229_0CA09() {
+        CheckExternalEvents(cs1, 0xB229);
+        InterruptFlag = false;
+        (AX, ECX, EDX, EBX, EBP, ESI, EDI, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0xB22D, () => unknown_017E_B2CE_0CAAE());
+        AX = Alu16.Xor(AX, AX);
+        ES = 0;
+        DI = 0x0020;
+        Segment0000Globals.Word0020 = 0xB285;
+        Stack.Push16(FlagRegister16);
+        InterruptFlag = true;
+        do {
+            Alu8.Sub(CsGlobals.ByteB2A1, 0);
+            CheckExternalEvents(cs1, 0xB241);
+        } while (ZeroFlag);
+        UInt16[ES, DI] = 0xB8DF;
+        FlagRegister16 = Stack.Pop16();
+        CheckExternalEvents(cs1, 0xB249);
+        AX = CsGlobals.WordB29F;
+        AH = Alu8.Or(AH, AH);
+        if (AH != 0) {
+            AL = Alu8.Or(AL, AL);
+            if (AL != 0) {
+                CX = 0x1745;
+                (AX, DX) = Div16(divisor: 0x1745, dividend: (uint)AX);
+                DX <<= 1;
+                if (DX >= 0x1745) {
+                    VerifySpeculativeEntryOrFail(cs1, 0xB262, Signature_B262_inc);
+                    AX++;
+                }
+                AX--;
+                if ((short)AX < 0) {
+                    VerifySpeculativeEntryOrFail(cs1, 0xB266, Signature_B266_inc);
+                    AX++;
+                }
+                Alu16.Sub(AX, 0x000A);
+                if (AX >= 0x000A) {
+                    VerifySpeculativeEntryOrFail(cs1, 0xB26C, Signature_B26C_mov);
+                    AL = 0x0A;
+                }
+                CsGlobals.ByteB94B = AL;
+            }
+        }
+        AX = 0x1745;
+        Stack.Push16(FlagRegister16);
+        Stack.Push16(0x1745);
+        InterruptFlag = false;
+        PitPorts.WriteControlWord(0x36);
+        AX = Stack.Pop16();
+        PitPorts.WriteChannel0Data(AL);
+        AL = AH;
+        PitPorts.WriteChannel0Data(AL);
+        FlagRegister16 = Stack.Pop16();
+        CheckExternalEvents(cs1, 0xB284);
+        NearReturn();
+        return (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag);
+    }

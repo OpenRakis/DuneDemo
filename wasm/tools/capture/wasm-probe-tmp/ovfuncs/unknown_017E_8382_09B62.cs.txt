@@ -1,0 +1,53 @@
+    public virtual Action unknown_017E_8382_09B62() {
+        ushort word1 = 0;
+        ushort index;
+        byte flagOperand_8382 = 0;
+        byte flagOperand_8389 = 0;
+        byte flagOperand_83B5 = 0;
+        CheckExternalEvents(cs1, 0x8382);
+        flagOperand_8382 = DsGlobals.Byte5FE2;
+        Alu8.Sub(flagOperand_8382, 0);
+        if (flagOperand_8382 != 0) {
+            VerifySpeculativeRunOrFail(cs1, 0x8389, SpeculativeRun_8389);
+            flagOperand_8389 = DsGlobals.Byte5FE3;
+            Alu8.Sub(flagOperand_8389, 0);
+            if ((sbyte)flagOperand_8389 >= 0) {
+                VerifySpeculativeRunOrFail(cs1, 0x8390, SpeculativeRun_8390);
+                word1 = DsGlobals.Word5FE8;
+                if (word1 == 0) {
+                    VerifySpeculativeRunOrFail(cs1, 0x8397, SpeculativeRun_8397);
+                    word1 = DsGlobals.Word54BF;
+                    DsGlobals.Word5FE8 = word1;
+                }
+                VerifySpeculativeRunOrFail(cs1, 0x839D, SpeculativeRun_839D);
+                AX = word1;
+                AX -= DsGlobals.Word54BF;
+                AX = (ushort)-AX;
+                Alu16.Sub(AX, 0x00C8);
+                if (AX >= 0x00C8) {
+                    VerifySpeculativeRunOrFail(cs1, 0x83A8, SpeculativeRun_83A8);
+                    index = DsGlobals.Word43F0;
+                    AL = UInt8[DS, index];
+                    SI = (ushort)(index + (ushort)(DirectionFlag ? -1 : 1));
+                    AL = Alu8.Or(AL, AL);
+                    if ((sbyte)AL < 0) {
+                        VerifySpeculativeRunOrFail(cs1, 0x83B1, SpeculativeRun_83B1);
+                        AL = DsGlobals.Byte43DC;
+                        SI = (ushort)(0x43DC + (ushort)(DirectionFlag ? -1 : 1));
+                        flagOperand_83B5 = DsGlobals.Byte5FE2;
+                        Alu8.And(flagOperand_83B5, 2);
+                        if ((flagOperand_83B5 & 2) != 0) {
+                            VerifySpeculativeEntryOrFail(cs1, 0x83BC, Signature_83BC_call);
+                            NearCall(cs1, 0x83BF, unknown_017E_835B_09B3BEntry);
+                            throw FailAsUntested("Untested return from call at 017E:83BC");
+                        }
+                    }
+                    VerifySpeculativeEntryOrFail(cs1, 0x83C0, Signature_83C0_mov);
+                    DsGlobals.Word43F0 = SI;
+                    VerifySpeculativeEntryOrFail(cs1, 0x83C4, Signature_83C4_jmp);
+                    return unknown_017E_842D_09C0D();
+                }
+            }
+        }
+        return NearRet();
+    }

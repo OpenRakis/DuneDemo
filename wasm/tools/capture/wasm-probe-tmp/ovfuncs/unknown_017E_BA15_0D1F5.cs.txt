@@ -1,0 +1,19 @@
+    public virtual Action unknown_017E_BA15_0D1F5() {
+        ushort index;
+        CheckExternalEvents(cs1, 0xBA15);
+        DsGlobals.Word54BD = SI;
+        index = UInt16[DS, (SI << 1) + 0x42A7];
+        AX = UInt16[DS, index];
+        SI = (ushort)(index + (ushort)(DirectionFlag ? -2 : 2));
+        DX = SI;
+        AX = Alu16.Or(AX, AX);
+        if (AX == 0) {
+            return unknown_017E_BA32_0D212();
+        }
+        CX = AX;
+        Stack.Push16(DX);
+        (CX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0xBA2C, () => unknown_017E_BA7B_0D25B());
+        DX = Stack.Pop16();
+        NearCall(cs1, 0xBA30, unknown_017E_BA32_0D212Entry);
+        return unknown_017E_BA5B_0D23B();
+    }

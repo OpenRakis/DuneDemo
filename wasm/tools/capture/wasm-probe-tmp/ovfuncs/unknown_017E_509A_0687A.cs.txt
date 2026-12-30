@@ -1,0 +1,6 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12, bool result13, bool result14) unknown_017E_509A_0687A() {
+        CheckExternalEvents(cs1, 0x509A);
+        SI = 0x1440;
+        DI = 0x5E53;
+        return unknown_017E_508B_0686B();
+    }

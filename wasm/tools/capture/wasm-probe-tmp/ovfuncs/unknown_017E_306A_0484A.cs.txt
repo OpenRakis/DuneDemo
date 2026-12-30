@@ -1,0 +1,128 @@
+    public virtual (uint result, uint result2, uint result3, ushort result4, uint result5, ushort result6, ushort result7, ushort result8, ushort result9, bool result10) unknown_017E_306A_0484A() {
+        ushort word4 = 0;
+        ushort index;
+        ushort word5;
+        ushort word3 = 0;
+        ushort word1 = 0;
+        ushort word2 = 0;
+        unknown_017E_306A_0484AFrame frame = new(Memory, State.SegmentRegisters, SP);
+        CheckExternalEvents(cs1, 0x306A);
+        Stack.Save(DI, SI);
+        if (BX == 0) {
+            BX = DsGlobals.Word5413;
+            word1 = DX;
+            word2 = DsGlobals.Word5411;
+            DsGlobals.Word5411 = Alu16.Add(DsGlobals.Word5411, word1);
+            if (CarryFlag) {
+                word2 += word1;
+            }
+            index = DsGlobals.Word3ACB;
+            AX = word2;
+            UInt16[ES, index] = AX;
+            DI = (ushort)(index + (ushort)(DirectionFlag ? -2 : 2));
+            DI = Alu16.Add(DI, 2);
+            DsGlobals.Word3ACB = DI;
+            (SI, DI) = Stack.Restore2();
+            CX = word1;
+            DX = word2;
+            NearReturn();
+            return (EAX, EDX, EBP, SI, EDI, ES, DS, FS, GS, DirectionFlag);
+        }
+        word4 = 1;
+        if ((short)BX < 0) {
+            VerifySpeculativeRunOrFail(cs1, 0x3075, SpeculativeRun_3075);
+            BX = (ushort)-BX;
+            word4 = 0xFFFF;
+        }
+        if (DX == 0) {
+            word3 = BX;
+            BX = DsGlobals.Word5413;
+            DX = DsGlobals.Word5411;
+            if ((short)word4 >= 0) {
+                DsGlobals.Word5413 = Alu16.Add(DsGlobals.Word5413, word3);
+            }
+            else {
+                VerifySpeculativeEntryOrFail(cs1, 0x304A, Signature_304A_sub);
+                DsGlobals.Word5413 -= word3;
+                VerifySpeculativeRunOrFail(cs1, 0x304E, SpeculativeRun_304E);
+                CarryFlag = BX < word3;
+                BX -= word3;
+            }
+            CX = word3;
+            CX = Alu16.Inc(CX);
+            DI = DsGlobals.Word3ACB;
+            AX = DX;
+            do {
+                CheckExternalEvents(cs1, 0x305D);
+                UInt16[ES, DI] = AX;
+                DI += (ushort)(DirectionFlag ? -2 : 2);
+                DI = Alu16.Add(DI, 2);
+                CX--;
+            } while (CX != 0);
+            DsGlobals.Word3ACB = DI;
+            (SI, DI) = Stack.Restore2();
+            NearReturn();
+            return (EAX, EDX, EBP, SI, EDI, ES, DS, FS, GS, DirectionFlag);
+        }
+        CX = 1;
+        if ((short)DX < 0) {
+            CX = 0xFFFF;
+            DX = (ushort)-DX;
+        }
+        Stack.Push16(word4);
+        Stack.Push16(CX);
+        Stack.Push16(word4);
+        Stack.Push16(CX);
+        BP = SP;
+        SI = BX;
+        DI = DX;
+        AX = 0;
+        Alu16.Sub(DX, BX);
+        if (DX <= BX) {
+            AuxiliaryFlag = false;
+            if (BX == 0) {
+                goto L_30E2;
+            }
+            (DI, SI) = (SI, DI);
+            frame.Local12 = 0;
+        }
+        else {
+            frame.Local10 = 0;
+        }
+        AX = DI;
+        CX = DI;
+        AX = Alu16.Shr(AX, 1);
+        do {
+            CheckExternalEvents(cs1, 0x30AA);
+            AX += SI;
+            if (AX < DI) {
+                DX = SsUInt16[BP];
+                BX = SsUInt16[BP + 2];
+            }
+            else {
+                AX -= DI;
+                DX = SsUInt16[BP + 4];
+                BX = SsUInt16[BP + 6];
+            }
+            DX += DsGlobals.Word5411;
+            Alu16.Sub(BX, 1);
+            if (BX == 1) {
+                Stack.Push16(DI);
+                Stack.Push16(AX);
+                index = DsGlobals.Word3ACB;
+                word5 = DsGlobals.Word5411;
+                UInt16[ES, index] = word5;
+                DI = (ushort)(index + (ushort)(DirectionFlag ? -2 : 2));
+                DI = Alu16.Add(DI, 2);
+                DsGlobals.Word3ACB = DI;
+                (AX, DI) = Stack.Restore2();
+            }
+            DsGlobals.Word5411 = DX;
+            CX--;
+        } while (CX != 0);
+    L_30E2:
+        SP = Alu16.Add(SP, 8);
+        (SI, DI) = Stack.Restore2();
+        NearReturn();
+        return (EAX, EDX, EBP, SI, EDI, ES, DS, FS, GS, DirectionFlag);
+    }

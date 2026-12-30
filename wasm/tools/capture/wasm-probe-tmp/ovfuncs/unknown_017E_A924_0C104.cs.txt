@@ -1,0 +1,12 @@
+    public virtual Action unknown_017E_A924_0C104() {
+        byte flagOperand_A924 = 0;
+        CheckExternalEvents(cs1, 0xA924);
+        flagOperand_A924 = DsGlobals.Byte5FE3;
+        Alu8.Sub(flagOperand_A924, 0);
+        if ((sbyte)flagOperand_A924 >= 0) {
+            return unknown_017E_A8D6_0C0B6();
+        }
+        else {
+            return unknown_017E_A92B_0C10B_Asm();
+        }
+    }

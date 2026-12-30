@@ -1,0 +1,7 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12, bool result13, bool result14) unknown_017E_8D11_0A4F1() {
+        CheckExternalEvents(cs1, 0x8D11);
+        SI = 0x8D8A;
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ZeroFlag, DirectionFlag) = NearCall(cs1, 0x8D17, () => unknown_017E_A5CA_0BDAA());
+        SI = 0x91EE;
+        return unknown_017E_A5CA_0BDAA();
+    }

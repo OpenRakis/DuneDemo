@@ -1,0 +1,34 @@
+    public virtual (ushort result, uint result2, ushort result3, uint result4, uint result5, ushort result6, ushort result7, ushort result8, ushort result9, bool result10) unknown_017E_890D_0A0ED() {
+        CheckExternalEvents(cs1, 0x890D);
+        Stack.Save(BX, CX, DX, AX);
+        (AX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x8914, () => unknown_017E_895D_0A13D());
+        AX = Stack.Pop16();
+        CX = AX;
+        AX >>= 1;
+        DI -= AX;
+        DX = Alu16.Sub(DX, AX);
+        if ((ushort)(DX + AX) < AX) {
+            VerifySpeculativeRunOrFail(cs1, 0x891F, SpeculativeRun_891F);
+            DX += BP;
+            DI = Alu16.Add(DI, BP);
+        }
+        do {
+            CheckExternalEvents(cs1, 0x8923);
+            AL = UInt8[ES, DI];
+            UInt8[DS, SI] = AL;
+            UInt16[DS, SI + 1] = DI;
+            SI += 3;
+            DI++;
+            DX++;
+            Alu16.Sub(DX, BP);
+            if (DX >= BP) {
+                VerifySpeculativeRunOrFail(cs1, 0x8934, SpeculativeRun_8934);
+                DX -= BP;
+                DI = Alu16.Sub(DI, BP);
+            }
+            CX--;
+        } while (CX != 0);
+        (DX, CX, BX) = Stack.Restore3();
+        NearReturn();
+        return (CX, EDX, BX, EBP, EDI, ES, DS, FS, GS, DirectionFlag);
+    }

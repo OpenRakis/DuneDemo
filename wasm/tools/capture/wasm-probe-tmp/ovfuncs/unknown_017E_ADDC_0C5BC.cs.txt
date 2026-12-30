@@ -1,0 +1,18 @@
+    public virtual void unknown_017E_ADDC_0C5BC() {
+        byte flagOperand_ADDC = 0;
+        CheckExternalEvents(cs1, 0xADDC);
+        VerifySpeculativeRunOrFail(cs1, 0xADDC, SpeculativeRun_ADDC);
+        flagOperand_ADDC = DsGlobals.Byte3EBF;
+        Alu8.And(flagOperand_ADDC, 0x20);
+        if ((flagOperand_ADDC & 0x20) == 0) {
+            VerifySpeculativeEntryOrFail(cs1, 0xADF3, Signature_ADF3_ret);
+            NearReturn();
+            return;
+        }
+        VerifySpeculativeRunOrFail(cs1, 0xADE3, SpeculativeRun_ADE3);
+        AX = 0xFFFF;
+        DX = 0xFFFF;
+        BX = 0xFFFF;
+        NearCall(cs1, 0xADED, unknown_017E_AD4D_0C52DEntry);
+        throw FailAsUntested("Untested return from call at 017E:ADEA");
+    }

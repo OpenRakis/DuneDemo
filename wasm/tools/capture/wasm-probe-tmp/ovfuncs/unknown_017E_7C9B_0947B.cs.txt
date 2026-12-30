@@ -1,0 +1,21 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12, bool result13, bool result14) unknown_017E_7C9B_0947B() {
+        CheckExternalEvents(cs1, 0x7C9B);
+        AX = 0;
+        DsGlobals.Word5407 = 0;
+        DsGlobals.Word53EC = 0;
+        DsGlobals.Word33F1 = 0;
+        DsGlobals.Word33FF = 0;
+        DsGlobals.Word33E3 = 0;
+        DsGlobals.Word53DC = 0;
+        DsGlobals.Word540D = 0;
+        DsGlobals.Byte5410 &= 0x7F;
+        AX = DsGlobals.Word5405;
+        DsGlobals.Word5405 = 0;
+        AX = Alu16.Or(AX, AX);
+        if (AX == 0) {
+            NearReturn();
+            return (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ZeroFlag, DirectionFlag);
+        }
+        SI = 0x7D37;
+        return unknown_017E_A5CA_0BDAA();
+    }

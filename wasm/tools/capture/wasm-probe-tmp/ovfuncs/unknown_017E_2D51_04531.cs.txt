@@ -1,0 +1,107 @@
+    public virtual Action unknown_017E_2D51_04531() {
+        ushort word1;
+        ushort index;
+        ushort index2 = 0;
+        byte byte1;
+        byte flagOperand_2F09 = 0;
+        byte flagOperand_2F18 = 0;
+        CheckExternalEvents(cs1, 0x2D51);
+        SP -= 0x0018;
+        DsGlobals.Word541F = SP;
+        AH = 0;
+        AX--;
+        Stack.Push16(AX);
+        AX >>= 4;
+        AX = Alu16.Add(AX, 0x0013);
+        NearCall(cs1, 0x2D6A, unknown_017E_94A7_0AC87Entry);
+        word1 = Stack.Pop16();
+        AX = (ushort)((word1 & 0x000F) << 1);
+        index = Alu16.Add(0xE97C, AX);
+        SI = UInt16[DS, index];
+        (EAX, ECX, EDX, EBX, EBP, SI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x2D7A, () => unknown_017E_2F6D_0474D());
+        while (true) {
+            CheckExternalEvents(cs1, 0x2D7A);
+            AX = UInt16[DS, SI];
+            index2 = (ushort)(SI + (ushort)(DirectionFlag ? -2 : 2));
+            if (AX == 0xFFFF) {
+                break;
+            }
+            if ((short)(AX - 0xFFFF) < 0) {
+                goto L_2DB9;
+            }
+            DI = AX;
+            AH = (byte)(AH >> 1 & 1);
+            AL = UInt8[DS, index2];
+            index = (ushort)(index2 + (ushort)(DirectionFlag ? -1 : 1));
+            DX = AX;
+            AL = UInt8[DS, index];
+            SI = (ushort)(index + (ushort)(DirectionFlag ? -1 : 1));
+            AH = 0;
+            BX = AX;
+            byte1 = UInt8[DS, SI];
+            SI += (ushort)(DirectionFlag ? -1 : 1);
+            Stack.Push16(SI);
+            CsGlobals.Byte957F = byte1;
+            AX = (ushort)((DI & 0xFDFF) - 1);
+            DI &= 0x01FF;
+            Alu16.Sub(DI, 1);
+            if (DI != 1) {
+                goto L_2DA9;
+            }
+            flagOperand_2F09 = DsGlobals.Byte53E6;
+            Alu8.And(flagOperand_2F09, 0x81);
+            if ((flagOperand_2F09 & 0x81) == 0) {
+                DI = DsGlobals.Word541F;
+                DsGlobals.Word541F -= 1;
+                flagOperand_2F18 = UInt8[DS, DI];
+                Alu8.Sub(flagOperand_2F18, 0xFF);
+                if (flagOperand_2F18 != 0xFF) {
+                    AL = UInt8[DS, DI];
+                    NearCall(cs1, 0x2F22, unknown_017E_2F26_04706Entry);
+                }
+            }
+            SI = Stack.Pop16();
+            continue;
+        L_2DA9:
+            NearCall(cs1, 0x2DAC, unknown_017E_9594_0AD74Entry);
+            SI = Stack.Pop16();
+            continue;
+        L_2DB9:
+            Alu8.Sub(AH, 0xC0);
+            if (AH == 0xC0) {
+                goto L_2DC3;
+            }
+            SI = index2;
+            (EAX, ECX, EDX, EBX, EBP, SI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x2DC1, () => unknown_017E_2DE0_045C0());
+            continue;
+        L_2DC3:
+            Stack.Push16(AX);
+            ES = DsGlobals.Word5FF0;
+            word1 = UInt16[DS, index2];
+            index = (ushort)(index2 + (ushort)(DirectionFlag ? -2 : 2));
+            DX = word1;
+            AX = UInt16[DS, index];
+            SI = (ushort)(index + (ushort)(DirectionFlag ? -2 : 2));
+            BX = AX;
+            word1 = UInt16[DS, SI];
+            index = (ushort)(SI + (ushort)(DirectionFlag ? -2 : 2));
+            DI = word1;
+            AX = UInt16[DS, index];
+            SI = (ushort)(index + (ushort)(DirectionFlag ? -2 : 2));
+            CX = AX;
+            AX = Stack.Pop16();
+            Stack.Push16(SI);
+            BP = 0xFFFF;
+            ushort targetSegment_2DD9 = DsGlobals.Word4452;
+            ushort targetOffset_2DD9 = DsGlobals.Word4450;
+            if (targetSegment_2DD9 != cs2 || targetOffset_2DD9 != 0x0139) {
+                throw FailAsUntested($"Untested far call target {targetSegment_2DD9:X4}:{targetOffset_2DD9:X4} at 017E:2DD9");
+            }
+            ES = FarCall(cs1, 0x2DDD, cs2, () => unknown_1CFC_0139_1D0F9());
+            SI = Stack.Pop16();
+        }
+        CsGlobals.Byte957F = 0;
+        SP = Alu16.Add(SP, 0x0018);
+        SI = index2;
+        return NearRet();
+    }

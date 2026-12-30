@@ -1,0 +1,5 @@
+    public virtual Action unknown_017E_09D2_021B2() {
+        CheckExternalEvents(cs1, 0x09D2);
+        BL = 8;
+        return unknown_017E_09D4_021B4();
+    }

@@ -1,0 +1,83 @@
+    public virtual Action unknown_017E_A53F_0BD1F() {
+        ushort word1;
+        ushort index = 0;
+        CheckExternalEvents(cs1, 0xA53F);
+        NearCall(cs1, 0xA542, unknown_017E_8382_09B62Entry);
+        AX = DsGlobals.Word54BF;
+        CX = AX;
+        BX = AX;
+        SI = 0x6031;
+        ushort temp_A54C = CX;
+        CX = DsGlobals.Word6031;
+        DsGlobals.Word6031 = temp_A54C;
+        BX = Alu16.Sub(BX, CX);
+        if (BX != 0) {
+            CX = DsGlobals.Word6033;
+            if (CX != 0) {
+                SI = 0x6035;
+                SetStatusFlags(carry: false, parity: true, auxiliary: false, zero: false, sign: false, overflow: false);
+                while (true) {
+                    CheckExternalEvents(cs1, 0xA55A);
+                    word1 = UInt16[DS, SI];
+                    index = (ushort)(SI + (ushort)(DirectionFlag ? -2 : 2));
+                    BP = word1;
+                    AX = (ushort)(BX + UInt16[DS, index]);
+                    if (AX >= BP) {
+                        goto L_A573;
+                    }
+                    UInt16[DS, index] = AX;
+                    SI = index;
+                    SI = Alu16.Add(SI, 4);
+                    CX--;
+                    if (CX != 0) {
+                        continue;
+                    }
+                    else {
+                        goto L_A56C;
+                    }
+                L_A573:
+                    (AX, DX) = Div16(divisor: BP, dividend: (uint)AX);
+                    UInt16[DS, index] = DX;
+                    SI = index;
+                    SI = Alu16.Sub(SI, 2);
+                    Stack.Push16(BX);
+                    Stack.Push16(CX);
+                    Stack.Push16(SI);
+                    DsGlobals.Word602F = SP;
+                    switch (UInt16[DS, SI + 4]) {
+                        case 0x0896:
+                            NearCall(cs1, 0xA586, unknown_017E_0896_02076Entry);
+                            break;
+                        case 0x09F1:
+                            NearCall(cs1, 0xA586, unknown_017E_09F1_021D1Entry);
+                            break;
+                        case 0x0C4F:
+                            NearCall(cs1, 0xA586, unknown_017E_0C4F_0242FEntry);
+                            break;
+                        case 0x0D5A:
+                            NearCall(cs1, 0xA586, unknown_017E_0D5A_0253AEntry);
+                            break;
+                        case 0x7D37:
+                            NearCall(cs1, 0xA586, unknown_017E_7D37_09517Entry);
+                            break;
+                        case 0x9418:
+                            NearCall(cs1, 0xA586, unknown_017E_9418_0ABF8Entry);
+                            break;
+                        default:
+                            throw FailAsUntested($"Untested near call target 0x{UInt16[DS, SI + 4]:X4} at 017E:A583");
+                    }
+                    SI = Stack.Pop16();
+                    CX = Stack.Pop16();
+                    BX = Stack.Pop16();
+                    SI = Alu16.Add(SI, 6);
+                    CX--;
+                    if (CX == 0) {
+                        break;
+                    }
+                }
+            L_A56C:
+                DsGlobals.Word602F = 0;
+            }
+        }
+        return NearRet();
+    }

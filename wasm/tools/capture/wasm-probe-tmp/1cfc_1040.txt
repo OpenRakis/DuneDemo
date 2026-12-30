@@ -1,0 +1,240 @@
+1040  7379     jae short 0x10BB
+1042  AC       lods AL,byte ptr DS:[SI]
+1043  EB68     jmp short 0x10AD
+1045  90       nop
+1046  47       inc DI
+1047  D0EC     shr AH,1
+1049  75D6     jne short 0x1021
+104B  47       inc DI
+104C  E2C7     loop 0x1015
+104E  EBE0     jmp short 0x1030
+1050  B90101   mov CX,0x0101
+1053  2BC8     sub CX,AX
+1055  46       inc SI
+1056  2BE9     sub BP,CX
+1058  7304     jae short 0x105E
+105A  03CD     add CX,BP
+105C  7437     je short 0x1095
+105E  8A44FF   mov AL,byte ptr DS:[SI-1]
+1061  D1E0     shl AX,1
+1063  741C     je short 0x1081
+1065  D1E0     shl AX,1
+1067  D1E0     shl AX,1
+1069  D1E0     shl AX,1
+106B  D0E8     shr AL,1
+106D  7418     je short 0x1087
+106F  D0E8     shr AL,1
+1071  D0E8     shr AL,1
+1073  D0E8     shr AL,1
+1075  02C6     add AL,DH
+1077  0AE4     or AH,AH
+1079  7416     je short 0x1091
+107B  02E6     add AH,DH
+107D  F3AB     rep stos word ptr ES:[DI],AX
+107F  EB14     jmp short 0x1095
+1081  D1E1     shl CX,1
+1083  03F9     add DI,CX
+1085  EB0E     jmp short 0x1095
+1087  8AC4     mov AL,AH
+1089  02C6     add AL,DH
+108B  47       inc DI
+108C  AA       stos byte ptr ES:[DI],AL
+108D  E2FC     loop 0x108B
+108F  EB04     jmp short 0x1095
+1091  AA       stos byte ptr ES:[DI],AL
+1092  47       inc DI
+1093  E2FC     loop 0x1091
+1095  0BED     or BP,BP
+1097  7803     js short 0x109C
+1099  E965FF   jmp near 0x1001
+109C  32E4     xor AH,AH
+109E  8BCD     mov CX,BP
+10A0  F7D9     neg CX
+10A2  2E8B2E6B0E mov BP,word ptr CS:[0x0E6B]
+10A7  9D       popf
+10A8  7311     jae short 0x10BB
+10AA  8A44FF   mov AL,byte ptr DS:[SI-1]
+10AD  240F     and AL,0x0F
+10AF  7405     je short 0x10B6
+10B1  02C6     add AL,DH
+10B3  268805   mov byte ptr ES:[DI],AL
+10B6  47       inc DI
+10B7  49       dec CX
+10B8  4D       dec BP
+10B9  7436     je short 0x10F1
+10BB  D1ED     shr BP,1
+10BD  E308     jcxz short 0x10C7
+10BF  0AD2     or DL,DL
+10C1  7824     js short 0x10E7
+10C3  EB0E     jmp short 0x10D3
+10C5  03F1     add SI,CX
+10C7  AC       lods AL,byte ptr DS:[SI]
+10C8  32E4     xor AH,AH
+10CA  8AD0     mov DL,AL
+10CC  0AC0     or AL,AL
+10CE  7811     js short 0x10E1
+10D0  8BC8     mov CX,AX
+10D2  41       inc CX
+10D3  2BE9     sub BP,CX
+10D5  73EE     jae short 0x10C5
+10D7  03CD     add CX,BP
+10D9  03F1     add SI,CX
+10DB  8BCD     mov CX,BP
+10DD  F7D9     neg CX
+10DF  EB10     jmp short 0x10F1
+10E1  B90101   mov CX,0x0101
+10E4  2BC8     sub CX,AX
+10E6  46       inc SI
+10E7  2BE9     sub BP,CX
+10E9  73DC     jae short 0x10C7
+10EB  32E4     xor AH,AH
+10ED  8BCD     mov CX,BP
+10EF  F7D9     neg CX
+10F1  2E2B3E6F0E sub DI,word ptr CS:[0x0E6F]
+10F6  81C74001 add DI,0x0140
+10FA  4B       dec BX
+10FB  7403     je short 0x1100
+10FD  E97DFE   jmp near 0x0F7D
+1100  CB       ret far
+1101  8A44FF   mov AL,byte ptr DS:[SI-1]
+1104  2EA29301 mov byte ptr CS:[0x0193],AL
+1108  81E7FF1F and DI,0x1FFF
+110C  2E893E1213 mov word ptr CS:[0x1312],DI
+1111  83C703   add DI,3
+1114  D1EF     shr DI,1
+1116  D1EF     shr DI,1
+1118  D1E7     shl DI,1
+111A  8B4602   mov AX,word ptr SS:[BP+2]
+111D  2BC3     sub AX,BX
+111F  7E2C     jle short 0x114D
+1121  2BC8     sub CX,AX
+1123  765B     jbe short 0x1180
+1125  03D8     add BX,AX
+1127  52       push DX
+1128  51       push CX
+1129  55       push BP
+112A  F7E7     mul DI
+112C  8BE8     mov BP,AX
+112E  32E4     xor AH,AH
+1130  AC       lods AL,byte ptr DS:[SI]
+1131  0AC0     or AL,AL
+1133  780B     js short 0x1140
+1135  8BC8     mov CX,AX
+1137  41       inc CX
+1138  03F1     add SI,CX
+113A  2BE9     sub BP,CX
+113C  75F2     jne short 0x1130
+113E  EB0A     jmp short 0x114A
+1140  B90101   mov CX,0x0101
+1143  2BC8     sub CX,AX
+1145  46       inc SI
+1146  2BE9     sub BP,CX
+1148  75E6     jne short 0x1130
+114A  5D       pop BP
+114B  59       pop CX
+114C  5A       pop DX
+114D  8BC3     mov AX,BX
+114F  03C1     add AX,CX
+1151  2B4606   sub AX,word ptr SS:[BP+6]
+1154  7604     jbe short 0x115A
+1156  2BC8     sub CX,AX
+1158  7626     jbe short 0x1180
+115A  8BC2     mov AX,DX
+115C  03C7     add AX,DI
+115E  03C7     add AX,DI
+1160  2B4604   sub AX,word ptr SS:[BP+4]
+1163  7F43     jg short 0x11A8
+1165  8B4600   mov AX,word ptr SS:[BP]
+1168  2BC2     sub AX,DX
+116A  7F15     jg short 0x1181
+116C  2E893ED80B mov word ptr CS:[0x0BD8],DI
+1171  8BEF     mov BP,DI
+1173  E83DFA   call near 0x0BB3
+1176  8BD9     mov BX,CX
+1178  2E8B169201 mov DX,word ptr CS:[0x0192]
+117D  E962FA   jmp near 0x0BE2
+1180  CB       ret far
+1181  2E3B061213 cmp AX,word ptr CS:[0x1312]
+1186  73F8     jae short 0x1180
+1188  8BEF     mov BP,DI
+118A  D1E5     shl BP,1
+118C  2BE8     sub BP,AX
+118E  2E892E6F0E mov word ptr CS:[0x0E6F],BP
+1193  2EA36D0E mov word ptr CS:[0x0E6D],AX
+1197  03D0     add DX,AX
+1199  E817FA   call near 0x0BB3
+119C  2E8B169201 mov DX,word ptr CS:[0x0192]
+11A1  8BD9     mov BX,CX
+11A3  33C9     xor CX,CX
+11A5  E9C9FC   jmp near 0x0E71
+11A8  D1E7     shl DI,1
+11AA  2BF8     sub DI,AX
+11AC  7ED2     jle short 0x1180
+11AE  2EA36B0E mov word ptr CS:[0x0E6B],AX
+11B2  2EC7066D0E0000 mov word ptr CS:[0x0E6D],0
+11B9  8B4600   mov AX,word ptr SS:[BP]
+11BC  2BC2     sub AX,DX
+11BE  7E0A     jle short 0x11CA
+11C0  2EA36D0E mov word ptr CS:[0x0E6D],AX
+11C4  2BF8     sub DI,AX
+11C6  7EB8     jle short 0x1180
+11C8  03D0     add DX,AX
+11CA  2E893E6F0E mov word ptr CS:[0x0E6F],DI
+11CF  E8E1F9   call near 0x0BB3
+11D2  2E8B169201 mov DX,word ptr CS:[0x0192]
+11D7  8BD9     mov BX,CX
+11D9  33C9     xor CX,CX
+11DB  E99FFD   jmp near 0x0F7D
+11DE  0BFF     or DI,DI
+11E0  7903     jns short 0x11E5
+11E2  E91CFF   jmp near 0x1101
+11E5  8A44FF   mov AL,byte ptr DS:[SI-1]
+11E8  2EA29301 mov byte ptr CS:[0x0193],AL
+11EC  2E893E1213 mov word ptr CS:[0x1312],DI
+11F1  83C703   add DI,3
+11F4  D1EF     shr DI,1
+11F6  D1EF     shr DI,1
+11F8  D1E7     shl DI,1
+11FA  8B4602   mov AX,word ptr SS:[BP+2]
+11FD  2BC3     sub AX,BX
+11FF  7E0B     jle short 0x120C
+1201  2BC8     sub CX,AX
+1203  763A     jbe short 0x123F
+1205  03D8     add BX,AX
+1207  03F7     add SI,DI
+1209  48       dec AX
+120A  75FB     jne short 0x1207
+120C  8BC3     mov AX,BX
+120E  03C1     add AX,CX
+1210  2B4606   sub AX,word ptr SS:[BP+6]
+1213  7604     jbe short 0x1219
+1215  2BC8     sub CX,AX
+1217  7626     jbe short 0x123F
+1219  8BC2     mov AX,DX
+121B  2E03061213 add AX,word ptr CS:[0x1312]
+1220  2B4604   sub AX,word ptr SS:[BP+4]
+1223  7F5F     jg short 0x1284
+1225  8B4600   mov AX,word ptr SS:[BP]
+1228  2BC2     sub AX,DX
+122A  7F14     jg short 0x1240
+122C  8BC7     mov AX,DI
+122E  D1E8     shr AX,1
+1230  2EA31213 mov word ptr CS:[0x1312],AX
+1234  E87CF9   call near 0x0BB3
+1237  2E8B169201 mov DX,word ptr CS:[0x0192]
+123C  E9D200   jmp near 0x1311
+123F  CB       ret far
+1240  2E29061213 sub word ptr CS:[0x1312],AX
+1245  7EF8     jle short 0x123F
+1247  56       push SI
+1248  03D0     add DX,AX
+124A  8BF0     mov SI,AX
+124C  83E603   and SI,3
+124F  D1E6     shl SI,1
+1251  2E8BB47C12 mov SI,word ptr CS:[SI+0x127C]
+1256  D1EF     shr DI,1
+1258  D1E8     shr AX,1
+125A  2E884402 mov byte ptr CS:[SI+2],AL
+125E  D1E8     shr AX,1
+1260  2BF8     sub DI,AX
+1262  2E897C04 mov word ptr CS:[SI+4],DI

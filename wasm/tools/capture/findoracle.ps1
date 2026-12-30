@@ -1,0 +1,1 @@
+Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'Spice86|DUNEDEM' } | ForEach-Object { "{0}|{1}" -f $_.ProcessId, $_.CommandLine }

@@ -1,0 +1,29 @@
+    public virtual Action unknown_017E_7B9E_0937E() {
+        ushort flagOperand_7BAF = 0;
+        CheckExternalEvents(cs1, 0x7B9E);
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x7BA1, () => unknown_017E_4232_05A12());
+        AX = DsGlobals.Word53E2;
+        Alu16.Sub(AX, 0xFFFF);
+        if (AX == 0xFFFF) {
+            VerifySpeculativeEntryOrFail(cs1, 0x7BD3, Signature_7BD3_ret);
+            return NearRet();
+        }
+        NearCall(cs1, 0x7BAC, unknown_017E_76FB_08EDBEntry);
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x7BAF, () => unknown_017E_7CB9_09499());
+        flagOperand_7BAF = DsGlobals.Word53DC;
+        Alu16.Sub(flagOperand_7BAF, 0);
+        if (flagOperand_7BAF == 0) {
+            SI = DsGlobals.Word5407;
+            SI = Alu16.Or(SI, SI);
+            if (SI != 0) {
+                DsGlobals.Word504A = 0;
+                NearCall(cs1, 0x7BCD, unknown_017E_7E0B_095EBEntry);
+            }
+            NearCall(cs1, 0x7BD0, unknown_017E_9439_0AC19Entry);
+            return unknown_017E_9836_0B016();
+        }
+        VerifySpeculativeRunOrFail(cs1, 0x7BB6, SpeculativeRun_7BB6);
+        SI = 0x33DB;
+        NearCall(cs1, 0x7BBC, unknown_017E_97D0_0AFB0Entry);
+        throw FailAsUntested("Untested return from call at 017E:7BB9");
+    }

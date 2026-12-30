@@ -1,0 +1,11 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, ushort result6, ushort result7, ushort result8, ushort result9, ushort result10, bool result11) unknown_017E_5B88_07368() {
+        CheckExternalEvents(cs1, 0x5B88);
+        SI = AX;
+        AL--;
+        AH = 0x1B;
+        AX = (ushort)((ushort)AL * 0x001B + 0x0834);
+        (SI, AX) = (AX, SI);
+        Alu8.Sub(UInt8[DS, SI + 3], 0x80);
+        NearReturn();
+        return (ECX, EDX, EBX, EBP, ESI, DI, ES, DS, FS, GS, DirectionFlag);
+    }

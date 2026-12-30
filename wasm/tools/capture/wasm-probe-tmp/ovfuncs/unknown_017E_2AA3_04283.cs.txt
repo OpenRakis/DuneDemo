@@ -1,0 +1,59 @@
+    public virtual Action unknown_017E_2AA3_04283() {
+        ushort word1 = 0;
+        byte flagOperand_2AAB = 0;
+        byte flagOperand_2AB2 = 0;
+        CheckExternalEvents(cs1, 0x2AA3);
+        DsGlobals.Byte11D7 = 1;
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x2AAB, () => unknown_017E_2B7F_0435F());
+        flagOperand_2AAB = DsGlobals.Byte51E1;
+        Alu8.Sub(flagOperand_2AAB, 0);
+        if (flagOperand_2AAB == 0) {
+            NearCall(cs1, 0x2AC8, unknown_017E_2B94_04374Entry);
+            (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x2ACB, () => unknown_017E_2BAB_0438B());
+        }
+        else {
+            VerifySpeculativeRunOrFail(cs1, 0x2AB2, SpeculativeRun_2AB2);
+            flagOperand_2AB2 = DsGlobals.Byte51E0;
+            Alu8.Sub(flagOperand_2AB2, BL);
+            if (flagOperand_2AB2 != BL) {
+                VerifySpeculativeEntryOrFail(cs1, 0x2AB8, Signature_2AB8_mov);
+                DsGlobals.Byte51E1 = 0x30;
+                VerifySpeculativeEntryOrFail(cs1, 0x2ABD, Signature_2ABD_call);
+                NearCall(cs1, 0x2AC0, unknown_017E_2B94_04374Entry);
+                throw FailAsUntested("Untested return from call at 017E:2ABD");
+            }
+        }
+        AX = 0x0028;
+        NearCall(cs1, 0x2AD1, unknown_017E_94A7_0AC87Entry);
+        DX = DsGlobals.Word0002;
+        AX = 4;
+        word1 = 0x001E;
+        if (DX != 0x2001 && DX != 0x3001) {
+            AX = 0;
+            word1 = 0x0014;
+        }
+        BX = Alu16.Xor(BX, BX);
+        CX = 4;
+        do {
+            CheckExternalEvents(cs1, 0x2AF1);
+            BP = word1;
+            DX = Alu16.Xor(DX, DX);
+            Stack.Push16(CX);
+            Stack.Push16(BP);
+            do {
+                CheckExternalEvents(cs1, 0x2AF5);
+                Stack.Push16(AX);
+                NearCall(cs1, 0x2AF9, unknown_017E_965D_0AE3DEntry);
+                AX = Stack.Pop16();
+                DX += 0x0028;
+                Alu16.Sub(DX, 0x0140);
+            } while (DX < 0x0140);
+            word1 = Stack.Pop16();
+            CX = Stack.Pop16();
+            AX++;
+            BX = Alu16.Add(BX, word1);
+            CX--;
+        } while (CX != 0);
+        BP = word1;
+        return NearRet();
+    }

@@ -1,0 +1,46 @@
+    public virtual Action unknown_017E_4B2B_0630B() {
+        byte flagOperand_4B32 = 0;
+        CheckExternalEvents(cs1, 0x4B2B);
+        if (DsGlobals.Byte11D4 == 0) {
+            flagOperand_4B32 = DsGlobals.Byte11D1;
+            Alu8.Sub(flagOperand_4B32, 0);
+            if (flagOperand_4B32 != 0) {
+                goto L_4B39;
+            }
+            DI = DsGlobals.Word11CE;
+            Stack.Push16(BX);
+            Stack.Push16(DX);
+            (AX, ECX, EDX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, DirectionFlag) = NearCall(cs1, 0x4B5E, () => unknown_017E_4A84_06264());
+            DX = Stack.Pop16();
+            BX = Stack.Pop16();
+            if (CarryFlag) {
+                return NearRet();
+            }
+            else {
+                goto L_4B62;
+            }
+        }
+    L_4B39:
+        VerifySpeculativeRunOrFail(cs1, 0x4B39, SpeculativeRun_4B39);
+        if ((short)BX >= -0x004D) {
+            VerifySpeculativeRunOrFail(cs1, 0x4B3E, SpeculativeRun_4B3E);
+            Alu16.Sub(BX, 0x004D);
+            if ((short)BX <= 0x004D) {
+                return NearRet();
+            }
+        }
+        VerifySpeculativeRunOrFail(cs1, 0x4B43, SpeculativeRun_4B43);
+        AL = DsGlobals.Byte11D0;
+        AH = AL;
+        AH -= 0x40;
+        AH = Alu8.Xor(AH, BH);
+        if ((sbyte)AH < 0) {
+            return NearRet();
+        }
+        VerifySpeculativeRunOrFail(cs1, 0x4B4F, SpeculativeRun_4B4F);
+        AL &= 0x80;
+        AL = Alu8.Or(AL, 0x40);
+    L_4B62:
+        DsGlobals.Byte11D0 = AL;
+        return NearRet();
+    }

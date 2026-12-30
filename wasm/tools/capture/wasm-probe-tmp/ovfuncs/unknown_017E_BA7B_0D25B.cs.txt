@@ -1,0 +1,15 @@
+    public virtual (ushort result, uint result2, uint result3, uint result4, uint result5, uint result6, ushort result7, ushort result8, ushort result9, ushort result10, bool result11) unknown_017E_BA7B_0D25B() {
+        while (true) {
+            CheckExternalEvents(cs1, 0xBA7B);
+            DI = DsGlobals.Word54AC;
+            ES = DsGlobals.Word54AE;
+            AX = (ushort)(ES + CX);
+            Alu16.Sub(AX, DsGlobals.Word54B0);
+            if (CarryFlag) {
+                break;
+            }
+            NearCall(cs1, 0xBA8D, unknown_017E_BA8F_0D26FEntry);
+        }
+        NearReturn();
+        return (CX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag);
+    }

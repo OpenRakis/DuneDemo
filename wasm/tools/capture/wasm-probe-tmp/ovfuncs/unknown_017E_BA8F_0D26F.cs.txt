@@ -1,0 +1,105 @@
+    public virtual Action unknown_017E_BA8F_0D26F() {
+        ushort count = 0;
+        CheckExternalEvents(cs1, 0xBA8F);
+        Stack.Push16(CX);
+        BP = DsGlobals.Word00CF;
+        SI = 0x5E63;
+        DI = 0x5F5B;
+        CX = 0x003D;
+        DX = Alu16.Xor(DX, DX);
+        BX = 0;
+        do {
+            CheckExternalEvents(cs1, 0xBAA1);
+            DI += 2;
+            SI += 4;
+            AX = UInt16[DS, SI + 2];
+            AX = Alu16.Or(AX, AX);
+            if (AX != 0) {
+                AX = (ushort)(BP - UInt16[DS, DI]);
+                Alu16.Sub(AX, DX);
+                if (AX >= DX) {
+                    DX = AX;
+                    BX = SI;
+                }
+            }
+            CX--;
+        } while (CX != 0);
+        BX = Alu16.Or(BX, BX);
+        if (BX == 0) {
+            VerifySpeculativeEntryOrFail(cs1, 0xBB31, Signature_BB31_pop);
+            CX = Stack.Pop16();
+            return unknown_017E_BB32_0D312();
+        }
+        DX = Alu16.Xor(DX, DX);
+        DX = UInt16[DS, BX + 2];
+        UInt16[DS, BX + 2] = 0;
+        SI = 0x5E69;
+        CX = 0x003D;
+        BX = 0x8000;
+        do {
+            CheckExternalEvents(cs1, 0xBACE);
+            AX = UInt16[DS, SI];
+            SI += (ushort)(DirectionFlag ? -2 : 2);
+            SI += 2;
+            AX = Alu16.Sub(AX, DX);
+            if ((ushort)(AX + DX) >= DX) {
+                Alu16.Sub(AX, BX);
+                if (AX < BX) {
+                    BX = AX;
+                }
+            }
+            CX--;
+        } while (CX != 0);
+        BX = Alu16.Or(BX, BX);
+        if ((short)BX < 0) {
+            VerifySpeculativeEntryOrFail(cs1, 0xBB2B, Signature_BB2B_mov);
+            DsGlobals.Word54AE = DX;
+            VerifySpeculativeRunOrFail(cs1, 0xBB2F, SpeculativeRun_BB2F);
+            CX = Stack.Pop16();
+            return NearRet();
+        }
+        SI = 0x5E65;
+        CX = 0x003D;
+        do {
+            CheckExternalEvents(cs1, 0xBAE8);
+            SI += 4;
+            AX = UInt16[DS, SI];
+            Alu16.Sub(AX, DX);
+            if (AX >= DX) {
+                AX = Alu16.Sub(AX, BX);
+                UInt16[DS, SI] = AX;
+            }
+            CX--;
+        } while (CX != 0);
+        while (true) {
+            CheckExternalEvents(cs1, 0xBAF7);
+            ES = DX;
+            DX += BX;
+            DS = DX;
+            SI = 0;
+            DI = 0;
+            AX = (ushort)(SsUInt16[0x54AE] - DX);
+            if (AX <= 0x1000) {
+                break;
+            }
+            CX = 0x8000;
+            while (CX != 0) {
+                UInt16[ES, DI] = UInt16[DS, SI];
+                SI += (ushort)(DirectionFlag ? -2 : 2);
+                DI += (ushort)(DirectionFlag ? -2 : 2);
+                CX--;
+            }
+            DX = ES;
+            DX = Alu16.Add(DX, 0x1000);
+        }
+        for (count = (ushort)(AX << 3); count != 0; count--) {
+            UInt16[ES, DI] = UInt16[DS, SI];
+            SI += (ushort)(DirectionFlag ? -2 : 2);
+            DI += (ushort)(DirectionFlag ? -2 : 2);
+        }
+        Stack.Push16(SS);
+        DS = Stack.Pop16();
+        DsGlobals.Word54AE = Alu16.Sub(DsGlobals.Word54AE, BX);
+        CX = Stack.Pop16();
+        return NearRet();
+    }

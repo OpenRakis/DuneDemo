@@ -1,0 +1,21 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, ushort result7, ushort result8, ushort result9, ushort result10, bool result11, bool result12) unknown_017E_323A_04A1A() {
+        ushort flagOperand_3245 = 0;
+        CheckExternalEvents(cs1, 0x323A);
+        SI = 0x00B8;
+        do {
+            CheckExternalEvents(cs1, 0x323D);
+            SI += 0x001D;
+            if (UInt16[DS, SI] == 0xFFFF) {
+                goto L_324B;
+            }
+            flagOperand_3245 = UInt16[DS, SI + 6];
+            Alu16.Sub(DI, flagOperand_3245);
+        } while (DI != flagOperand_3245);
+        NearReturn();
+        return (ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, ZeroFlag, DirectionFlag);
+    L_324B:
+        VerifySpeculativeRunOrFail(cs1, 0x324B, SpeculativeRun_324B);
+        SI = Alu16.Or(SI, SI);
+        NearReturn();
+        return (ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, ZeroFlag, DirectionFlag);
+    }

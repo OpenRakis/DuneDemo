@@ -1,0 +1,5 @@
+    public virtual Action unknown_017E_7760_08F40() {
+        CheckExternalEvents(cs1, 0x7760);
+        AX = Alu16.Add(AX, 2);
+        return unknown_017E_94A7_0AC87();
+    }

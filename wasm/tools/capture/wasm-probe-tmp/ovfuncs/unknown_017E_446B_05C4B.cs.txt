@@ -1,0 +1,5 @@
+    public virtual (ushort result, uint result2, uint result3, uint result4, uint result5, uint result6, ushort result7, ushort result8, ushort result9, bool result10) unknown_017E_446B_05C4B() {
+        CheckExternalEvents(cs1, 0x446B);
+        NearReturn();
+        return (AX, ECX, EDX, EBP, ESI, EDI, DS, FS, GS, DirectionFlag);
+    }

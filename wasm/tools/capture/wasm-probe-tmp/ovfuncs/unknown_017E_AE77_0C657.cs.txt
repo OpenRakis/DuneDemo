@@ -1,0 +1,12 @@
+    public virtual Action unknown_017E_AE77_0C657() {
+        unknown_017E_AE77_0C657Frame frame = new(Memory, State.SegmentRegisters, SP);
+        CheckExternalEvents(cs1, 0xAE77);
+        Stack.Save(BX, CX, DX, SI, DI, BP);
+        ushort temp_AE7F = AX;
+        AX = frame.ReturnIp;
+        frame.ReturnIp = temp_AE7F;
+        Stack.Push16(AX);
+        AX = frame.ReturnIp;
+        BP = frame.Local12;
+        return NearRet();
+    }

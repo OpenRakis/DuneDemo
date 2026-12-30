@@ -1,0 +1,53 @@
+    public virtual Action unknown_017E_4733_05F13() {
+        ushort index;
+        ushort word1;
+        ushort word2;
+        ushort word3;
+        CheckExternalEvents(cs1, 0x4733);
+        SI = DsGlobals.Word1FC2;
+        SI -= 6;
+        Alu16.Sub(SI, 0x185B);
+        if (SI < 0x185B) {
+            SI = 0x1F5D;
+        }
+        CX = 0x012C;
+        do {
+            CheckExternalEvents(cs1, 0x4746);
+            AX = UInt16[DS, SI];
+            if (AX != 0) {
+                AX <<= 1;
+                index = (ushort)(0x1F63 + AX);
+                word1 = UInt16[DS, index];
+                AH = DsGlobals.Byte1FC1;
+                AL = 0;
+                (AX, DX) = Mul16(AX, word1);
+                DX += DsGlobals.Word1FBD;
+                Stack.Push16(DX);
+                word2 = UInt16[DS, SI + 2];
+                (AX, word3) = IMul16((short)word2, (short)word1);
+                (AX, DX) = IDiv16(divisor: 0x0100, dividend: (int)((uint)word3 << 16 | (uint)AX));
+                AX += 0x00A0;
+                Stack.Push16(AX);
+                AX = Alu16.Xor(AX, AX);
+                (word2, DX) = Div16(divisor: word1, dividend: 0x00010000);
+                BP = word2;
+                DX = Stack.Pop16();
+                BX = Stack.Pop16();
+                AX = UInt16[DS, SI + 4];
+                Stack.Push16(CX);
+                Stack.Push16(SI);
+                NearCall(cs1, 0x4783, unknown_017E_479D_05F7DEntry);
+                SI = Stack.Pop16();
+                CX = Stack.Pop16();
+                AX = SsUInt16[0xC416];
+                UInt16[DS, SI] -= AX;
+            }
+            SI -= 6;
+            Alu16.Sub(SI, 0x185B);
+            if (SI < 0x185B) {
+                SI = 0x1F5D;
+            }
+            CX--;
+        } while (CX != 0);
+        return NearRet();
+    }

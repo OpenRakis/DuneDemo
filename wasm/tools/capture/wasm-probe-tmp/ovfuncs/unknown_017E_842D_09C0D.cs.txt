@@ -1,0 +1,35 @@
+    public virtual Action unknown_017E_842D_09C0D() {
+        byte flagOperand_8434 = 0;
+        byte flagOperand_843A = 0;
+        CheckExternalEvents(cs1, 0x842D);
+        AH = Alu8.Xor(AH, AH);
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ParityFlag, AuxiliaryFlag, ZeroFlag, SignFlag, OverflowFlag, DirectionFlag) = NearCall(cs1, 0x8432, () => unknown_017E_84A8_09C88());
+        if (CarryFlag) {
+            return unknown_017E_845C_09C3C_Asm();
+        }
+        flagOperand_8434 = DsGlobals.Byte5FE1;
+        Alu8.Sub(AL, flagOperand_8434);
+        if (AL == flagOperand_8434) {
+            return unknown_017E_845C_09C3C_Asm();
+        }
+        flagOperand_843A = DsGlobals.Byte5FE0;
+        Alu8.Sub(AL, flagOperand_843A);
+        if (AL != flagOperand_843A) {
+            NearCall(cs1, 0x8443, unknown_017E_8472_09C52Entry);
+        }
+        DsGlobals.Byte5FE1 = AL;
+        SI = DsGlobals.Word5FDC;
+        ES = DsGlobals.Word5FDE;
+        AL = DsGlobals.Byte5FE2;
+        AX = Alu16.And(AX, 1);
+        ushort targetSegment_8450 = DsGlobals.Word44BA;
+        ushort targetOffset_8450 = DsGlobals.Word44B8;
+        if (targetSegment_8450 != cs3 || targetOffset_8450 != 0x0106) {
+            throw FailAsUntested($"Untested far call target {targetSegment_8450:X4}:{targetOffset_8450:X4} at 017E:8450");
+        }
+        FarCall(cs1, 0x8454, cs3, unknown_209E_0106_20AE6Entry);
+        DsGlobals.Byte5FE3 = AL;
+        AX = Alu16.Xor(AX, AX);
+        DsGlobals.Word5FE8 = 0;
+        return unknown_017E_845C_09C3C_Asm();
+    }

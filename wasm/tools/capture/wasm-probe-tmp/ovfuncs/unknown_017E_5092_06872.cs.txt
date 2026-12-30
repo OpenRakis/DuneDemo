@@ -1,0 +1,6 @@
+    public virtual Action unknown_017E_5092_06872() {
+        CheckExternalEvents(cs1, 0x5092);
+        SI = 0x1440;
+        DI = 0x5E5B;
+        return unknown_017E_508B_0686B_Asm();
+    }

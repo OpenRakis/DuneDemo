@@ -1,0 +1,38 @@
+    public virtual Action unknown_017E_A8D6_0C0B6() {
+        byte flagOperand_A8DF = 0;
+        CheckExternalEvents(cs1, 0xA8D6);
+        NearCall(cs1, 0xA8D9, unknown_017E_AE77_0C657Entry);
+        Stack.Push16(AX);
+        DsGlobals.Byte552B = 0;
+        flagOperand_A8DF = DsGlobals.Byte3977;
+        Alu8.Sub(flagOperand_A8DF, 0);
+        if (flagOperand_A8DF == 0) {
+            VerifySpeculativeEntryOrFail(cs1, 0xA8E6, Signature_A8E6_call);
+            NearCall(cs1, 0xA8E9, unknown_017E_A214_0B9F4Entry);
+            throw FailAsUntested("Untested return from call at 017E:A8E6");
+        }
+        SI = 0xFFFF;
+        DI = 0xFFFF;
+        CX = Stack.Pop16();
+        while (true) {
+            CheckExternalEvents(cs1, 0xA8F2);
+            Stack.Push16(DsGlobals.Word54BF);
+            Stack.Push16(CX);
+            NearCall(cs1, 0xA8FA, unknown_017E_A88D_0C06DEntry);
+            CX = Stack.Pop16();
+            AX = Stack.Pop16();
+            if (CarryFlag) {
+                return unknown_017E_A90D_0C0ED();
+            }
+            BX = AX;
+            do {
+                CheckExternalEvents(cs1, 0xA900);
+                AX = BX;
+                AX = Alu16.Sub(AX, SsUInt16[0x54BF]);
+            } while (AX == 0);
+            CX = Alu16.Add(CX, AX);
+            if (CX >= AX) {
+                return unknown_017E_A90D_0C0ED();
+            }
+        }
+    }

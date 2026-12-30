@@ -1,0 +1,35 @@
+    public virtual Action unknown_017E_9959_0B139() {
+        ushort result = 0;
+        ushort index;
+        ushort index2;
+        CheckExternalEvents(cs1, 0x9959);
+        Stack.Push16(AX);
+        NearCall(cs1, 0x995D, unknown_017E_94A4_0AC84Entry);
+        AX = Stack.Pop16();
+        (result, ECX, EDX, EBX, SI, EDI, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x9961, () => unknown_017E_9567_0AD47());
+        Stack.Push16(SI);
+        BP = result;
+        AX = DsGlobals.Word47C8;
+        DsGlobals.Word47C8 = Alu16.Inc(DsGlobals.Word47C8);
+        AH = 0x11;
+        AX = Alu8.Mul(AL, 0x11);
+        (BP, AX) = (AX, BP);
+        index = (ushort)(BP + 0x47CA);
+        UInt16[DS, index] = DX;
+        UInt16[DS, index + 2] = BX;
+        UInt16[DS, index + 8] = AX;
+        UInt16[DS, index + 0x0A] = SI;
+        UInt8[DS, index + 0x0C] = 0;
+        DI = index;
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x9985, () => unknown_017E_9559_0AD39());
+        AX = UInt16[ES, SI];
+        index2 = (ushort)(SI + (ushort)(DirectionFlag ? -2 : 2));
+        AH &= 0x0F;
+        DX += AX;
+        BL = Alu8.Add(BL, UInt8[ES, index2]);
+        BH = Alu8.Adc(BH, 0);
+        UInt16[DS, DI + 4] = DX;
+        UInt16[DS, DI + 6] = BX;
+        SI = Stack.Pop16();
+        return NearRet();
+    }

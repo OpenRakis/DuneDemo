@@ -1,0 +1,8 @@
+    public virtual (uint result, ushort result2, ushort result3, ushort result4, ushort result5, ushort result6, ushort result7, ushort result8, bool result9) unknown_017E_8997_0A177() {
+        CheckExternalEvents(cs1, 0x8997);
+        (AX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x899A, () => unknown_017E_895D_0A13D());
+        AX = Alu16.Xor(AX, AX);
+        (AX, DX) = Div16(divisor: BP, dividend: (uint)DX << 16);
+        NearReturn();
+        return (ECX, AX, SI, DI, ES, DS, FS, GS, DirectionFlag);
+    }

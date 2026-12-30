@@ -1,0 +1,16 @@
+    public virtual Action unknown_017E_405A_0583A() {
+        byte flagOperand_406D = 0;
+        CheckExternalEvents(cs1, 0x405A);
+        AX = 0x0037;
+        NearCall(cs1, 0x4060, unknown_017E_94A7_0AC87Entry);
+        do {
+            CheckExternalEvents(cs1, 0x4060);
+            BP = 0x4075;
+            AX = 0x0021;
+            NearCall(cs1, 0x4069, unknown_017E_AFA0_0C780Entry);
+            DsGlobals.Byte54A7 += 1;
+            flagOperand_406D = DsGlobals.Byte54A7;
+            Alu8.Sub(flagOperand_406D, 0x2C);
+        } while (flagOperand_406D < 0x2C);
+        return NearRet();
+    }

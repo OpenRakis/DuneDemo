@@ -1,0 +1,41 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12, bool result13) unknown_017E_9BDC_0B3BC() {
+        ushort index = 0;
+        ushort flagOperand_9BE8 = 0;
+        ushort flagOperand_9BF0 = 0;
+        byte flagOperand_9C0D = 0;
+        CheckExternalEvents(cs1, 0x9BDC);
+        Stack.Save(BX, DX);
+        Stack.Push16(DsGlobals.Word54BF);
+        index = (ushort)(BP << 2);
+        flagOperand_9BE8 = UInt16[DS, index + 0x3E1D];
+        DX = Alu16.Sub(DX, flagOperand_9BE8);
+        if ((ushort)(DX + flagOperand_9BE8) < flagOperand_9BE8) {
+            DX = 0;
+        }
+        flagOperand_9BF0 = UInt16[DS, index + 0x3E1F];
+        BX = Alu16.Sub(BX, flagOperand_9BF0);
+        if ((ushort)(BX + flagOperand_9BF0) < flagOperand_9BF0) {
+            BX = Alu16.Xor(BX, BX);
+        }
+        Stack.Push16(DS);
+        ES = DsGlobals.Word5FEE;
+        DS = DsGlobals.Word5FEC;
+        ushort targetSegment_9C01 = SsUInt16[0x449A];
+        ushort targetOffset_9C01 = SsUInt16[0x4498];
+        if (targetSegment_9C01 != cs2 || targetOffset_9C01 != 0x016F) {
+            throw FailAsUntested($"Untested far call target {targetSegment_9C01:X4}:{targetOffset_9C01:X4} at 017E:9C01");
+        }
+        SI = index;
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, FS, GS, DirectionFlag) = FarCall(cs1, 0x9C06, cs2, () => unknown_1CFC_016F_1D12F());
+        DS = Stack.Pop16();
+        BX = Stack.Pop16();
+        do {
+            CheckExternalEvents(cs1, 0x9C08);
+            AX = (ushort)(DsGlobals.Word54BF - BX);
+            flagOperand_9C0D = DsGlobals.Byte5FFC;
+            Alu8.Sub(AL, flagOperand_9C0D);
+        } while (AL < flagOperand_9C0D);
+        (DX, BX) = Stack.Restore2();
+        NearReturn();
+        return (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, ZeroFlag, DirectionFlag);
+    }

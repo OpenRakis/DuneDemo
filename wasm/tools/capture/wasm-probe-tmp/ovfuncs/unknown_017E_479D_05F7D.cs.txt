@@ -1,0 +1,133 @@
+    public virtual Action unknown_017E_479D_05F7D() {
+        ushort index;
+        ushort word1 = 0;
+        ushort word2;
+        ushort index2 = 0;
+        ushort word3 = 0;
+        ushort word4 = 0;
+        ushort word5 = 0;
+        ushort index3;
+        ushort word6 = 0;
+        byte byte1;
+        CheckExternalEvents(cs1, 0x479D);
+        if (AX >= 0x0010 && (SsUInt8[0x1FC1] == 0x14 && BP > 0x0100)) {
+            BP -= 0x0100;
+        }
+        Stack.Push16(DS);
+        CX = AX;
+        Stack.Push16(BP);
+        SI = DsGlobals.Word5FD7;
+        DS = DsGlobals.Word5FD9;
+        index = (ushort)((AX & 0x01FF) << 1);
+        SI += UInt16[DS, index + SI];
+        word1 = Stack.Pop16();
+        word2 = UInt16[DS, SI];
+        index2 = (ushort)(SI + (ushort)(DirectionFlag ? -2 : 2));
+        AX = (ushort)(word2 + 3 & 0x01FC);
+        Stack.Push16(DX);
+        (AH, AL) = (AL, AH);
+        (word3, DX) = Div16(divisor: word1, dividend: (uint)AX);
+        SsUInt16[0x1857] = word3;
+        word4 = Stack.Pop16();
+        word5 = 0;
+        if ((short)word4 < 0) {
+            word5 = word4;
+            word4 = Alu16.Add(word4, word3);
+            if (ZeroFlag || SignFlag != OverflowFlag) {
+                goto L_479A;
+            }
+            SsUInt16[0x1857] = word4;
+            AX = (ushort)-word5;
+            (AH, AL) = (AL, AH);
+            (AX, DX) = Mul16(AX, word1);
+            DX >>= 1;
+            word5 = DX;
+            word4 = 0;
+            word3 = SsUInt16[0x1857];
+        }
+        Alu16.Sub(word4, 0x0140);
+        if (word4 >= 0x0140) {
+            goto L_479A;
+        }
+        AX = word3;
+        AX += word4;
+        if (AX >= 0x0140) {
+            AX = (ushort)(0x0140 - word4);
+            SsUInt16[0x1857] = AX;
+        }
+        AX = UInt16[DS, index2];
+        index3 = (ushort)(index2 + (ushort)(DirectionFlag ? -2 : 2));
+        Stack.Push16(word4);
+        AH = 0;
+        (AH, AL) = (AL, AH);
+        (word2, DX) = Div16(divisor: word1, dividend: (uint)AX);
+        SsUInt16[0x1859] = word2;
+        AX = UInt16[DS, index3];
+        SI = (ushort)(index3 + (ushort)(DirectionFlag ? -2 : 2));
+        (AH, AL) = (AL, AH);
+        (word6, DX) = Div16(divisor: word1, dividend: (uint)AX);
+        DX = Stack.Pop16();
+        BX -= word6;
+        if ((short)BX < 0) {
+            VerifySpeculativeEntryOrFail(cs1, 0x482E, Signature_482E_mov);
+            BX = 0;
+        }
+        Alu16.Sub(BX, 0x0096);
+        if (BX < 0x0096) {
+            word6 = (ushort)(SsUInt16[0x1859] + BX);
+            if (word6 >= 0x0096) {
+                word6 = Alu16.Sub(0x0096, BX);
+                if (word6 == 0) {
+                    goto L_487A;
+                }
+                SsUInt16[0x1859] = word6;
+            }
+            CX &= 0x61FF;
+            SI -= 6;
+            AX = UInt16[DS, SI];
+            SI += (ushort)(DirectionFlag ? -2 : 2);
+            AX &= 0x01FF;
+            SI++;
+            Stack.Push16(AX);
+            byte1 = UInt8[DS, SI];
+            index3 = (ushort)(SI + (ushort)(DirectionFlag ? -1 : 1));
+            CH = byte1;
+            word2 = Stack.Pop16();
+            SI = (ushort)(index3 + 2 + word5);
+            word5 = word2;
+            word6 = SsUInt16[0x1857];
+            CL = SsUInt8[0x1859];
+            CL = Alu8.Or(CL, CL);
+            if (CL == 0) {
+                goto L_487A;
+            }
+            ushort targetSegment_4872 = SsUInt16[0x4492];
+            ushort targetOffset_4872 = SsUInt16[0x4490];
+            if (targetSegment_4872 != cs2 || targetOffset_4872 != 0x0169) {
+                throw FailAsUntested($"Untested far call target {targetSegment_4872:X4}:{targetOffset_4872:X4} at 017E:4872");
+            }
+            BP = word1;
+            DI = word5;
+            AX = word6;
+            (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, FS, GS, _, ParityFlag, AuxiliaryFlag, ZeroFlag, SignFlag, OverflowFlag, DirectionFlag) = FarCall(cs1, 0x4877, cs2, () => unknown_1CFC_0169_1D129());
+            DS = Stack.Pop16();
+            CarryFlag = false;
+            return NearRet();
+        }
+    L_487A:
+        DS = Stack.Pop16();
+        CarryFlag = true;
+        BP = word1;
+        DI = word5;
+        AX = word6;
+        return NearRet();
+    L_479A:
+        DS = Stack.Pop16();
+        CarryFlag = true;
+        BP = word1;
+        SI = index2;
+        AX = word3;
+        DX = word4;
+        DI = word5;
+        return NearRet();
+    }

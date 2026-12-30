@@ -1,0 +1,10 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, ushort result7, ushort result8, ushort result9, bool result10) unknown_017E_93F0_0ABD0() {
+        CheckExternalEvents(cs1, 0x93F0);
+        Stack.Push16(DsGlobals.Word5FEE);
+        ushort popStackCheck_93F4 = Stack.Peek16(0);
+        ushort popDestinationCheck_93F4 = DsGlobals.Word5FF0;
+        ushort poppedValue_93F4 = Stack.Pop16();
+        DsGlobals.Word5FF0 = poppedValue_93F4;
+        NearReturn();
+        return (ECX, EDX, EBX, EBP, ESI, EDI, DS, FS, GS, DirectionFlag);
+    }

@@ -1,0 +1,19 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, ushort result7, ushort result8, ushort result9, ushort result10, bool result11) unknown_017E_7AD2_092B2() {
+        CheckExternalEvents(cs1, 0x7AD2);
+        Stack.Push16(DsGlobals.Word53E2);
+        Stack.Push16(DsGlobals.Word5402);
+        DsGlobals.Word53E2 = 0x0010;
+        DsGlobals.Byte5402 = 0x80;
+        SI = DsGlobals.WordDE8A;
+        (ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x7AEC, () => unknown_017E_805A_0983A());
+        ushort popStackCheck_7AEC = Stack.Peek16(0);
+        ushort popDestinationCheck_7AEC = DsGlobals.Word5402;
+        ushort poppedValue_7AEC = Stack.Pop16();
+        DsGlobals.Word5402 = poppedValue_7AEC;
+        ushort popStackCheck_7AF0 = Stack.Peek16(0);
+        ushort popDestinationCheck_7AF0 = DsGlobals.Word53E2;
+        ushort poppedValue_7AF0 = Stack.Pop16();
+        DsGlobals.Word53E2 = poppedValue_7AF0;
+        NearReturn();
+        return (ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag);
+    }

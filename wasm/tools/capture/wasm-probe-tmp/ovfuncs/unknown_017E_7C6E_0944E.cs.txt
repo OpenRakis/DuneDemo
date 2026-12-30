@@ -1,0 +1,21 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, ushort result7, ushort result8, ushort result9, ushort result10, bool result11) unknown_017E_7C6E_0944E() {
+        CheckExternalEvents(cs1, 0x7C6E);
+        AX = 0;
+        DsGlobals.Word504A = 0;
+        DsGlobals.Byte5410 &= 0x3F;
+        AX = DsGlobals.Word5407;
+        DsGlobals.Word5407 = 0;
+        AX = Alu16.Or(AX, AX);
+        if (AX == 0) {
+            NearReturn();
+            return (ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag);
+        }
+        VerifySpeculativeRunOrFail(cs1, 0x7C80, SpeculativeRun_7C80);
+        SI = 0x33E9;
+        DsGlobals.Word33F1 = 0;
+        VerifySpeculativeEntryOrFail(cs1, 0x7C88, Signature_7C88_mov);
+        DsGlobals.Word33FF = 0;
+        VerifySpeculativeEntryOrFail(cs1, 0x7C8E, Signature_7C8E_call);
+        NearCall(cs1, 0x7C91, unknown_017E_97AA_0AF8AEntry);
+        throw FailAsUntested("Untested return from call at 017E:7C8E");
+    }

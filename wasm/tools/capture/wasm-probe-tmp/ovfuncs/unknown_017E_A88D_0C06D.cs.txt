@@ -1,0 +1,47 @@
+    public virtual Action unknown_017E_A88D_0C06D() {
+        byte flagOperand_A892 = 0;
+        byte flagOperand_A899 = 0;
+        byte flagOperand_A8B0 = 0;
+        CheckExternalEvents(cs1, 0xA88D);
+        NearCall(cs1, 0xA890, unknown_017E_A989_0C169Entry);
+        if (!ZeroFlag) {
+            flagOperand_A892 = DsGlobals.Byte552B;
+            Alu8.Sub(flagOperand_A892, 0);
+            if (flagOperand_A892 == 0) {
+                flagOperand_A899 = DsGlobals.Byte3EBF;
+                Alu8.And(flagOperand_A899, 0x10);
+                if ((flagOperand_A899 & 0x10) == 0) {
+                    AX = 3;
+                    InterruptCall(cs1, 0xA8A5, 0x33);
+                    (BX, SI) = (SI, BX);
+                    BX = (ushort)((BX ^ SI) & SI);
+                    BL = Alu8.And(BL, 7);
+                    if (BL != 0) {
+                        goto L_A8D4;
+                    }
+                }
+                flagOperand_A8B0 = DsGlobals.Byte3EBF;
+                Alu8.And(flagOperand_A8B0, 8);
+                if ((flagOperand_A8B0 & 8) == 0) {
+                    Stack.Push16(SI);
+                    Stack.Push16(DI);
+                    (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0xA8CA, () => unknown_017E_AFF2_0C7D2());
+                    DsGlobals.Word0000 = AX;
+                    NearCall(cs1, 0xA8D0, unknown_017E_A53F_0BD1FEntry);
+                    DI = Stack.Pop16();
+                    SI = Stack.Pop16();
+                    CarryFlag = false;
+                    return NearRet();
+                }
+                VerifySpeculativeEntryOrFail(cs1, 0xA8B7, Signature_A8B7_push);
+                Stack.Push16(DI);
+                VerifySpeculativeEntryOrFail(cs1, 0xA8B8, Signature_A8B8_call);
+                NearCall(cs1, 0xA8BB, unknown_017E_A806_0BFE6_AsmEntry);
+                throw FailAsUntested("Untested return from call at 017E:A8B8");
+            }
+        }
+    L_A8D4:
+        VerifySpeculativeRunOrFail(cs1, 0xA8D4, SpeculativeRun_A8D4);
+        CarryFlag = true;
+        return NearRet();
+    }

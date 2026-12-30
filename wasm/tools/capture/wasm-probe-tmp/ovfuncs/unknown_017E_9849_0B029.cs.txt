@@ -1,0 +1,47 @@
+    public virtual Action unknown_017E_9849_0B029() {
+        CheckExternalEvents(cs1, 0x9849);
+        DX = UInt16[DS, SI];
+        BX = UInt16[DS, SI + 2];
+        BP = UInt16[DS, SI + 4];
+        AX = UInt16[DS, SI + 6];
+        if (DsGlobals.Byte3977 == 0) {
+            VerifySpeculativeRunOrFail(cs1, 0x985B, SpeculativeRun_985B);
+            if (AX >= 0x0089) {
+                VerifySpeculativeRunOrFail(cs1, 0x9860, SpeculativeRun_9860);
+                if (BP >= 0x007E) {
+                    VerifySpeculativeRunOrFail(cs1, 0x9866, SpeculativeRun_9866);
+                    Alu16.Sub(DX, 0x00C2);
+                    if (DX < 0x00C2) {
+                        VerifySpeculativeEntryOrFail(cs1, 0x986C, Signature_986C_push);
+                        Stack.Push16(AX);
+                        VerifySpeculativeEntryOrFail(cs1, 0x986D, Signature_986D_push);
+                        Stack.Push16(BX);
+                        VerifySpeculativeEntryOrFail(cs1, 0x986E, Signature_986E_push);
+                        Stack.Push16(DX);
+                        VerifySpeculativeEntryOrFail(cs1, 0x986F, Signature_986F_push);
+                        Stack.Push16(BP);
+                        VerifySpeculativeEntryOrFail(cs1, 0x9870, Signature_9870_call);
+                        NearCall(cs1, 0x9873, unknown_017E_146D_02C4DEntry);
+                        throw FailAsUntested("Untested return from call at 017E:9870");
+                    }
+                }
+            }
+        }
+        BP = Alu16.Sub(BP, DX);
+        if (!CarryFlag && !ZeroFlag) {
+            AX = Alu16.Sub(AX, BX);
+            if (!CarryFlag && !ZeroFlag) {
+                Stack.Push16(DS);
+                ES = DsGlobals.Word5FEE;
+                DS = DsGlobals.Word5FEC;
+                ushort targetSegment_9888 = SsUInt16[0x4446];
+                ushort targetOffset_9888 = SsUInt16[0x4444];
+                if (targetSegment_9888 != cs2 || targetOffset_9888 != 0x0130) {
+                    throw FailAsUntested($"Untested far call target {targetSegment_9888:X4}:{targetOffset_9888:X4} at 017E:9888");
+                }
+                (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, FS, GS, CarryFlag, ZeroFlag, DirectionFlag) = FarCall(cs1, 0x988D, cs2, () => unknown_1CFC_0130_1D0F0());
+                DS = Stack.Pop16();
+            }
+        }
+        return NearRet();
+    }

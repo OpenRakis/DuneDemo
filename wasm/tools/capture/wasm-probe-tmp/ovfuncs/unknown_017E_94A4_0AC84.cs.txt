@@ -1,0 +1,5 @@
+    public virtual Action unknown_017E_94A4_0AC84() {
+        CheckExternalEvents(cs1, 0x94A4);
+        AX = UInt16[0x0000AC85];
+        return unknown_017E_94A7_0AC87();
+    }

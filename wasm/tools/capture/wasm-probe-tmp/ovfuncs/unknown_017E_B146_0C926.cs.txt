@@ -1,0 +1,18 @@
+    public virtual Action unknown_017E_B146_0C926() {
+        CheckExternalEvents(cs1, 0xB146);
+        Stack.Save(CX, SI);
+        AX = Alu16.Add(AX, 0x0054);
+        SI = AX;
+        NearCall(cs1, 0xB150, unknown_017E_BA15_0D1F5Entry);
+        SI = Stack.Pop16();
+        CX = Stack.Pop16();
+        AX = ES;
+        AX = Alu16.Sub(AX, 0x0010);
+        do {
+            CheckExternalEvents(cs1, 0xB157);
+            UInt16[DS, SI] = AX;
+            SI = Alu16.Add(SI, 4);
+            CX--;
+        } while (CX != 0);
+        return NearRet();
+    }

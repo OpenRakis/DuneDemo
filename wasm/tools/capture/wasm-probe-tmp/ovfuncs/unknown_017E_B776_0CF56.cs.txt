@@ -1,0 +1,54 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, ushort result7, ushort result8, bool result9, bool result10, bool result11, bool result12, bool result13, bool result14, bool result15) unknown_017E_B776_0CF56() {
+        ushort word1;
+        ushort word2 = 0;
+        ushort word3 = 0;
+        CheckExternalEvents(cs1, 0xB776);
+        word1 = BX;
+        AX = (ushort)(word1 << 2);
+        (AL, AH) = (AH, AL);
+        AuxiliaryFlag = false;
+        AX &= 0x3C00;
+        DI = AX;
+        BX >>= 3;
+        BX = Alu16.Shr(BX, 1);
+        while (true) {
+            CheckExternalEvents(cs1, 0xB78B);
+            AX = 0x4400;
+            NearCall(cs1, 0xB791, unknown_017E_B6BB_0CE9BEntry);
+            if (CarryFlag) {
+                return unknown_017E_B7B9_0CF99();
+            }
+            ES = CsGlobals.WordB6B7;
+            word2 = CX;
+            word3 = (ushort)(0x4000 - DI);
+            if (word3 >= word2) {
+                word3 = word2;
+            }
+            DX = word2;
+            DX -= word3;
+            CX = word3;
+            CarryFlag = (CX & 1) != 0;
+            CX >>= 1;
+            while (CX != 0) {
+                UInt16[ES, DI] = UInt16[DS, SI];
+                SI += (ushort)(DirectionFlag ? -2 : 2);
+                DI += (ushort)(DirectionFlag ? -2 : 2);
+                CX--;
+            }
+            CL = Alu8.Adc(CL, CL);
+            while (CX != 0) {
+                UInt8[ES, DI] = UInt8[DS, SI];
+                SI += (ushort)(DirectionFlag ? -1 : 1);
+                DI += (ushort)(DirectionFlag ? -1 : 1);
+                CX--;
+            }
+            CX = DX;
+            if (CX == 0) {
+                break;
+            }
+            BX++;
+            DI = Alu16.Xor(DI, DI);
+        }
+        CarryFlag = false;
+        return unknown_017E_B7B9_0CF99();
+    }

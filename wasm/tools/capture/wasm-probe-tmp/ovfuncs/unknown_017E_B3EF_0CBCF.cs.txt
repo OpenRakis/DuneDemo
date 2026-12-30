@@ -1,0 +1,25 @@
+    public virtual void unknown_017E_B3EF_0CBCF() {
+        CheckExternalEvents(cs1, 0xB3EF);
+        VerifySpeculativeRunOrFail(cs1, 0xB3EF, SpeculativeRun_B3EF);
+        SI = 0xA7FE;
+        BX = Alu16.Xor(BX, BX);
+        CX = 4;
+        do {
+            CheckExternalEvents(cs1, 0xB3F7);
+            VerifySpeculativeRunOrFail(cs1, 0xB3F7, SpeculativeRun_B3F7);
+            AX = UInt16[CS, SI];
+            SI += (ushort)(DirectionFlag ? -2 : 2);
+            BX = Alu16.Or(BX, AX);
+            CX--;
+        } while (CX != 0);
+        VerifySpeculativeRunOrFail(cs1, 0xB3FD, SpeculativeRun_B3FD);
+        BX = Alu16.Or(BX, BX);
+        if (BX != 0) {
+            VerifySpeculativeEntryOrFail(cs1, 0xB434, Signature_B434_ret);
+            NearReturn();
+            return;
+        }
+        VerifySpeculativeEntryOrFail(cs1, 0xB401, Signature_B401_call);
+        NearCall(cs1, 0xB404, unknown_017E_A806_0BFE6_AsmEntry);
+        throw FailAsUntested("Untested return from call at 017E:B401");
+    }

@@ -1,0 +1,196 @@
+    public virtual Action unknown_017E_BA32_0D212() {
+        ushort index = 0;
+        ushort index2;
+        ushort index3 = 0;
+        bool flag1;
+        ushort index4 = 0;
+        byte byte1;
+        byte flagOperand_BA35 = 0;
+        byte flagOperand_BA46 = 0;
+        CheckExternalEvents(cs1, 0xBA32);
+        AX = DsGlobals.Word54BD;
+        flagOperand_BA35 = DsGlobals.Byte54B6;
+        Alu8.Sub(AL, flagOperand_BA35);
+        if (AL < flagOperand_BA35) {
+            NearCall(cs1, 0xBA3E, unknown_017E_B55D_0CD3DEntry);
+            if (CarryFlag) {
+                goto L_BA4F;
+            }
+        }
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0xBA43, () => unknown_017E_BB58_0D338());
+        AX = DsGlobals.Word54BD;
+        flagOperand_BA46 = DsGlobals.Byte54B6;
+        Alu8.Sub(AL, flagOperand_BA46);
+        if (AL < flagOperand_BA46) {
+            NearCall(cs1, 0xBA4F, unknown_017E_B47A_0CC5AEntry);
+        }
+    L_BA4F:
+        Stack.Push16(CX);
+        Stack.Push16(DI);
+        Stack.Push16(DS);
+        Stack.Push16(ES);
+        DS = Stack.Pop16();
+        DX = (ushort)(DI + CX);
+        CX = 6;
+        index = DI;
+        AX = Alu16.Xor(AX, AX);
+        do {
+            CheckExternalEvents(cs1, 0xBBDE);
+            SI = index;
+            AL = UInt8[DS, SI];
+            index = (ushort)(SI + (ushort)(DirectionFlag ? -1 : 1));
+            AH = Alu8.Add(AH, AL);
+            CX--;
+        } while (CX != 0);
+        Alu8.Sub(AH, 0xAB);
+        if (AH == 0xAB) {
+            index2 = DI;
+            AX = UInt16[DS, index2];
+            SI = (ushort)(index2 + (ushort)(DirectionFlag ? -2 : 2));
+            DI = AX;
+            AL = UInt8[DS, SI];
+            index = (ushort)(SI + (ushort)(DirectionFlag ? -1 : 1));
+            AL = Alu8.Or(AL, AL);
+            if (AL == 0) {
+                AX = UInt16[DS, index];
+                SI = (ushort)(index + (ushort)(DirectionFlag ? -2 : 2));
+                CX = AX;
+                SI -= 5;
+                BP = SI;
+                DI = (ushort)(DI + SI + 0x0010);
+                index3 = (ushort)(SI + CX - 1);
+                DI--;
+                CX -= 6;
+                DirectionFlag = true;
+                flag1 = (CX & 1) != 0;
+                CX >>= 1;
+                if (flag1) {
+                    UInt8[ES, DI] = UInt8[DS, index3];
+                    index3--;
+                    DI--;
+                }
+                SI = index3;
+                SI--;
+                DI--;
+                while (CX != 0) {
+                    UInt16[ES, DI] = UInt16[DS, SI];
+                    SI -= 2;
+                    DI -= 2;
+                    CX--;
+                }
+                DirectionFlag = false;
+                SI = (ushort)(DI + 2);
+                DI = BP;
+                BP = Alu16.Xor(BP, BP);
+                while (true) {
+                    CheckExternalEvents(cs1, 0xBC29);
+                    BP = Alu16.Shr(BP, 1);
+                    if (BP == 0) {
+                        goto L_BC32;
+                    }
+                    if (!CarryFlag) {
+                        goto L_BC3A;
+                    }
+                    else {
+                        goto L_BC2F;
+                    }
+                L_BC32:
+                    AX = UInt16[DS, SI];
+                    SI += (ushort)(DirectionFlag ? -2 : 2);
+                    BP = AX;
+                    CarryFlag = true;
+                    BP = Alu16.Rcr(BP, 1);
+                    if (CarryFlag) {
+                        goto L_BC2F;
+                    }
+                L_BC3A:
+                    CX = 0;
+                    CarryFlag = (BP & 1) != 0;
+                    BP >>= 1;
+                    if (BP == 0) {
+                        AX = UInt16[DS, SI];
+                        SI += (ushort)(DirectionFlag ? -2 : 2);
+                        BP = AX;
+                        CarryFlag = true;
+                        BP = Alu16.Rcr(BP, 1);
+                    }
+                    if (CarryFlag) {
+                        AX = UInt16[DS, SI];
+                        index4 = (ushort)(SI + (ushort)(DirectionFlag ? -2 : 2));
+                        CL = AL;
+                        AX >>= 3;
+                        AH |= 0xE0;
+                        CL &= 7;
+                        if (CL == 0) {
+                            BX = AX;
+                            byte1 = UInt8[DS, index4];
+                            index4 += (ushort)(DirectionFlag ? -1 : 1);
+                            CL = byte1;
+                            AX = BX;
+                            if (CL == 0) {
+                                break;
+                            }
+                        }
+                    }
+                    else {
+                        CarryFlag = (BP & 1) != 0;
+                        BP >>= 1;
+                        if (BP == 0) {
+                            AX = UInt16[DS, SI];
+                            SI += (ushort)(DirectionFlag ? -2 : 2);
+                            BP = AX;
+                            CarryFlag = true;
+                            BP = Alu16.Rcr(BP, 1);
+                        }
+                        CX = (ushort)(CarryFlag ? 1 : 0);
+                        CarryFlag = (BP & 1) != 0;
+                        BP >>= 1;
+                        if (BP == 0) {
+                            AX = UInt16[DS, SI];
+                            SI += (ushort)(DirectionFlag ? -2 : 2);
+                            BP = AX;
+                            CarryFlag = true;
+                            BP = Alu16.Rcr(BP, 1);
+                        }
+                        CX = (ushort)(CX << 1 | (CarryFlag ? 1 : 0));
+                        AL = UInt8[DS, SI];
+                        index4 = (ushort)(SI + (ushort)(DirectionFlag ? -1 : 1));
+                        AH = 0xFF;
+                    }
+                    AX = Alu16.Add(AX, DI);
+                    SI = index4;
+                    (SI, AX) = (AX, SI);
+                    BX = DS;
+                    DX = ES;
+                    DS = DX;
+                    CX++;
+                    CX = Alu16.Inc(CX);
+                    while (CX != 0) {
+                        UInt8[ES, DI] = UInt8[DS, SI];
+                        SI += (ushort)(DirectionFlag ? -1 : 1);
+                        DI += (ushort)(DirectionFlag ? -1 : 1);
+                        CX--;
+                    }
+                    DS = BX;
+                    SI = AX;
+                    continue;
+                L_BC2F:
+                    UInt8[ES, DI] = UInt8[DS, SI];
+                    SI += (ushort)(DirectionFlag ? -1 : 1);
+                    DI += (ushort)(DirectionFlag ? -1 : 1);
+                }
+                CX = DI;
+                DS = Stack.Pop16();
+                DI = Stack.Pop16();
+                SP += 2;
+                CX = Alu16.Sub(CX, DI);
+                SI = index4;
+                return NearRet();
+            }
+        }
+        CarryFlag = true;
+        DS = Stack.Pop16();
+        (DI, CX) = Stack.Restore2();
+        SI = index;
+        return NearRet();
+    }

@@ -1,0 +1,7 @@
+    public virtual Action unknown_017E_B6C0_0CEA0() {
+        CheckExternalEvents(cs1, 0xB6C0);
+        InterruptCall(cs1, 0xB6C2, 0x67);
+        Alu8.Sub(AH, 0x80);
+        CarryFlag = !CarryFlag;
+        return NearRet();
+    }

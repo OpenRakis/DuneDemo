@@ -1,0 +1,14 @@
+    public virtual Action unknown_017E_BBAE_0D38E() {
+        CheckExternalEvents(cs1, 0xBBAE);
+        VerifySpeculativeRunOrFail(cs1, 0xBBAE, SpeculativeRun_BBAE);
+        AL = DsGlobals.Byte54BC;
+        AL--;
+        Alu8.Sub(AL, 2);
+        if ((sbyte)(AL - 2) >= 0) {
+            return unknown_017E_BBB9_0D399_Asm();
+        }
+        VerifySpeculativeRunOrFail(cs1, 0xBBC5, SpeculativeRun_BBC5);
+        AL = DsGlobals.Byte54BB;
+        NearCall(cs1, 0xBBCB, unknown_017E_BBB9_0D399_AsmEntry);
+        throw FailAsUntested("Untested return from call at 017E:BBC8");
+    }

@@ -1,0 +1,32 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12) unknown_017E_7D1D_094FD() {
+        byte flagOperand_7D1D = 0;
+        CheckExternalEvents(cs1, 0x7D1D);
+        flagOperand_7D1D = DsGlobals.Byte540F;
+        Alu8.Sub(flagOperand_7D1D, 0);
+        if (flagOperand_7D1D != 0) {
+            VerifySpeculativeRunOrFail(cs1, 0x7D24, SpeculativeRun_7D24);
+            CX = 0x0020;
+            AX = ES;
+            DS = AX;
+            while (true) {
+                CheckExternalEvents(cs1, 0x7D2B);
+                VerifySpeculativeRunOrFail(cs1, 0x7D2B, SpeculativeRun_7D2B);
+                AL = UInt8[DS, SI];
+                SI += (ushort)(DirectionFlag ? -1 : 1);
+                AL = Alu8.Or(AL, AL);
+                if (AL != 0) {
+                    continue;
+                }
+                VerifySpeculativeEntryOrFail(cs1, 0x7D30, Signature_7D30_loop);
+                CX--;
+                if (CX == 0) {
+                    break;
+                }
+            }
+            VerifySpeculativeRunOrFail(cs1, 0x7D32, SpeculativeRun_7D32);
+            AX = SS;
+            DS = AX;
+        }
+        NearReturn();
+        return (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag);
+    }

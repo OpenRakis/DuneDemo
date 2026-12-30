@@ -1,0 +1,57 @@
+    public virtual Action unknown_017E_98D8_0B0B8() {
+        ushort index = 0;
+        ushort index2 = 0;
+        ushort index3 = 0;
+        CheckExternalEvents(cs1, 0x98D8);
+        NearCall(cs1, 0x98DB, unknown_017E_94A4_0AC84Entry);
+        AX = DsGlobals.Word47C8;
+        index = (ushort)(0x47C8 + (ushort)(DirectionFlag ? -2 : 2));
+        AX = Alu16.Or(AX, AX);
+        if (AX != 0) {
+            AH = 0x11;
+            AX = (ushort)((ushort)AL * 0x0011);
+            index += AX;
+            Alu16.Sub(DI, index);
+            if (DI < index) {
+                UInt8[DS, DI + 0x0C] = Alu8.Or(UInt8[DS, DI + 0x0C], 0x80);
+                Stack.Push16(index);
+                Stack.Push16(DI);
+                SI = DI;
+                NearCall(cs1, 0x98F8, unknown_017E_99FB_0B1DBEntry);
+                index2 = Stack.Pop16();
+                CX = Stack.Pop16();
+                Stack.Push16(index2);
+                index3 = (ushort)(index2 + 0x11);
+                CarryFlag = CX < index3;
+                CX -= index3;
+                if (CX != 0) {
+                    Stack.Push16(DS);
+                    ES = Stack.Pop16();
+                    while (CX != 0) {
+                        UInt8[ES, index2] = UInt8[DS, index3];
+                        index3 += (ushort)(DirectionFlag ? -1 : 1);
+                        index2 += (ushort)(DirectionFlag ? -1 : 1);
+                        CX--;
+                    }
+                }
+                DsGlobals.Word47C8 = Alu16.Dec(DsGlobals.Word47C8);
+                DI = Stack.Pop16();
+                index = 0x5395;
+                CX = 4;
+                do {
+                    CheckExternalEvents(cs1, 0x9911);
+                    SI = index;
+                    AX = UInt16[DS, SI];
+                    index = (ushort)(SI + (ushort)(DirectionFlag ? -2 : 2));
+                    Alu16.Sub(AX, DI);
+                    if (AX >= DI) {
+                        VerifySpeculativeEntryOrFail(cs1, 0x9916, Signature_9916_sub);
+                        UInt16[DS, index - 2] = Alu16.Sub(UInt16[DS, index - 2], 0x0011);
+                    }
+                    CX--;
+                } while (CX != 0);
+            }
+        }
+        SI = index;
+        return NearRet();
+    }

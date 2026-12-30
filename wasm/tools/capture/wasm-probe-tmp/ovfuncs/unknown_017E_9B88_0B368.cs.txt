@@ -1,0 +1,49 @@
+    public virtual Action unknown_017E_9B88_0B368() {
+        byte flagOperand_9BA7 = 0;
+        CheckExternalEvents(cs1, 0x9B88);
+        SI = DsGlobals.Word3A98;
+        Alu16.Sub(SI, 0x0011);
+        if (SI < 0x0011) {
+            SI <<= 2;
+            DX = UInt16[DS, SI + 0x3E3D];
+            BX = UInt16[DS, SI + 0x3E3F];
+            AX = BX;
+            AX = Alu16.Or(AX, DX);
+            if (AX != 0) {
+                SI = 0x3E19;
+                flagOperand_9BA7 = DsGlobals.Byte3977;
+                Alu8.Sub(flagOperand_9BA7, 0);
+                if (flagOperand_9BA7 == 0) {
+                    VerifySpeculativeEntryOrFail(cs1, 0x9BAE, Signature_9BAE_push);
+                    Stack.Push16(BX);
+                    VerifySpeculativeRunOrFail(cs1, 0x9BAF, SpeculativeRun_9BAF);
+                    BX = 1;
+                    NearCall(cs1, 0x9BB5, unknown_017E_AFDD_0C7BD_AsmEntry);
+                    throw FailAsUntested("Untested return from call at 017E:9BB2");
+                }
+                while (true) {
+                    CheckExternalEvents(cs1, 0x9BBE);
+                    AL = UInt8[DS, SI];
+                    SI += (ushort)(DirectionFlag ? -1 : 1);
+                    AL = Alu8.Or(AL, AL);
+                    if (AL == 0) {
+                        break;
+                    }
+                    if ((sbyte)AL >= 0) {
+                        goto L_9BCD;
+                    }
+                    AX = 0x012C;
+                    SI = NearCall(cs1, 0x9BCB, () => unknown_017E_AFC4_0C7A4());
+                    continue;
+                L_9BCD:
+                    Stack.Push16(SI);
+                    AH = Alu8.Xor(AH, AH);
+                    BP = AX;
+                    (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, ZeroFlag, DirectionFlag) = NearCall(cs1, 0x9BD5, () => unknown_017E_9BDC_0B3BC());
+                    SI = Stack.Pop16();
+                }
+                NearCall(cs1, 0x9BDB, unknown_017E_9836_0B016Entry);
+            }
+        }
+        return NearRet();
+    }

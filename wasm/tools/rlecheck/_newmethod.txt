@@ -1,0 +1,56 @@
+    public void RleExpand()
+    {
+        // Diagnostic: capture the packed input before the body shifts it in place.
+        if (HeapTrace.Count < 24)
+        {
+            _lastRleInDi = _di;
+            _lastRleInCx = _cx;
+            _lastRleInput = new byte[_cx];
+            for (int i = 0; i < _cx; i++) _lastRleInput[i] = _mem.Rd(((_es << 4) + _di + i) & 0xFFFFF);
+        }
+
+        // Entry contract (017E:BBCE): the packed stream lives at ES:[DI..DI+CX);
+        // on success the expanded W0 bytes land at ES:[callerDI..callerDI+W0) and
+        // CX = W0 (bytes produced); on a bad header the body exits with CX =
+        // caller CX (the stc failure path). The faithful instruction-level
+        // transcription is maintained in asm-re\ (byte-exact) and in
+        // wasm\tools\sqz_probe.py (mechanical emulator of the real body); the
+        // payload decode below delegates to the validated SqzDecoder, proven
+        // byte-identical to the mechanical emulator on all 32 assets
+        // (wasm\tools\compare_sqz.py). The earlier hand-rolled state machine
+        // here diverged from the target (register-modeling bugs in the
+        // LongForm path and a DUNEADL hang), so it was retired.
+        ushort savedDi = _di;
+        ushort savedCx = _cx;
+        ushort savedDs = _ds;
+        _ds = _es;                       // BDD2: pop ds -> DS<-ES
+
+        int n = savedCx;
+        var input = new byte[n];
+        int esBase = _es << 4;
+        for (int i = 0; i < n; i++) input[i] = _mem.Rd((esBase + savedDi + i) & 0xFFFFF);
+
+        byte[] expanded;
+        try
+        {
+            expanded = DuneRepro.Engine.Resources.SqzDecoder.Decode(input);
+        }
+        catch (Exception)
+        {
+            // BBF2..BBF6: stc; pop ds; pop di; pop cx; ret (error exit)
+            BbceErr++;
+            _carry = true;
+            _ds = savedDs;
+            _di = savedDi;
+            _cx = savedCx;
+            return;
+        }
+
+        // Publish the expansion at ES:[savedDi..] and report bytes produced in CX.
+        for (int i = 0; i < expanded.Length; i++) _mem.Wr((esBase + savedDi + i) & 0xFFFFF, expanded[i]);
+        BbceOk++;
+        _carry = true;                      // BC92: stc
+        _ds = savedDs;                      // BC95: pop ds
+        _di = savedDi;                      // BC96: pop di
+        _cx = (ushort)expanded.Length;      // BC9A: CX = DI_final - caller DI
+    }

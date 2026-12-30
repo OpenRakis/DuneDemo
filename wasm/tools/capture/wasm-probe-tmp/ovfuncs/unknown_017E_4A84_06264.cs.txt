@@ -1,0 +1,11 @@
+    public virtual (ushort result, uint result2, uint result3, uint result4, uint result5, uint result6, ushort result7, ushort result8, ushort result9, ushort result10, bool result11, bool result12) unknown_017E_4A84_06264() {
+        CheckExternalEvents(cs1, 0x4A84);
+        Stack.Push16(DI);
+        (AX, ECX, EDX, BX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x4A88, () => unknown_017E_321E_049FE());
+        CX = UInt16[DS, DI + 4];
+        DI = UInt16[DS, DI + 2];
+        (AX, ECX, EDX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, DirectionFlag) = NearCall(cs1, 0x4A91, () => unknown_017E_4A93_06273());
+        DI = Stack.Pop16();
+        NearReturn();
+        return (AX, ECX, EDX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, DirectionFlag);
+    }

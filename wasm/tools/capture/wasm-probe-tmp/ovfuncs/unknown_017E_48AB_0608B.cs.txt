@@ -1,0 +1,11 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, ushort result7, ushort result8, ushort result9, ushort result10, bool result11) unknown_017E_48AB_0608B() {
+        CheckExternalEvents(cs1, 0x48AB);
+        AuxiliaryFlag = false;
+        AX &= 0x000F;
+        AX = Alu16.Shl(AX, 1);
+        BX = AX;
+        AX = UInt16[DS, BX + 0x200E];
+        DsGlobals.Word202E = AX;
+        NearReturn();
+        return (ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag);
+    }

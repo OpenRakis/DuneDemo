@@ -1,0 +1,20 @@
+    public virtual (ushort result, uint result2, uint result3, uint result4, ushort result5, uint result6, ushort result7, ushort result8, ushort result9, bool result10) unknown_017E_9567_0AD47() {
+        ushort index;
+        byte byte1;
+        ushort word1;
+        CheckExternalEvents(cs1, 0x9567);
+        Stack.Save(AX, SI);
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x956C, () => unknown_017E_9559_0AD39());
+        AX = UInt16[ES, SI];
+        index = (ushort)(SI + (ushort)(DirectionFlag ? -2 : 2));
+        AH &= 0x0F;
+        AX >>= 1;
+        DX -= AX;
+        byte1 = UInt8[ES, index];
+        SI = (ushort)(index + (ushort)(DirectionFlag ? -1 : 1));
+        word1 = (ushort)(short)(sbyte)(byte1 >> 1);
+        BX = Alu16.Sub(BX, word1);
+        (SI, AX) = Stack.Restore2();
+        NearReturn();
+        return (AX, ECX, EDX, EBX, SI, EDI, DS, FS, GS, DirectionFlag);
+    }

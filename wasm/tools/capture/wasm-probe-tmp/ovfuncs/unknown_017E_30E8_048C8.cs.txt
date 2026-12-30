@@ -1,0 +1,11 @@
+    public virtual (byte result, uint result2, uint result3, uint result4, uint result5, ushort result6, uint result7, ushort result8, ushort result9, ushort result10, bool result11) unknown_017E_30E8_048C8() {
+        CheckExternalEvents(cs1, 0x30E8);
+        AX = (ushort)(((byte)(DX >> 8) | 0) << 1);
+        SI = UInt16[DS, AX + 0x1396];
+        AL = (byte)(DL - 1);
+        AH = 5;
+        AX = (ushort)((ushort)AL * 5);
+        SI = Alu16.Add(SI, AX);
+        NearReturn();
+        return (AH, ECX, EDX, EBX, EBP, SI, EDI, DS, FS, GS, DirectionFlag);
+    }

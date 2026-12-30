@@ -1,0 +1,14 @@
+    public virtual Action unknown_017E_A989_0C169() {
+        byte flagOperand_A98E = 0;
+        CheckExternalEvents(cs1, 0xA989);
+        DsGlobals.Byte552C = 0;
+        flagOperand_A98E = DsGlobals.Byte552B;
+        Alu8.Sub(flagOperand_A98E, 1);
+        if (flagOperand_A98E != 1) {
+            return NearRet();
+        }
+        VerifySpeculativeEntryOrFail(cs1, 0xA995, Signature_A995_mov);
+        DsGlobals.Byte552C = 1;
+        VerifySpeculativeEntryOrFail(cs1, 0xA99A, Signature_A99A_jmp);
+        return unknown_017E_A983_0C163_Asm();
+    }

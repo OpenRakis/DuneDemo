@@ -1,0 +1,21 @@
+    public virtual Action unknown_017E_B92C_0D10C() {
+        byte flagOperand_B92C = 0;
+        CheckExternalEvents(cs1, 0xB92C);
+        flagOperand_B92C = DsGlobals.Byte3EC0;
+        Alu8.And(flagOperand_B92C, 0x10);
+        if ((flagOperand_B92C & 0x10) == 0) {
+            Stack.Push16(BX);
+            Stack.Push16(CX);
+            ushort targetSegment_B935 = DsGlobals.Word44C2;
+            ushort targetOffset_B935 = DsGlobals.Word44C0;
+            if (targetSegment_B935 != cs3 || targetOffset_B935 != 0x010C) {
+                throw FailAsUntested($"Untested far call target {targetSegment_B935:X4}:{targetOffset_B935:X4} at 017E:B935");
+            }
+            FarCall(cs1, 0xB939, cs3, unknown_209E_010C_20AECEntry);
+            DsGlobals.Byte5FE3 = AL;
+            DsGlobals.Word5FE4 = BX;
+            DsGlobals.Word5FE6 = CX;
+            (CX, BX) = Stack.Restore2();
+        }
+        return NearRet();
+    }

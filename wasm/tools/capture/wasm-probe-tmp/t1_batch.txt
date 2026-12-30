@@ -1,0 +1,382 @@
+===== 7D1D =====
+7D1D  803E0F5400 cmp byte ptr DS:[0x540F],0
+7D22  7412     je short 0x7D36
+7D24  B92000   mov CX,0x0020
+7D27  8CC0     mov AX,ES
+7D29  8ED8     mov DS,AX
+7D2B  AC       lods AL,byte ptr DS:[SI]
+7D2C  0AC0     or AL,AL
+7D2E  75FB     jne short 0x7D2B
+7D30  E2F9     loop 0x7D2B
+7D32  8CD0     mov AX,SS
+7D34  8ED8     mov DS,AX
+7D36  C3       ret near
+7D37  E8BEF9   call near 0x76F8
+7D3A  A01054   mov AL,byte ptr DS:[0x5410]
+7D3D  0AC0     or AL,AL
+7D3F  7935     jns short 0x7D76
+7D41  A810     test AL,0x10
+7D43  7555     jne short 0x7D9A
+7D45  8B360554 mov SI,word ptr DS:[0x5405]
+7D49  8E06D95F mov ES,word ptr DS:[0x5FD9]
+7D4D  26803CFF cmp byte ptr ES:[SI],0xFF
+7D51  7424     je short 0x7D77
+7D53  FF0E0D54 dec word ptr DS:[0x540D]
+7D57  89360754 mov word ptr DS:[0x5407],SI
+7D5B  E8B200   call near 0x7E10
+7D5E  89360554 mov word ptr DS:[0x5405],SI
+7D62  813E535E3F01 cmp word ptr DS:[0x5E53],0x013F
+7D68  740C     je short 0x7D76
+7D6A  BE535E   mov SI,0x5E53
+7D6D  E87229   call near 0xA6E2
+7D70  E8D61A   call near 0x9849
+7D73  E95F29   jmp near 0xA6D5
+7D76  C3       ret near
+7D77  833E0D5400 cmp word ptr DS:[0x540D],0
+7D7C  7817     js short 0x7D95
+7D7E  8B360954 mov SI,word ptr DS:[0x5409]
+7D82  8E06D95F mov ES,word ptr DS:[0x5FD9]
+7D86  E877FF   call near 0x7D00
+7D89  260332   add SI,word ptr ES:[BP+SI]
+7D8C  E88EFF   call near 0x7D1D
+STDERR: HTTP 500:
+===== 7E91 =====
+7E91  C706535E3F01 mov word ptr DS:[0x5E53],0x013F
+7E97  C706555EC700 mov word ptr DS:[0x5E55],0x00C7
+7E9D  C706575E0000 mov word ptr DS:[0x5E57],0
+7EA3  C706595E0000 mov word ptr DS:[0x5E59],0
+7EA9  8CD8     mov AX,DS
+7EAB  8EC0     mov ES,AX
+7EAD  BE4A50   mov SI,0x504A
+7EB0  BF1251   mov DI,0x5112
+7EB3  E80600   call near 0x7EBC
+7EB6  BE1251   mov SI,0x5112
+7EB9  BF4A50   mov DI,0x504A
+7EBC  AD       lods AX,word ptr DS:[SI]
+7EBD  8BC8     mov CX,AX
+7EBF  51       push CX
+7EC0  57       push DI
+7EC1  8B0D     mov CX,word ptr DS:[DI]
+7EC3  83C702   add DI,2
+7EC6  A7       cmps word ptr DS:[SI],word ptr ES:[DI]
+7EC7  9F       lahf
+7EC8  A6       cmps byte ptr DS:[SI],byte ptr ES:[DI]
+7EC9  8AC4     mov AL,AH
+7ECB  9F       lahf
+7ECC  22C4     and AL,AH
+7ECE  A840     test AL,0x40
+STDERR: HTTP 500:
+===== AFDD =====
+AFDD  52       push DX
+AFDE  A1435E   mov AX,word ptr DS:[0x5E43]
+AFE1  BA6DE5   mov DX,0xE56D
+AFE4  F7E2     mul DX
+AFE6  40       inc AX
+AFE7  A3435E   mov word ptr DS:[0x5E43],AX
+AFEA  8AC4     mov AL,AH
+AFEC  8AE2     mov AH,DL
+AFEE  23C3     and AX,BX
+AFF0  5A       pop DX
+AFF1  C3       ret near
+AFF2  52       push DX
+AFF3  A1455E   mov AX,word ptr DS:[0x5E45]
+AFF6  BAD1CB   mov DX,0xCBD1
+AFF9  F7E2     mul DX
+AFFB  40       inc AX
+AFFC  A3455E   mov word ptr DS:[0x5E45],AX
+AFFF  8AC4     mov AL,AH
+B001  8AE2     mov AH,DL
+B003  5A       pop DX
+B004  C3       ret near
+B005  51       push CX
+B006  52       push DX
+B007  8BC3     mov AX,BX
+STDERR: HTTP 500:
+===== A590 =====
+A590  1E       push DS
+A591  07       pop ES
+A592  BF3360   mov DI,0x6033
+A595  8B05     mov AX,word ptr DS:[DI]
+A597  40       inc AX
+A598  3D1400   cmp AX,0x0014
+A59B  7720     ja short 0xA5BD
+A59D  AB       stos word ptr ES:[DI],AX
+A59E  48       dec AX
+A59F  03C0     add AX,AX
+A5A1  8BD8     mov BX,AX
+A5A3  03C0     add AX,AX
+A5A5  03C3     add AX,BX
+A5A7  03F8     add DI,AX
+A5A9  8BC5     mov AX,BP
+A5AB  AB       stos word ptr ES:[DI],AX
+A5AC  33C0     xor AX,AX
+A5AE  AB       stos word ptr ES:[DI],AX
+A5AF  8BC6     mov AX,SI
+A5B1  AB       stos word ptr ES:[DI],AX
+A5B2  8B2E2F60 mov BP,word ptr DS:[0x602F]
+A5B6  0BED     or BP,BP
+A5B8  7403     je short 0xA5BD
+A5BA  FF4602   inc word ptr SS:[BP+2]
+A5BD  C3       ret near
+A5BE  C70633600000 mov word ptr DS:[0x6033],0
+A5C4  C606E15100 mov byte ptr DS:[0x51E1],0
+A5C9  C3       ret near
+A5CA  BF3360   mov DI,0x6033
+A5CD  8B0D     mov CX,word ptr DS:[DI]
+A5CF  E30C     jcxz short 0xA5DD
+A5D1  83C706   add DI,6
+A5D4  3935     cmp word ptr DS:[DI],SI
+A5D6  7406     je short 0xA5DE
+A5D8  83C706   add DI,6
+A5DB  E2F7     loop 0xA5D4
+A5DD  C3       ret near
+A5DE  83EF04   sub DI,4
+A5E1  FF0E3360 dec word ptr DS:[0x6033]
+A5E5  8B2E2F60 mov BP,word ptr DS:[0x602F]
+A5E9  0BED     or BP,BP
+A5EB  740E     je short 0xA5FB
+A5ED  3B7E00   cmp DI,word ptr SS:[BP]
+A5F0  7706     ja short 0xA5F8
+A5F2  836E0006 sub word ptr SS:[BP],6
+A5F6  EB03     jmp short 0xA5FB
+A5F8  FF4E02   dec word ptr SS:[BP+2]
+A5FB  49       dec CX
+STDERR: HTTP 500:
+===== 7E4E =====
+7E4E  33C9     xor CX,CX
+7E50  8CD8     mov AX,DS
+7E52  8EC0     mov ES,AX
+7E54  368E1ED95F mov DS,word ptr SS:[0x5FD9]
+7E59  BF1451   mov DI,0x5114
+7E5C  AC       lods AL,byte ptr DS:[SI]
+7E5D  32E4     xor AH,AH
+7E5F  0AC0     or AL,AL
+7E61  7424     je short 0x7E87
+7E63  3C01     cmp AL,1
+7E65  7503     jne short 0x7E6A
+7E67  8AE0     mov AH,AL
+7E69  AC       lods AL,byte ptr DS:[SI]
+7E6A  56       push SI
+7E6B  2D0200   sub AX,2
+7E6E  D1E0     shl AX,1
+7E70  8BE8     mov BP,AX
+7E72  368B360B54 mov SI,word ptr SS:[0x540B]
+7E77  3E0332   add SI,word ptr DS:[BP+SI]
+7E7A  AC       lods AL,byte ptr DS:[SI]
+7E7B  0AC0     or AL,AL
+7E7D  7405     je short 0x7E84
+7E7F  AA       stos byte ptr ES:[DI],AL
+7E80  A5       movs word ptr ES:[DI],word ptr DS:[SI]
+7E81  41       inc CX
+7E82  EBF6     jmp short 0x7E7A
+7E84  5E       pop SI
+7E85  EBD5     jmp short 0x7E5C
+7E87  36890E1251 mov word ptr SS:[0x5112],CX
+7E8C  8CD0     mov AX,SS
+7E8E  8ED8     mov DS,AX
+7E90  C3       ret near
+7E91  C706535E3F01 mov word ptr DS:[0x5E53],0x013F
+7E97  C706555EC700 mov word ptr DS:[0x5E55],0x00C7
+7E9D  C706575E0000 mov word ptr DS:[0x5E57],0
+7EA3  C706595E0000 mov word ptr DS:[0x5E59],0
+7EA9  8CD8     mov AX,DS
+7EAB  8EC0     mov ES,AX
+7EAD  BE4A50   mov SI,0x504A
+7EB0  BF1251   mov DI,0x5112
+7EB3  E80600   call near 0x7EBC
+7EB6  BE1251   mov SI,0x5112
+7EB9  BF4A50   mov DI,0x504A
+7EBC  AD       lods AX,word ptr DS:[SI]
+7EBD  8BC8     mov CX,AX
+7EBF  51       push CX
+7EC0  57       push DI
+7EC1  8B0D     mov CX,word ptr DS:[DI]
+7EC3  83C702   add DI,2
+7EC6  A7       cmps word ptr DS:[SI],word ptr ES:[DI]
+7EC7  9F       lahf
+7EC8  A6       cmps byte ptr DS:[SI],byte ptr ES:[DI]
+7EC9  8AC4     mov AL,AH
+7ECB  9F       lahf
+7ECC  22C4     and AL,AH
+7ECE  A840     test AL,0x40
+7ED0  750B     jne short 0x7EDD
+7ED2  83EE03   sub SI,3
+7ED5  E2EF     loop 0x7EC6
+7ED7  E80800   call near 0x7EE2
+7EDA  83C603   add SI,3
+7EDD  5F       pop DI
+7EDE  59       pop CX
+7EDF  E2DE     loop 0x7EBF
+STDERR: HTTP 500:
+===== 7F32 =====
+7F32  8CD8     mov AX,DS
+7F34  8EC0     mov ES,AX
+7F36  BF4A50   mov DI,0x504A
+7F39  BE1251   mov SI,0x5112
+7F3C  8B0C     mov CX,word ptr DS:[SI]
+7F3E  56       push SI
+7F3F  8BC1     mov AX,CX
+7F41  D1E1     shl CX,1
+7F43  03C8     add CX,AX
+7F45  83C102   add CX,2
+7F48  F3A4     rep movs byte ptr ES:[DI],byte ptr DS:[SI]
+7F4A  5E       pop SI
+7F4B  AD       lods AX,word ptr DS:[SI]
+7F4C  8BC8     mov CX,AX
+7F4E  51       push CX
+7F4F  AC       lods AL,byte ptr DS:[SI]
+7F50  32E4     xor AH,AH
+7F52  8BE8     mov BP,AX
+7F54  AC       lods AL,byte ptr DS:[SI]
+7F55  8BD0     mov DX,AX
+7F57  AC       lods AL,byte ptr DS:[SI]
+7F58  8BD8     mov BX,AX
+7F5A  0316E933 add DX,word ptr DS:[0x33E9]
+7F5E  031EEB33 add BX,word ptr DS:[0x33EB]
+7F62  56       push SI
+7F63  4D       dec BP
+7F64  8E06F05F mov ES,word ptr DS:[0x5FF0]
+7F68  C536D75F lds SI,word ptr DS:[0x5FD7]
+7F6C  D1E5     shl BP,1
+7F6E  3E0332   add SI,word ptr DS:[BP+SI]
+7F71  AD       lods AX,word ptr DS:[SI]
+7F72  8BF8     mov DI,AX
+7F74  AD       lods AX,word ptr DS:[SI]
+7F75  32E4     xor AH,AH
+7F77  8BC8     mov CX,AX
+7F79  BD535E   mov BP,0x5E53
+7F7C  36FF1E1C44 call far dword ptr SS:[0x441C]
+7F81  8CD0     mov AX,SS
+7F83  8ED8     mov DS,AX
+7F85  5E       pop SI
+7F86  59       pop CX
+7F87  E2C5     loop 0x7F4E
+7F89  C3       ret near
+7F8A  90       nop
+7F8B  AC       lods AL,byte ptr DS:[SI]
+7F8C  32E4     xor AH,AH
+7F8E  0AC0     or AL,AL
+7F90  746D     je short 0x7FFF
+7F92  3C01     cmp AL,1
+7F94  7503     jne short 0x7F99
+7F96  8AE0     mov AH,AL
+7F98  AC       lods AL,byte ptr DS:[SI]
+7F99  56       push SI
+7F9A  2D0200   sub AX,2
+7F9D  D1E0     shl AX,1
+7F9F  8BE8     mov BP,AX
+7FA1  368B360B54 mov SI,word ptr SS:[0x540B]
+7FA6  3E0332   add SI,word ptr DS:[BP+SI]
+7FA9  AC       lods AL,byte ptr DS:[SI]
+7FAA  0AC0     or AL,AL
+7FAC  744E     je short 0x7FFC
+7FAE  32E4     xor AH,AH
+7FB0  8BE8     mov BP,AX
+7FB2  AC       lods AL,byte ptr DS:[SI]
+STDERR: HTTP 500:
+===== 7CB9 =====
+7CB9  8B360954 mov SI,word ptr DS:[0x5409]
+7CBD  8E06D95F mov ES,word ptr DS:[0x5FD9]
+7CC1  E83C00   call near 0x7D00
+7CC4  C6061054C0 mov byte ptr DS:[0x5410],0xC0
+7CC9  A0CA53   mov AL,byte ptr DS:[0x53CA]
+7CCC  32E4     xor AH,AH
+7CCE  D1E0     shl AX,1
+7CD0  D1E0     shl AX,1
+7CD2  A30D54   mov word ptr DS:[0x540D],AX
+7CD5  260332   add SI,word ptr ES:[BP+SI]
+7CD8  E84200   call near 0x7D1D
+7CDB  89360754 mov word ptr DS:[0x5407],SI
+7CDF  87360554 xchg SI,word ptr DS:[0x5405]
+7CE3  0BF6     or SI,SI
+7CE5  7518     jne short 0x7CFF
+7CE7  803EB60000 cmp byte ptr DS:[0x00B6],0
+7CEC  7F11     jg short 0x7CFF
+7CEE  A1E253   mov AX,word ptr DS:[0x53E2]
+7CF1  E8A795   call near 0x129B
+7CF4  7209     jb short 0x7CFF
+STDERR: HTTP 500:
+===== 9849 =====
+9849  8B14     mov DX,word ptr DS:[SI]
+984B  8B5C02   mov BX,word ptr DS:[SI+2]
+984E  8B6C04   mov BP,word ptr DS:[SI+4]
+9851  8B4406   mov AX,word ptr DS:[SI+6]
+9854  803E773900 cmp byte ptr DS:[0x3977],0
+9859  751C     jne short 0x9877
+985B  3D8900   cmp AX,0x0089
+985E  7217     jb short 0x9877
+9860  81FD7E00 cmp BP,0x007E
+9864  7211     jb short 0x9877
+9866  81FAC200 cmp DX,0x00C2
+986A  730B     jae short 0x9877
+986C  50       push AX
+986D  53       push BX
+986E  52       push DX
+986F  55       push BP
+9870  E8FA7B   call near 0x146D
+9873  5D       pop BP
+9874  5A       pop DX
+9875  5B       pop BX
+9876  58       pop AX
+9877  2BEA     sub BP,DX
+9879  7613     jbe short 0x988E
+987B  2BC3     sub AX,BX
+987D  760F     jbe short 0x988E
+987F  1E       push DS
+9880  8E06EE5F mov ES,word ptr DS:[0x5FEE]
+9884  8E1EEC5F mov DS,word ptr DS:[0x5FEC]
+9888  36FF1E4444 call far dword ptr SS:[0x4444]
+988D  1F       pop DS
+988E  C3       ret near
+988F  8B2EFA3D mov BP,word ptr DS:[0x3DFA]
+9893  A0FA5F   mov AL,byte ptr DS:[0x5FFA]
+9896  8E06F05F mov ES,word ptr DS:[0x5FF0]
+STDERR: HTTP 500:
+===== 97D0 =====
+97D0  8B14     mov DX,word ptr DS:[SI]
+97D2  8B5C02   mov BX,word ptr DS:[SI+2]
+97D5  8B6C04   mov BP,word ptr DS:[SI+4]
+97D8  8B4406   mov AX,word ptr DS:[SI+6]
+97DB  2BEA     sub BP,DX
+97DD  7613     jbe short 0x97F2
+97DF  2BC3     sub AX,BX
+97E1  760F     jbe short 0x97F2
+97E3  8E06F45F mov ES,word ptr DS:[0x5FF4]
+97E7  1E       push DS
+97E8  8E1EEC5F mov DS,word ptr DS:[0x5FEC]
+97EC  36FF1E3444 call far dword ptr SS:[0x4434]
+97F1  1F       pop DS
+97F2  C3       ret near
+97F3  1E       push DS
+97F4  8E06EC5F mov ES,word ptr DS:[0x5FEC]
+97F8  8E1EEE5F mov DS,word ptr DS:[0x5FEE]
+97FC  36FF1E4044 call far dword ptr SS:[0x4440]
+9801  1F       pop DS
+9802  C3       ret near
+9803  8B14     mov DX,word ptr DS:[SI]
+9805  8B5C02   mov BX,word ptr DS:[SI+2]
+STDERR: HTTP 500:
+===== 97AA =====
+97AA  8B14     mov DX,word ptr DS:[SI]
+97AC  8B5C02   mov BX,word ptr DS:[SI+2]
+97AF  8B6C04   mov BP,word ptr DS:[SI+4]
+97B2  8B4406   mov AX,word ptr DS:[SI+6]
+97B5  2BEA     sub BP,DX
+97B7  7613     jbe short 0x97CC
+97B9  2BC3     sub AX,BX
+97BB  760F     jbe short 0x97CC
+97BD  8E06EC5F mov ES,word ptr DS:[0x5FEC]
+97C1  1E       push DS
+97C2  8E1EF45F mov DS,word ptr DS:[0x5FF4]
+97C6  36FF1E3C44 call far dword ptr SS:[0x443C]
+97CB  1F       pop DS
+97CC  C3       ret near
+97CD  BE4014   mov SI,0x1440
+97D0  8B14     mov DX,word ptr DS:[SI]
+97D2  8B5C02   mov BX,word ptr DS:[SI+2]
+97D5  8B6C04   mov BP,word ptr DS:[SI+4]
+97D8  8B4406   mov AX,word ptr DS:[SI+6]
+97DB  2BEA     sub BP,DX
+97DD  7613     jbe short 0x97F2
+97DF  2BC3     sub AX,BX
+STDERR: HTTP 500:

@@ -1,0 +1,31 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, ushort result7, ushort result8, ushort result9, ushort result10, bool result11) unknown_017E_4706_05EE6() {
+        ushort word1;
+        ushort word2;
+        ushort word3;
+        CheckExternalEvents(cs1, 0x4706);
+        DI = 0x1F65;
+        Stack.Push16(DS);
+        ES = Stack.Pop16();
+        CX = 1;
+        do {
+            CheckExternalEvents(cs1, 0x470E);
+            word1 = CX;
+            word2 = DsGlobals.Word1FBB;
+            (AX, word3) = Mul16(word1, word2);
+            BX = AX;
+            word1 = DsGlobals.Word1FBF;
+            (AX, DX) = Div16(divisor: BX, dividend: (uint)word3 << 16 | (uint)word1);
+            BP = AX;
+            (AX, DX) = Div16(divisor: BX, dividend: (uint)DX << 16);
+            DL = AH;
+            AX = BP;
+            DH = AL;
+            AX = DX;
+            UInt16[ES, DI] = AX;
+            DI += (ushort)(DirectionFlag ? -2 : 2);
+            CX++;
+            Alu16.Sub(CX, 0x0029);
+        } while (CX != 0x0029);
+        NearReturn();
+        return (ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag);
+    }

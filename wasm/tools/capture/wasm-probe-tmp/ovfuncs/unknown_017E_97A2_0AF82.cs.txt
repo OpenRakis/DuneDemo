@@ -1,0 +1,5 @@
+    public virtual Action unknown_017E_97A2_0AF82() {
+        CheckExternalEvents(cs1, 0x97A2);
+        SI = 0x1440;
+        return unknown_017E_97AA_0AF8A();
+    }

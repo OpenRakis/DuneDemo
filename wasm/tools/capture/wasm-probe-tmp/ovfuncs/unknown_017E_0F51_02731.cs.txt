@@ -1,0 +1,21 @@
+    public virtual Action unknown_017E_0F51_02731() {
+        byte flagOperand_0F63 = 0;
+        CheckExternalEvents(cs1, 0x0F51);
+        NearCall(cs1, 0x0F54, unknown_017E_0F8E_0276EEntry);
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x0F57, () => unknown_017E_10E2_028C2());
+        NearCall(cs1, 0x0F5A, unknown_017E_102B_0280BEntry);
+        (AH, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x0F5D, () => unknown_017E_A5BE_0BD9E());
+        (AX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x0F60, () => unknown_017E_86BB_09E9B());
+        (AX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x0F63, () => unknown_017E_86BB_09E9B());
+        flagOperand_0F63 = DsGlobals.Byte3EBF;
+        Alu8.And(flagOperand_0F63, 0x60);
+        if ((flagOperand_0F63 & 0x60) == 0) {
+            AX = Alu16.Xor(AX, AX);
+            ES = 0;
+            AX = Segment0000Globals.Word046C;
+            DsGlobals.Word5E43 = AX;
+            DsGlobals.Word5E45 = AX;
+            DsGlobals.Word5E47 = AX;
+        }
+        return NearRet();
+    }

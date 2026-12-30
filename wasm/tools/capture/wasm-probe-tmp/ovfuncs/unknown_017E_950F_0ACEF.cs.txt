@@ -1,0 +1,56 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12, bool result13, bool result14) unknown_017E_950F_0ACEF() {
+        ushort word1;
+        CheckExternalEvents(cs1, 0x950F);
+        AX = DsGlobals.Word3E0C;
+        AH = AL;
+        byte temp_9514 = AL;
+        AL = DsGlobals.Byte5FDB;
+        DsGlobals.Byte5FDB = temp_9514;
+        Alu8.Sub(AL, AH);
+        if (AL == AH) {
+            return unknown_017E_950E_0ACEE();
+        }
+        Stack.Push16(CX);
+        Stack.Push16(DX);
+        Stack.Push16(DI);
+        SI = 2;
+        while (true) {
+            CheckExternalEvents(cs1, 0x9522);
+            AX = UInt16[ES, SI];
+            SI += (ushort)(DirectionFlag ? -2 : 2);
+            Alu16.Sub(AX, 0x0100);
+            if (AX != 0x0100) {
+                goto L_952E;
+            }
+            SI = Alu16.Add(SI, 3);
+            continue;
+        L_952E:
+            BX = AX;
+            AX = Alu16.Inc(AX);
+            if (AX == 0) {
+                break;
+            }
+            CL = BH;
+            BH = 0;
+            CX &= 0x00FF;
+            if (CX == 0) {
+                VerifySpeculativeEntryOrFail(cs1, 0x953D, Signature_953D_inc);
+                CH++;
+            }
+            word1 = BX;
+            BX = (ushort)(word1 * 3);
+            AX = CX;
+            CX = (ushort)(AX * 3);
+            DX = SI;
+            SI = Alu16.Add(SI, CX);
+            ushort targetSegment_954F = DsGlobals.Word440E;
+            ushort targetOffset_954F = DsGlobals.Word440C;
+            if (targetSegment_954F != cs2 || targetOffset_954F != 0x0106) {
+                throw FailAsUntested($"Untested far call target {targetSegment_954F:X4}:{targetOffset_954F:X4} at 017E:954F");
+            }
+            (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = FarCall(cs1, 0x9553, cs2, () => unknown_1CFC_0106_1D0C6());
+        }
+        (DI, DX, CX) = Stack.Restore3();
+        NearReturn();
+        return (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ZeroFlag, DirectionFlag);
+    }

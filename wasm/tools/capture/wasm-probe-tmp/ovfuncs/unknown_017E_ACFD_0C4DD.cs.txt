@@ -1,0 +1,22 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12) unknown_017E_ACFD_0C4DD() {
+        CheckExternalEvents(cs1, 0xACFD);
+        AL = DsGlobals.Byte3EBF;
+        AL <<= 1;
+        AL = Alu8.Shl(AL, 1);
+        if (!CarryFlag) {
+            if ((sbyte)AL >= 0) {
+                NearReturn();
+                return (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag);
+            }
+            VerifySpeculativeRunOrFail(cs1, 0xAD39, SpeculativeRun_AD39);
+            DX = 0x43F2;
+            CX = 0;
+            AH = 0x3C;
+            throw FailAsUntested("Untested interrupt at 017E:AD40");
+        }
+        VerifySpeculativeRunOrFail(cs1, 0xAD06, SpeculativeRun_AD06);
+        DX = 0x43F2;
+        CX = 0;
+        AH = 0x3D;
+        throw FailAsUntested("Untested interrupt at 017E:AD0D");
+    }

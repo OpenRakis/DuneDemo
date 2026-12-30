@@ -1,0 +1,27 @@
+    public virtual (byte result, uint result2, uint result3, uint result4, uint result5, uint result6, ushort result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12) unknown_017E_58F7_070D7() {
+        CheckExternalEvents(cs1, 0x58F7);
+        Stack.Push16(SI);
+        AL = UInt8[DS, DI + 9];
+        while (true) {
+            CheckExternalEvents(cs1, 0x58FB);
+            AL = Alu8.Or(AL, AL);
+            if (AL == 0) {
+                break;
+            }
+            (ECX, EDX, EBX, EBP, ESI, DI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x5902, () => unknown_017E_5B88_07368());
+            Stack.Push16(SI);
+            Stack.Push16(DI);
+            Stack.Push16(BP);
+            if (BP != 0x10A6) {
+                throw FailAsUntested($"Untested near call target 0x{BP:X4} at 017E:5905");
+            }
+            NearCall(cs1, 0x5907, unknown_017E_10A6_02886_AsmEntry);
+            BP = Stack.Pop16();
+            DI = Stack.Pop16();
+            SI = Stack.Pop16();
+            AL = UInt8[DS, SI + 1];
+        }
+        SI = Stack.Pop16();
+        NearReturn();
+        return (AH, ECX, EDX, EBX, EBP, ESI, DI, ES, DS, FS, GS, DirectionFlag);
+    }

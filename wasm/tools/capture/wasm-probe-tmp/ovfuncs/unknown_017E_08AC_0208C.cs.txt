@@ -1,0 +1,58 @@
+    public virtual Action unknown_017E_08AC_0208C() {
+        ushort word1 = 0;
+        ushort index = 0;
+        ushort count = 0;
+        ushort index2 = 0;
+        byte flagOperand_08B4 = 0;
+        do {
+            CheckExternalEvents(cs1, 0x08AC);
+            AX = 0x000C;
+            NearCall(cs1, 0x08B2, unknown_017E_A8D6_0C0B6Entry);
+            if (CarryFlag) {
+                return unknown_017E_08AB_0208B_Asm();
+            }
+            flagOperand_08B4 = DsGlobals.Byte51E1;
+            Alu8.Sub(flagOperand_08B4, 0);
+        } while ((sbyte)flagOperand_08B4 > 0);
+        DsGlobals.Byte54A7 = 0;
+        NearCall(cs1, 0x4016, unknown_017E_2AA3_04283Entry);
+        AX = 0x0037;
+        NearCall(cs1, 0x401C, unknown_017E_94A7_0AC87Entry);
+        AL = DsGlobals.Byte54A8;
+        DsGlobals.Byte54A8 = 1;
+        AL = Alu8.Or(AL, AL);
+        if (AL == 0) {
+            DI = DsGlobals.Word53EE;
+            ES = DsGlobals.Word53F0;
+            SI = 0x0040;
+            NearCall(cs1, 0x4030, unknown_017E_BA15_0D1F5Entry);
+        }
+        AX = 0x002D;
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x4036, () => unknown_017E_9559_0AD39());
+        SI += 2;
+        word1 = UInt16[ES, SI];
+        index = (ushort)(SI + (ushort)(DirectionFlag ? -2 : 2));
+        count = word1;
+        index2 = 0x66F6;
+        DsGlobals.Word54A9 = 0x66F6;
+        Stack.Push16(DS);
+        Stack.Push16(DS);
+        Stack.Push16(ES);
+        DS = Stack.Pop16();
+        ES = Stack.Pop16();
+        while (count != 0) {
+            UInt8[ES, index2] = UInt8[DS, index];
+            index += (ushort)(DirectionFlag ? -1 : 1);
+            index2 += (ushort)(DirectionFlag ? -1 : 1);
+            count--;
+        }
+        DS = Stack.Pop16();
+        AX = 0x002C;
+        DX = Alu16.Xor(DX, DX);
+        BX = 0x004A;
+        SI = index;
+        CX = count;
+        DI = index2;
+        NearCall(cs1, 0x4057, unknown_017E_9594_0AD74Entry);
+        return unknown_017E_9776_0AF56();
+    }

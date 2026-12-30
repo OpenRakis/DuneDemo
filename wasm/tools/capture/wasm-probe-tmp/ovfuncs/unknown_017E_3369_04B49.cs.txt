@@ -1,0 +1,45 @@
+    public virtual (uint result, ushort result2, uint result3, uint result4, ushort result5, ushort result6, ushort result7, bool result8) unknown_017E_3369_04B49() {
+        byte byte1;
+        CheckExternalEvents(cs1, 0x3369);
+        if (DsGlobals.Byte1FC8 != 0) {
+            VerifySpeculativeEntryOrFail(cs1, 0x3363, Signature_3363_dec);
+            DsGlobals.Byte1FC8 = Alu8.Dec(DsGlobals.Byte1FC8);
+            VerifySpeculativeRunOrFail(cs1, 0x3367, SpeculativeRun_3367);
+            CarryFlag = false;
+            NearReturn();
+            return (EDX, BX, EBP, ESI, DS, FS, GS, DirectionFlag);
+        }
+        byte1 = (byte)(DsGlobals.Byte11D0 + 0x20);
+        Alu8.And(byte1, 0x40);
+        CX = 1;
+        AX = 8;
+        if (!ZeroFlag) {
+            VerifySpeculativeEntryOrFail(cs1, 0x337F, Signature_337F_xchg);
+            (CX, AX) = (AX, CX);
+        }
+        (ECX, EDX, EBX, EBP, SI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x3383, () => unknown_017E_893E_0A11E());
+        CX = 8;
+        do {
+            CheckExternalEvents(cs1, 0x3386);
+            AL = UInt8[DS, SI];
+            SI += (ushort)(DirectionFlag ? -1 : 1);
+            Alu8.And(AL, 0x40);
+            if ((AL & 0x40) != 0) {
+                goto L_3392;
+            }
+            SI = Alu16.Add(SI, 2);
+            CX--;
+        } while (CX != 0);
+        CarryFlag = false;
+        NearReturn();
+        return (EDX, BX, EBP, ESI, DS, FS, GS, DirectionFlag);
+    L_3392:
+        VerifySpeculativeRunOrFail(cs1, 0x3392, SpeculativeRun_3392);
+        DI = UInt16[DS, SI];
+        Stack.Push16(CX);
+        VerifySpeculativeEntryOrFail(cs1, 0x3395, Signature_3395_push);
+        Stack.Push16(SI);
+        VerifySpeculativeEntryOrFail(cs1, 0x3396, Signature_3396_call);
+        NearCall(cs1, 0x3399, unknown_017E_323A_04A1A_AsmEntry);
+        throw FailAsUntested("Untested return from call at 017E:3396");
+    }

@@ -1,0 +1,12 @@
+    public virtual Action unknown_017E_A214_0B9F4() {
+        CheckExternalEvents(cs1, 0xA214);
+        VerifySpeculativeEntryOrFail(cs1, 0xA214, Signature_A214_push);
+        Stack.Push16(BX);
+        VerifySpeculativeEntryOrFail(cs1, 0xA215, Signature_A215_push);
+        Stack.Push16(DX);
+        VerifySpeculativeRunOrFail(cs1, 0xA216, SpeculativeRun_A216);
+        BX = 0;
+        DX = Alu16.Xor(DX, DX);
+        NearCall(cs1, 0xA21D, unknown_017E_A117_0B8F7_AsmEntry);
+        throw FailAsUntested("Untested return from call at 017E:A21A");
+    }

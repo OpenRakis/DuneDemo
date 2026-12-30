@@ -1,0 +1,114 @@
+    public virtual Action unknown_017E_29F9_041D9() {
+        ushort result6 = 0;
+        byte byte1 = 0;
+        byte flagOperand_2A0B = 0;
+        byte flagOperand_2C2A = 0;
+        byte flagOperand_2C31 = 0;
+        byte flagOperand_2C38 = 0;
+        byte flagOperand_2C4C = 0;
+        byte flagOperand_2A25 = 0;
+        byte flagOperand_2A67 = 0;
+        CheckExternalEvents(cs1, 0x29F9);
+        NearCall(cs1, 0x29FC, unknown_017E_4465_05C45Entry);
+        DsGlobals.Word5377 = 0;
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ZeroFlag, DirectionFlag) = NearCall(cs1, 0x2A05, () => unknown_017E_509A_0687A());
+        NearCall(cs1, 0x2A08, unknown_017E_9796_0AF76Entry);
+        AX = 0xFFFF;
+        flagOperand_2A0B = DsGlobals.Byte0006;
+        Alu8.Sub(flagOperand_2A0B, 0xFF);
+        if (flagOperand_2A0B != 0xFF) {
+            DX = DsGlobals.Word0002;
+            (AH, ECX, EDX, EBX, EBP, result6, EDI, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x2A18, () => unknown_017E_30E8_048C8());
+            AL = UInt8[DS, result6];
+            SI = (ushort)(result6 + (ushort)(DirectionFlag ? -1 : 1));
+        }
+        AX = Alu16.Or(AX, AX);
+        if ((short)AX < 0) {
+            goto L_2A20;
+        }
+        (AX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x2BF4, () => unknown_017E_2CEB_044CB());
+        BX = DsGlobals.Word0002;
+        Alu16.Sub(BX, 0x2005);
+        if (BX != 0x2005) {
+            BL = Alu8.Dec(BL);
+        }
+        if (ZeroFlag) {
+            Stack.Push16(AX);
+            byte1 = DsGlobals.Byte0006;
+            Alu8.Sub(byte1, 0x20);
+            if (byte1 != 0x20) {
+                Alu8.Sub(byte1, 0x21);
+                if (byte1 != 0x21) {
+                    Alu8.Sub(byte1, 0x30);
+                    if (byte1 == 0x30) {
+                        goto L_2C17;
+                    }
+                    AL = byte1;
+                    NearCall(cs1, 0x2C15, unknown_017E_2A2C_0420CEntry);
+                    goto L_2C1A;
+                }
+            }
+        L_2C17:
+            AL = byte1;
+            NearCall(cs1, 0x2C1A, unknown_017E_2AA3_04283Entry);
+        L_2C1A:
+            AX = Stack.Pop16();
+            Alu8.Sub(AL, 0x81);
+            if (AL == 0x81) {
+                VerifySpeculativeRunOrFail(cs1, 0x2C1F, SpeculativeRun_2C1F);
+                DI = DsGlobals.Word10BE;
+                AL = UInt8[DS, DI];
+                AL = Alu8.Or(AL, 0x80);
+            }
+        }
+        NearCall(cs1, 0x2C2A, unknown_017E_2D51_04531Entry);
+        flagOperand_2C2A = DsGlobals.Byte11D7;
+        Alu8.Sub(flagOperand_2C2A, 0);
+        if (flagOperand_2C2A == 0) {
+            return unknown_017E_2C7E_0445E();
+        }
+        flagOperand_2C31 = DsGlobals.Byte0002;
+        Alu8.Sub(flagOperand_2C31, 1);
+        if (flagOperand_2C31 != 1) {
+            return unknown_017E_2C7D_0445D_Asm();
+        }
+        flagOperand_2C38 = DsGlobals.Byte537B;
+        Alu8.Sub(flagOperand_2C38, 0xFF);
+        if (flagOperand_2C38 == 0xFF) {
+            return unknown_017E_2C7D_0445D_Asm();
+        }
+        CL = DsGlobals.Byte52F4;
+        CH = Alu8.Xor(CH, CH);
+        if (CX == 0) {
+            return unknown_017E_2C7D_0445D_Asm();
+        }
+        VerifySpeculativeEntryOrFail(cs1, 0x2C47, Signature_2C47_mov);
+        DsGlobals.Byte537B = 0;
+        VerifySpeculativeRunOrFail(cs1, 0x2C4C, SpeculativeRun_2C4C);
+        flagOperand_2C4C = DsGlobals.Byte53E6;
+        Alu8.And(flagOperand_2C4C, 0x81);
+        if ((flagOperand_2C4C & 0x81) != 0) {
+            return unknown_017E_2C7D_0445D_Asm();
+        }
+        else {
+            return unknown_017E_2C53_04433();
+        }
+    L_2A20:
+        DsGlobals.Byte53E6 |= 1;
+        flagOperand_2A25 = DsGlobals.Byte11D2;
+        Alu8.And(flagOperand_2A25, 3);
+        if ((flagOperand_2A25 & 3) == 0) {
+            return unknown_017E_2A2C_0420C();
+        }
+        NearCall(cs1, 0x2A61, unknown_017E_2A74_04254Entry);
+        NearCall(cs1, 0x2A64, unknown_017E_9776_0AF56Entry);
+        NearCall(cs1, 0x2A67, unknown_017E_2A48_04228Entry);
+        flagOperand_2A67 = DsGlobals.Byte3977;
+        Alu8.Sub(flagOperand_2A67, 0);
+        if (flagOperand_2A67 != 0) {
+            return unknown_017E_2AA2_04282_Asm();
+        }
+        VerifySpeculativeEntryOrFail(cs1, 0x2A6E, Signature_2A6E_call);
+        NearCall(cs1, 0x2A71, unknown_017E_411E_058FEEntry);
+        throw FailAsUntested("Untested return from call at 017E:2A6E");
+    }

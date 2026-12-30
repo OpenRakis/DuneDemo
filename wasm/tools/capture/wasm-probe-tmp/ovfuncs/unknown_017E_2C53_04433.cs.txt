@@ -1,0 +1,13 @@
+    public virtual Action unknown_017E_2C53_04433() {
+        ushort word1;
+        CheckExternalEvents(cs1, 0x2C53);
+        AX = 0x0033;
+        NearCall(cs1, 0x2C59, unknown_017E_94A7_0AC87Entry);
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x2C5C, () => unknown_017E_2C97_04477());
+        word1 = (ushort)(DX + 0x000C);
+        DsGlobals.Word5377 = word1;
+        AX = BX;
+        AX = Alu16.Add(AX, 8);
+        DsGlobals.Word5379 = AX;
+        return unknown_017E_2C6C_0444C();
+    }

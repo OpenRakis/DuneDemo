@@ -1,0 +1,6 @@
+    public virtual Action unknown_017E_2B73_04353() {
+        CheckExternalEvents(cs1, 0x2B73);
+        DsGlobals.Byte51E1 = 0;
+        SI = 0x2B41;
+        return unknown_017E_A5CA_0BDAA_Asm();
+    }

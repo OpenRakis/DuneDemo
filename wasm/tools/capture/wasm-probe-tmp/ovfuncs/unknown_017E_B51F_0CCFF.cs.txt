@@ -1,0 +1,52 @@
+    public virtual void unknown_017E_B51F_0CCFF() {
+        CheckExternalEvents(cs1, 0xB51F);
+        VerifySpeculativeEntryOrFail(cs1, 0xB51F, Signature_B51F_push);
+        Stack.Push16(DX);
+        VerifySpeculativeEntryOrFail(cs1, 0xB520, Signature_B520_push);
+        Stack.Push16(SI);
+        VerifySpeculativeRunOrFail(cs1, 0xB521, SpeculativeRun_B521);
+        SI = SsUInt16[BP];
+        CX = 0x004E;
+        DX = CsGlobals.WordB437;
+        BX = Alu16.Xor(BX, BX);
+        do {
+            CheckExternalEvents(cs1, 0xB52E);
+            VerifySpeculativeRunOrFail(cs1, 0xB52E, SpeculativeRun_B52E);
+            AX = UInt16[ES, SI];
+            if (AX != 0) {
+                VerifySpeculativeRunOrFail(cs1, 0xB535, SpeculativeRun_B535);
+                AX = DX;
+                AX -= UInt16[ES, SI + 0x009C];
+                if (AX >= BX) {
+                    VerifySpeculativeRunOrFail(cs1, 0xB540, SpeculativeRun_B540);
+                    DI = SI;
+                    BX = AX;
+                }
+            }
+            VerifySpeculativeRunOrFail(cs1, 0xB544, SpeculativeRun_B544);
+            SI = Alu16.Add(SI, 2);
+            CX--;
+        } while (CX != 0);
+        VerifySpeculativeRunOrFail(cs1, 0xB549, SpeculativeRun_B549);
+        BX = Alu16.Or(BX, BX);
+        if (BX == 0) {
+            goto L_B55A;
+        }
+        do {
+            CheckExternalEvents(cs1, 0xB54D);
+            VerifySpeculativeRunOrFail(cs1, 0xB54D, SpeculativeRun_B54D);
+            BX = UInt16[ES, DI];
+            UInt16[ES, DI] = 0;
+            VerifySpeculativeRunOrFail(cs1, 0xB552, SpeculativeRun_B552);
+            CarryFlag = (BX & 0x8000) != 0;
+            BX <<= 1;
+            DI = BX;
+            DI--;
+            DI = Alu16.Dec(DI);
+        } while (!CarryFlag);
+    L_B55A:
+        VerifySpeculativeRunOrFail(cs1, 0xB55A, SpeculativeRun_B55A);
+        (SI, DX) = Stack.Restore2();
+        NearReturn();
+        return;
+    }

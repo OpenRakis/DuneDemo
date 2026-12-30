@@ -1,0 +1,98 @@
+    public virtual void unknown_017E_9AF2_0B2D2() {
+        ushort word1 = 0;
+        ushort index = 0;
+        ushort flagOperand_9AF3 = 0;
+        ushort flagOperand_9AFB = 0;
+        ushort flagOperand_9B03 = 0;
+        ushort flagOperand_9B0A = 0;
+        ushort flagOperand_9B0F = 0;
+        ushort flagOperand_9B15 = 0;
+        ushort flagOperand_9B1D = 0;
+        ushort flagOperand_9B25 = 0;
+        CheckExternalEvents(cs1, 0x9AF2);
+        VerifySpeculativeRunOrFail(cs1, 0x9AF2, SpeculativeRun_9AF2);
+        word1 = UInt16[DS, SI];
+        index = (ushort)(SI + (ushort)(DirectionFlag ? -2 : 2));
+        flagOperand_9AF3 = UInt16[DS, DI + 4];
+        Alu16.Sub(word1, flagOperand_9AF3);
+        if ((short)word1 < (short)flagOperand_9AF3) {
+            VerifySpeculativeRunOrFail(cs1, 0x9AF8, SpeculativeRun_9AF8);
+            DX = word1;
+            word1 = UInt16[DS, index];
+            index += (ushort)(DirectionFlag ? -2 : 2);
+            flagOperand_9AFB = UInt16[DS, DI + 6];
+            Alu16.Sub(word1, flagOperand_9AFB);
+            if ((short)word1 < (short)flagOperand_9AFB) {
+                VerifySpeculativeRunOrFail(cs1, 0x9B00, SpeculativeRun_9B00);
+                BX = word1;
+                word1 = UInt16[DS, index];
+                index += (ushort)(DirectionFlag ? -2 : 2);
+                flagOperand_9B03 = UInt16[DS, DI];
+                Alu16.Sub(word1, flagOperand_9B03);
+                if ((short)word1 > (short)flagOperand_9B03) {
+                    VerifySpeculativeRunOrFail(cs1, 0x9B07, SpeculativeRun_9B07);
+                    BP = word1;
+                    word1 = UInt16[DS, index];
+                    index += (ushort)(DirectionFlag ? -2 : 2);
+                    flagOperand_9B0A = UInt16[DS, DI + 2];
+                    Alu16.Sub(word1, flagOperand_9B0A);
+                    if ((short)word1 > (short)flagOperand_9B0A) {
+                        VerifySpeculativeRunOrFail(cs1, 0x9B0F, SpeculativeRun_9B0F);
+                        flagOperand_9B0F = UInt16[DS, DI];
+                        if (DX >= flagOperand_9B0F) {
+                            goto L_9B15;
+                        }
+                        VerifySpeculativeEntryOrFail(cs1, 0x9B13, Signature_9B13_mov);
+                        DX = UInt16[DS, DI];
+                    L_9B15:
+                        VerifySpeculativeRunOrFail(cs1, 0x9B15, SpeculativeRun_9B15);
+                        flagOperand_9B15 = UInt16[DS, DI + 4];
+                        if (BP < flagOperand_9B15) {
+                            goto L_9B1D;
+                        }
+                        VerifySpeculativeEntryOrFail(cs1, 0x9B1A, Signature_9B1A_mov);
+                        BP = UInt16[DS, DI + 4];
+                    L_9B1D:
+                        VerifySpeculativeRunOrFail(cs1, 0x9B1D, SpeculativeRun_9B1D);
+                        flagOperand_9B1D = UInt16[DS, DI + 2];
+                        if (BX >= flagOperand_9B1D) {
+                            goto L_9B25;
+                        }
+                        VerifySpeculativeEntryOrFail(cs1, 0x9B22, Signature_9B22_mov);
+                        BX = UInt16[DS, DI + 2];
+                    L_9B25:
+                        VerifySpeculativeRunOrFail(cs1, 0x9B25, SpeculativeRun_9B25);
+                        flagOperand_9B25 = UInt16[DS, DI + 6];
+                        if (word1 < flagOperand_9B25) {
+                            goto L_9B2D;
+                        }
+                        VerifySpeculativeEntryOrFail(cs1, 0x9B2A, Signature_9B2A_mov);
+                        word1 = UInt16[DS, DI + 6];
+                    L_9B2D:
+                        VerifySpeculativeRunOrFail(cs1, 0x9B2D, SpeculativeRun_9B2D);
+                        BP = Alu16.Sub(BP, DX);
+                        if (CarryFlag || ZeroFlag) {
+                            VerifySpeculativeEntryOrFail(cs1, 0x9B46, Signature_9B46_ret);
+                            AX = word1;
+                            SI = index;
+                            NearReturn();
+                            return;
+                        }
+                        VerifySpeculativeRunOrFail(cs1, 0x9B31, SpeculativeRun_9B31);
+                        word1 = Alu16.Sub(word1, BX);
+                        if (!CarryFlag && !ZeroFlag) {
+                            VerifySpeculativeRunOrFail(cs1, 0x9B35, SpeculativeRun_9B35);
+                            ES = DsGlobals.Word5FEC;
+                            DS = DsGlobals.Word5FEE;
+                            throw FailAsUntested("Untested indirect far call at 017E:9B3D");
+                        }
+                    }
+                }
+            }
+        }
+        VerifySpeculativeEntryOrFail(cs1, 0x9B46, Signature_9B46_ret);
+        AX = word1;
+        SI = index;
+        NearReturn();
+        return;
+    }

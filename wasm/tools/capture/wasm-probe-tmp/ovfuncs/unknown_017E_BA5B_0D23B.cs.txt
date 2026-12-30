@@ -1,0 +1,17 @@
+    public virtual Action unknown_017E_BA5B_0D23B() {
+        ushort word1;
+        CheckExternalEvents(cs1, 0xBA5B);
+        AX = CX;
+        AX += 0x000F;
+        word1 = (ushort)((ushort)(AX >> 1 | (AX < 0x000F ? 1 : 0) << 15) >> 3);
+        DsGlobals.Word54AE += word1;
+        Stack.Push16(word1);
+        AX = DsGlobals.Word54AE;
+        Alu16.Sub(AX, DsGlobals.Word54B0);
+        AX = Stack.Pop16();
+        if (!CarryFlag && !ZeroFlag) {
+            VerifySpeculativeEntryOrFail(cs1, 0xBA78, Signature_BA78_jmp);
+            return unknown_017E_BB32_0D312();
+        }
+        return NearRet();
+    }

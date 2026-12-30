@@ -1,0 +1,8 @@
+    public virtual Action unknown_017E_0A59_02239() {
+        CheckExternalEvents(cs1, 0x0A59);
+        NearCall(cs1, 0x0A5C, unknown_017E_9439_0AC19Entry);
+        DsGlobals.Byte5FFC = 6;
+        NearCall(cs1, 0x0A64, unknown_017E_9B88_0B368Entry);
+        CarryFlag = false;
+        return NearRet();
+    }

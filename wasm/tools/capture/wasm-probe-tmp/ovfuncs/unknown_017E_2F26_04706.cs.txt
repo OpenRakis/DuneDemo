@@ -1,0 +1,39 @@
+    public virtual Action unknown_017E_2F26_04706() {
+        CheckExternalEvents(cs1, 0x2F26);
+        Stack.Push16(DsGlobals.Word3E0C);
+        Stack.Push16(AX);
+        AuxiliaryFlag = false;
+        AH = 0;
+        DI = (ushort)(AX << 1);
+        DI = Alu16.Shl(DI, 1);
+        UInt16[DS, DI + 0x5421] = DX;
+        UInt16[DS, DI + 0x5423] = BX;
+        AX = 0x0026;
+        NearCall(cs1, 0x2F41, unknown_017E_94A7_0AC87Entry);
+        AX = Stack.Pop16();
+        CH = AH;
+        Alu8.Sub(AL, 0x0F);
+        if (AL >= 0x0F) {
+            VerifySpeculativeRunOrFail(cs1, 0x2F48, SpeculativeRun_2F48);
+            AL = Alu8.Sub(AL, 0x0F);
+            DsGlobals.Byte53B2 = AL;
+            VerifySpeculativeEntryOrFail(cs1, 0x2F4D, Signature_2F4D_mov);
+            AL = 0x0F;
+        }
+        NearCall(cs1, 0x2F52, unknown_017E_76AC_08E8CEntry);
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, DirectionFlag) = NearCall(cs1, 0x2F55, () => unknown_017E_129B_02A7B());
+        if (CarryFlag) {
+            VerifySpeculativeRunOrFail(cs1, 0x2F57, SpeculativeRun_2F57);
+            AL = 0x11;
+            BX = Alu16.Add(BX, 0x0035);
+        }
+        AH = CH;
+        AL = Alu8.Shl(AL, 1);
+        Stack.Push16(AX);
+        NearCall(cs1, 0x2F64, unknown_017E_965D_0AE3DEntry);
+        AX = Stack.Pop16();
+        AX = Alu16.Inc(AX);
+        NearCall(cs1, 0x2F69, unknown_017E_9594_0AD74Entry);
+        AX = Stack.Pop16();
+        return unknown_017E_94A7_0AC87();
+    }

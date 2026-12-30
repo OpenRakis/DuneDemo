@@ -1,0 +1,52 @@
+    public virtual Action unknown_017E_A92D_0C10D() {
+        byte flagOperand_A92D = 0;
+        byte flagOperand_A970 = 0;
+        ushort flagOperand_A97A = 0;
+        CheckExternalEvents(cs1, 0xA92D);
+        flagOperand_A92D = DsGlobals.Byte5FE3;
+        Alu8.Sub(flagOperand_A92D, 0);
+        if ((sbyte)flagOperand_A92D >= 0) {
+            return unknown_017E_A92B_0C10B_Asm();
+        }
+        NearCall(cs1, 0xA937, unknown_017E_AE77_0C657Entry);
+        DsGlobals.Byte552B = 0;
+        SI = 0xFFFF;
+        DI = 0xFFFF;
+        while (true) {
+            CheckExternalEvents(cs1, 0xA941);
+            Stack.Push16(DsGlobals.Word54BF);
+            AX = (ushort)(0x0060 - DsGlobals.Word5FE6);
+            AH = 0;
+            (AL, AH) = Div8(divisor: 6, dividend: AX);
+            AL &= 0x0F;
+            DX = (ushort)(DsGlobals.Word5FE4 << 4);
+            DL |= AL;
+            Alu16.Sub(BX, DX);
+            AX = Stack.Pop16();
+            if (BX <= DX) {
+                return unknown_017E_A90D_0C0ED();
+            }
+            Stack.Push16(AX);
+            Stack.Push16(BX);
+            NearCall(cs1, 0xA96C, unknown_017E_A88D_0C06DEntry);
+            BX = Stack.Pop16();
+            AX = Stack.Pop16();
+            if (CarryFlag) {
+                break;
+            }
+            do {
+                CheckExternalEvents(cs1, 0xA97A);
+                flagOperand_A97A = SsUInt16[0x54BF];
+                Alu16.Sub(AX, flagOperand_A97A);
+            } while (AX == flagOperand_A97A);
+        }
+        VerifySpeculativeRunOrFail(cs1, 0xA970, SpeculativeRun_A970);
+        flagOperand_A970 = DsGlobals.Byte552C;
+        Alu8.Sub(flagOperand_A970, 1);
+        if (flagOperand_A970 != 0) {
+            return unknown_017E_A90D_0C0ED();
+        }
+        VerifySpeculativeEntryOrFail(cs1, 0xA977, Signature_A977_call);
+        NearCall(cs1, 0xA97A, unknown_017E_A983_0C163_AsmEntry);
+        throw FailAsUntested("Untested return from call at 017E:A977");
+    }

@@ -1,0 +1,59 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12, bool result13) unknown_017E_82B6_09A96() {
+        ushort result5 = 0;
+        ushort index = 0;
+        ushort word1;
+        ushort index2;
+        CheckExternalEvents(cs1, 0x82B6);
+        SP = Alu16.Sub(SP, 0x0032);
+        BP = SP;
+        AX = Alu16.Shl(AX, 1);
+        SI = UInt16[DS, AX - 0x3BEA];
+        while (true) {
+            CheckExternalEvents(cs1, 0x82C3);
+            (EAX, ECX, EBX, EBP, result5, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x82C6, () => unknown_017E_823B_09A1B());
+            DX = AX;
+            AL = UInt8[DS, result5];
+            SI = (ushort)(result5 + (ushort)(DirectionFlag ? -1 : 1));
+            if (AL == 0xFF) {
+                goto L_82E6;
+            }
+            VerifySpeculativeRunOrFail(cs1, 0x82CD, SpeculativeRun_82CD);
+            Alu8.And(AL, 0x80);
+            if ((AL & 0x80) == 0) {
+                break;
+            }
+            VerifySpeculativeEntryOrFail(cs1, 0x82DB, Signature_82DB_mov);
+            SsUInt16[BP] = DX;
+            VerifySpeculativeEntryOrFail(cs1, 0x82DE, Signature_82DE_mov);
+            SsUInt16[BP + 2] = AX;
+            VerifySpeculativeRunOrFail(cs1, 0x82E1, SpeculativeRun_82E1);
+            BP = Alu16.Add(BP, 4);
+        }
+        VerifySpeculativeRunOrFail(cs1, 0x82D1, SpeculativeRun_82D1);
+        BL = AL;
+        NearCall(cs1, 0x82D6, unknown_017E_823B_09A1B_AsmEntry);
+        throw FailAsUntested("Untested return from call at 017E:82D3");
+    L_82E6:
+        index = SP;
+        Alu16.Sub(index, BP);
+        if (index == BP) {
+            SP += 0x0032;
+            DX = Alu16.Or(DX, DX);
+            SI = index;
+            NearReturn();
+            return (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, ZeroFlag, DirectionFlag);
+        }
+        VerifySpeculativeEntryOrFail(cs1, 0x82EC, Signature_82EC_mov);
+        SsUInt16[BP] = DX;
+        VerifySpeculativeRunOrFail(cs1, 0x82EF, SpeculativeRun_82EF);
+        word1 = UInt16[DS, index];
+        index2 = (ushort)(index + (ushort)(DirectionFlag ? -2 : 2));
+        DX = word1;
+        AX = UInt16[DS, index2];
+        SI = (ushort)(index2 + (ushort)(DirectionFlag ? -2 : 2));
+        BX = AX;
+        AX = UInt16[DS, SI];
+        SI += (ushort)(DirectionFlag ? -2 : 2);
+        NearCall(cs1, 0x82F9, unknown_017E_8260_09A40Entry);
+        throw FailAsUntested("Untested return from call at 017E:82F6");
+    }

@@ -1,0 +1,37 @@
+    public virtual Action unknown_017E_B72F_0CF0F() {
+        CheckExternalEvents(cs1, 0xB72F);
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ParityFlag, AuxiliaryFlag, ZeroFlag, SignFlag, OverflowFlag, DirectionFlag) = NearCall(cs1, 0xB732, () => unknown_017E_84A8_09C88());
+        if (!CarryFlag) {
+            BX = 3;
+            AH = 0x43;
+            NearCall(cs1, 0xB73C, unknown_017E_B6C0_0CEA0Entry);
+            if (!CarryFlag) {
+                CsGlobals.WordB6B9 = DX;
+                AX = 0x4401;
+                BX = Alu16.Xor(BX, BX);
+                NearCall(cs1, 0xB74B, unknown_017E_B6C0_0CEA0Entry);
+                if (!CarryFlag) {
+                    AX = 0x4402;
+                    BX = 1;
+                    NearCall(cs1, 0xB756, unknown_017E_B6C0_0CEA0Entry);
+                    if (!CarryFlag) {
+                        AX = 0x4403;
+                        BX = 2;
+                        NearCall(cs1, 0xB761, unknown_017E_B6C0_0CEA0Entry);
+                        if (CarryFlag) {
+                            goto L_B771;
+                        }
+                        AX = CsGlobals.WordB6B7;
+                        DsGlobals.Word5FDE = AX;
+                        DsGlobals.Word5FDC = 0x4000;
+                        return NearRet();
+                    }
+                }
+            L_B771:
+                VerifySpeculativeRunOrFail(cs1, 0xB771, SpeculativeRun_B771);
+                AH = 0x45;
+                return unknown_017E_B6C0_0CEA0();
+            }
+        }
+        return NearRet();
+    }

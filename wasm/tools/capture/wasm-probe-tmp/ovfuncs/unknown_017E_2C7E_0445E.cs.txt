@@ -1,0 +1,15 @@
+    public virtual Action unknown_017E_2C7E_0445E() {
+        CheckExternalEvents(cs1, 0x2C7E);
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, _, _, DirectionFlag) = NearCall(cs1, 0x2C81, () => unknown_017E_2BEB_043CB());
+        AX = DsGlobals.Word0002;
+        Alu8.Sub(AL, 4);
+        if (AL == 4) {
+            Alu8.Sub(AH, 0x20);
+            if (AH < 0x20) {
+                SI = 0x9418;
+                BP = 0x000C;
+                (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ZeroFlag, DirectionFlag) = NearCall(cs1, 0x2C96, () => unknown_017E_A590_0BD70());
+            }
+        }
+        return NearRet();
+    }

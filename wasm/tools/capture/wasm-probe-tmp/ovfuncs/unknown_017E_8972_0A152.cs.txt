@@ -1,0 +1,23 @@
+    public virtual (ushort result, uint result2, ushort result3, uint result4, uint result5, uint result6, ushort result7, ushort result8, ushort result9, bool result10) unknown_017E_8972_0A152() {
+        ushort index = 0;
+        CheckExternalEvents(cs1, 0x8972);
+        Stack.Push16(BX);
+        index = (ushort)(BX * 8);
+        if ((short)index >= 0) {
+            AX = UInt16[DS, index + 0x63DE];
+            BP = UInt16[DS, index + 0x63E0];
+            BP = Alu16.Shl(BP, 1);
+            BX = Stack.Pop16();
+            NearReturn();
+            return (AX, ECX, DX, EBX, EBP, ESI, DS, FS, GS, DirectionFlag);
+        }
+        BX = index;
+        BX = (ushort)-BX;
+        AX = UInt16[DS, BX + 0x63DE];
+        AX = Alu16.Sub(0, AX);
+        BP = UInt16[DS, BX + 0x63E0];
+        BP = Alu16.Shl(BP, 1);
+        BX = Stack.Pop16();
+        NearReturn();
+        return (AX, ECX, DX, EBX, EBP, ESI, DS, FS, GS, DirectionFlag);
+    }

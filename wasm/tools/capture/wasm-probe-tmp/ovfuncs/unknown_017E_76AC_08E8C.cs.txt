@@ -1,0 +1,54 @@
+    public virtual Action unknown_017E_76AC_08E8C() {
+        ushort index;
+        CheckExternalEvents(cs1, 0x76AC);
+        AH = 0;
+        if (AL >= 0x0D) {
+            VerifySpeculativeEntryOrFail(cs1, 0x76B2, Signature_76B2_jne);
+            if (AL != 0x0D) {
+                VerifySpeculativeRunOrFail(cs1, 0x76C0, SpeculativeRun_76C0);
+                SI = DsGlobals.Word539D;
+                if (AL != 0x0E) {
+                    VerifySpeculativeRunOrFail(cs1, 0x76C8, SpeculativeRun_76C8);
+                    AL = DsGlobals.Byte53B2;
+                    AX <<= 1;
+                    index = AX;
+                    SI = UInt16[DS, index + 0x539F];
+                }
+                VerifySpeculativeRunOrFail(cs1, 0x76D3, SpeculativeRun_76D3);
+                AL = UInt8[DS, SI];
+                Stack.Push16(DX);
+                VerifySpeculativeRunOrFail(cs1, 0x76D6, SpeculativeRun_76D6);
+                (AL, AH) = Div8(divisor: 3, dividend: AX);
+                DL = 0x0F;
+                AH = Alu8.Or(AH, AH);
+                if (AH != 0) {
+                    VerifySpeculativeEntryOrFail(cs1, 0x76E0, Signature_76E0_mov);
+                    DL = 0x11;
+                }
+                while (true) {
+                    CheckExternalEvents(cs1, 0x76E2);
+                    VerifySpeculativeRunOrFail(cs1, 0x76E2, SpeculativeRun_76E2);
+                    if (AL < DL) {
+                        break;
+                    }
+                    VerifySpeculativeRunOrFail(cs1, 0x76E6, SpeculativeRun_76E6);
+                    AL = Alu8.Sub(AL, DL);
+                }
+                VerifySpeculativeRunOrFail(cs1, 0x76EA, SpeculativeRun_76EA);
+                DX = Stack.Pop16();
+                (AL, AH) = (AH, AL);
+                AL += 0x0E;
+                AH++;
+            }
+            else {
+                VerifySpeculativeRunOrFail(cs1, 0x76B4, SpeculativeRun_76B4);
+                DI = DsGlobals.Word10BE;
+                AH = UInt8[DS, DI];
+                AH >>= 1;
+                AH++;
+            }
+        }
+        DsGlobals.Byte540F = AH;
+        AH = Alu8.Xor(AH, AH);
+        return NearRet();
+    }

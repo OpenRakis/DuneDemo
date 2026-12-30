@@ -1,0 +1,5 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, ushort result7, ushort result8, bool result9, bool result10, bool result11, bool result12, bool result13, bool result14, bool result15) unknown_017E_B7B9_0CF99() {
+        CheckExternalEvents(cs1, 0xB7B9);
+        NearReturn();
+        return (EAX, ECX, EDX, EBX, EBP, EDI, FS, GS, CarryFlag, ParityFlag, AuxiliaryFlag, ZeroFlag, SignFlag, OverflowFlag, DirectionFlag);
+    }

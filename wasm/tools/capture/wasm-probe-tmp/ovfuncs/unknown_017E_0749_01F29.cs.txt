@@ -1,0 +1,125 @@
+    public virtual Action unknown_017E_0749_01F29() {
+        byte flagOperand_076A = 0;
+        while (true) {
+            CheckExternalEvents(cs1, 0x0749);
+            AX = 0x0018;
+            ushort targetSegment_074C = DsGlobals.Word448A;
+            ushort targetOffset_074C = DsGlobals.Word4488;
+            if (targetSegment_074C != cs2 || targetOffset_074C != 0x0163) {
+                throw FailAsUntested($"Untested far call target {targetSegment_074C:X4}:{targetOffset_074C:X4} at 017E:074C");
+            }
+            (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = FarCall(cs1, 0x0750, cs2, () => unknown_1CFC_0163_1D123());
+            NearCall(cs1, 0x0753, unknown_017E_A989_0C169Entry);
+            if (ZeroFlag) {
+                break;
+            }
+            ushort targetSegment_0755 = DsGlobals.Word44AA;
+            ushort targetOffset_0755 = DsGlobals.Word44A8;
+            if (targetSegment_0755 != cs2 || targetOffset_0755 != 0x017B) {
+                throw FailAsUntested($"Untested far call target {targetSegment_0755:X4}:{targetOffset_0755:X4} at 017E:0755");
+            }
+            (EAX, ECX, EDX, EBX, EBP, EDI, ES, DS, FS, GS, CarryFlag, ZeroFlag, DirectionFlag) = FarCall(cs1, 0x0759, cs2, () => unknown_1CFC_017B_1D13B());
+            NearCall(cs1, 0x075C, unknown_017E_8499_09C79Entry);
+            SI = 0x0567;
+            (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ZeroFlag, DirectionFlag) = NearCall(cs1, 0x0762, () => unknown_017E_0810_01FF0());
+            while (true) {
+                CheckExternalEvents(cs1, 0x0762);
+                (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, _, DirectionFlag) = NearCall(cs1, 0x0765, () => unknown_017E_080A_01FEA());
+                BX = AX;
+                AX = Alu16.Inc(AX);
+                if (AX == 0) {
+                    break;
+                }
+                NearCall(cs1, 0x0776, unknown_017E_A92D_0C10DEntry);
+                if (CarryFlag) {
+                    goto L_07CD;
+                }
+                (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ZeroFlag, DirectionFlag) = NearCall(cs1, 0x077B, () => unknown_017E_07E7_01FC7());
+                ushort targetSegment_077B = DsGlobals.Word44AA;
+                ushort targetOffset_077B = DsGlobals.Word44A8;
+                if (targetSegment_077B != cs2 || targetOffset_077B != 0x017B) {
+                    throw FailAsUntested($"Untested far call target {targetSegment_077B:X4}:{targetOffset_077B:X4} at 017E:077B");
+                }
+                (EAX, ECX, EDX, EBX, EBP, EDI, ES, DS, FS, GS, CarryFlag, ZeroFlag, DirectionFlag) = FarCall(cs1, 0x077F, cs2, () => unknown_1CFC_017B_1D13B());
+                (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ZeroFlag, DirectionFlag) = NearCall(cs1, 0x0782, () => unknown_017E_080A_01FEA());
+                BP = AX;
+                NearCall(cs1, 0x0787, unknown_017E_93F9_0ABD9Entry);
+                DsGlobals.Byte5410 = Alu8.And(DsGlobals.Byte5410, 0x7F);
+                (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ZeroFlag, DirectionFlag) = NearCall(cs1, 0x078F, () => unknown_017E_2BEB_043CB());
+                (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ZeroFlag, DirectionFlag) = NearCall(cs1, 0x0792, () => unknown_017E_080A_01FEA());
+                BX = AX;
+                NearCall(cs1, 0x0797, unknown_017E_A92D_0C10DEntry);
+                if (CarryFlag) {
+                    goto L_07CD;
+                }
+                (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, _, _, DirectionFlag) = NearCall(cs1, 0x079C, () => unknown_017E_080A_01FEA());
+                AX = Alu16.Or(AX, AX);
+                if ((short)AX >= 0) {
+                    BP = 0x121C;
+                    NearCall(cs1, 0x07A6, unknown_017E_944D_0AC2DEntry);
+                    NearCall(cs1, 0x07A9, unknown_017E_9439_0AC19Entry);
+                    NearCall(cs1, 0x07AC, unknown_017E_2C7E_0445EEntry);
+                }
+                (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, _, _, DirectionFlag) = NearCall(cs1, 0x07AF, () => unknown_017E_93E7_0ABC7());
+                DsGlobals.Byte5410 = Alu8.Or(DsGlobals.Byte5410, 0x80);
+                NearCall(cs1, 0x07B7, unknown_017E_A989_0C169Entry);
+                if (ZeroFlag) {
+                    goto L_07CD;
+                }
+                (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, _, ZeroFlag, DirectionFlag) = NearCall(cs1, 0x07BC, () => unknown_017E_080A_01FEA());
+                CarryFlag = false;
+                switch (AX) {
+                    case 0x08AC:
+                        NearCall(cs1, 0x07BF, unknown_017E_08AC_0208CEntry);
+                        break;
+                    case 0x08D3:
+                        NearCall(cs1, 0x07BF, unknown_017E_08D3_020B3Entry);
+                        break;
+                    case 0x0A22:
+                        NearCall(cs1, 0x07BF, unknown_017E_0A22_02202_AsmEntry);
+                        break;
+                    case 0x0A59:
+                        NearCall(cs1, 0x07BF, unknown_017E_0A59_02239Entry);
+                        break;
+                    case 0x0B37:
+                        NearCall(cs1, 0x07BF, unknown_017E_0B37_02317_AsmEntry);
+                        break;
+                    case 0x0B8C:
+                        NearCall(cs1, 0x07BF, unknown_017E_0B8C_0236CEntry);
+                        break;
+                    case 0x0C21:
+                        NearCall(cs1, 0x07BF, unknown_017E_0C21_02401Entry);
+                        break;
+                    case 0x121C:
+                        NearCall(cs1, 0x07BF, unknown_017E_121C_029FC_AsmEntry);
+                        break;
+                    case 0x405A:
+                        NearCall(cs1, 0x07BF, unknown_017E_405A_0583AEntry);
+                        break;
+                    default:
+                        throw FailAsUntested($"Untested near call target 0x{AX:X4} at 017E:07BD");
+                }
+                if (CarryFlag) {
+                    goto L_07CD;
+                }
+                (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, _, _, DirectionFlag) = NearCall(cs1, 0x07C4, () => unknown_017E_080A_01FEA());
+                AX = Alu16.Or(AX, AX);
+                if (AX == 0) {
+                    continue;
+                }
+                NearCall(cs1, 0x07CB, unknown_017E_A924_0C104Entry);
+                if (CarryFlag) {
+                    goto L_07CD;
+                }
+            }
+            flagOperand_076A = DsGlobals.Byte3EBF;
+            Alu8.And(flagOperand_076A, 0x40);
+            if ((flagOperand_076A & 0x40) != 0) {
+                break;
+            }
+        }
+    L_07CD:
+        VerifySpeculativeRunOrFail(cs1, 0x07CD, SpeculativeRun_07CD);
+        ES = DsGlobals.Word5FEE;
+        throw FailAsUntested("Untested indirect far call at 017E:07D1");
+    }

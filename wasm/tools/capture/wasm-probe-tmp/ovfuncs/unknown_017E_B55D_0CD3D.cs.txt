@@ -1,0 +1,66 @@
+    public virtual Action unknown_017E_B55D_0CD3D() {
+        ushort word1;
+        ushort word2;
+        ushort word3 = 0;
+        bool flag1 = false;
+        CheckExternalEvents(cs1, 0xB55D);
+        Stack.Push16(DX);
+        Stack.Push16(DS);
+        SI = DsGlobals.Word54B2;
+        DS = DsGlobals.Word54B4;
+        SI = (ushort)(CsGlobals.WordB435 + AX << 1);
+        AX = UInt16[DS, SI];
+        AX = Alu16.Or(AX, AX);
+        if (AX != 0) {
+            word1 = AX;
+            word2 = (ushort)(CsGlobals.WordB437 + 1);
+            UInt16[DS, SI + 0x009C] = word2;
+            CsGlobals.WordB437 = word2;
+            word3 = word1;
+            Stack.Push16(DI);
+            Stack.Push16(ES);
+            BX = word3;
+            DX = word3;
+            CX = Alu16.Xor(CX, CX);
+            do {
+                CheckExternalEvents(cs1, 0xB58B);
+                AX = word3;
+                CX += 0x0400;
+                flag1 = (AX & 0x8000) != 0;
+                AX <<= 1;
+                if (flag1) {
+                    goto L_B5AE;
+                }
+                SI = (ushort)(AX - 2);
+                DX++;
+                word3 = UInt16[DS, SI];
+                Alu16.Sub(word3, DX);
+            } while (word3 == DX);
+            AX = word3;
+            flag1 = (AX & 0x8000) != 0;
+            AX <<= 1;
+            if (!flag1) {
+                VerifySpeculativeRunOrFail(cs1, 0xB5A3, SpeculativeRun_B5A3);
+                AX = Alu16.Shr(AX, 1);
+                Stack.Push16(AX);
+                VerifySpeculativeEntryOrFail(cs1, 0xB5A6, Signature_B5A6_call);
+                NearCall(cs1, 0xB5A9, unknown_017E_B5C1_0CDA1Entry);
+                throw FailAsUntested("Untested return from call at 017E:B5A6");
+            }
+        L_B5AE:
+            AX = (ushort)((short)AX >> 1);
+            CX = Alu16.Add(CX, AX);
+            NearCall(cs1, 0xB5B5, unknown_017E_B5C1_0CDA1Entry);
+            CX = DI;
+            ES = Stack.Pop16();
+            DI = Stack.Pop16();
+            Stack.Push16(FlagRegister16);
+            CX -= DI;
+            FlagRegister16 = Stack.Pop16();
+            CheckExternalEvents(cs1, 0xB5BD);
+            CarryFlag = !CarryFlag;
+        }
+        DS = Stack.Pop16();
+        DX = Stack.Pop16();
+        return NearRet();
+    }

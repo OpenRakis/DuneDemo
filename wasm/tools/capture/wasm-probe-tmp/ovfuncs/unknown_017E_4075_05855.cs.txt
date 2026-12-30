@@ -1,0 +1,22 @@
+    public virtual Action unknown_017E_4075_05855() {
+        CheckExternalEvents(cs1, 0x4075);
+        SI = DsGlobals.Word54A9;
+        DsGlobals.Word54A9 = Alu16.Add(DsGlobals.Word54A9, 8);
+        Stack.Push16(SI);
+        NearCall(cs1, 0x4082, unknown_017E_97AA_0AF8AEntry);
+        NearCall(cs1, 0x4085, unknown_017E_409E_0587EEntry);
+        AL = DsGlobals.Byte54A7;
+        Alu8.Sub(AL, 0x16);
+        if (AL >= 0x16) {
+            Alu8.Sub(AL, 0x18);
+            if (AL >= 0x18) {
+                Alu8.Sub(AL, 0x25);
+                if (AL < 0x25) {
+                    NearCall(cs1, 0x4097, unknown_017E_409E_0587EEntry);
+                }
+            }
+            NearCall(cs1, 0x409A, unknown_017E_409E_0587EEntry);
+        }
+        SI = Stack.Pop16();
+        return unknown_017E_9849_0B029();
+    }

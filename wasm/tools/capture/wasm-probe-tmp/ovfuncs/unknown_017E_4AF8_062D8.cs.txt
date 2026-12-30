@@ -1,0 +1,37 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12) unknown_017E_4AF8_062D8() {
+        CheckExternalEvents(cs1, 0x4AF8);
+        BX = AX;
+        BL += 0x20;
+        BH = (byte)(BL & 0x7F);
+        if (BH < 0x40) {
+            BL = Alu8.Or(BL, BL);
+            BX = 0xFFE0;
+            if (SignFlag) {
+                VerifySpeculativeRunOrFail(cs1, 0x4B21, SpeculativeRun_4B21);
+                AL -= 0x80;
+                AL = (byte)-AL;
+                BX = 0x0020;
+                SetStatusFlags(carry: true, parity: false, auxiliary: false, zero: false, sign: false, overflow: false);
+            }
+            AX = (ushort)(short)(sbyte)AL;
+            DX = AX;
+            NearReturn();
+            return (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag);
+        }
+        VerifySpeculativeRunOrFail(cs1, 0x4B07, SpeculativeRun_4B07);
+        DX = 0x0020;
+        AL -= 0x40;
+        BL = Alu8.Or(BL, BL);
+        if ((sbyte)BL < 0) {
+            VerifySpeculativeRunOrFail(cs1, 0x4B10, SpeculativeRun_4B10);
+            DX = 0xFFE0;
+            AL -= 0x80;
+            AL = Alu8.Sub(0, AL);
+            CarryFlag = AL != 0;
+        }
+        VerifySpeculativeRunOrFail(cs1, 0x4B16, SpeculativeRun_4B16);
+        AX = (ushort)(short)(sbyte)AL;
+        BX = AX;
+        NearReturn();
+        return (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag);
+    }

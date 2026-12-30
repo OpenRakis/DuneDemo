@@ -1,0 +1,4 @@
+    public virtual Action unknown_017E_7E4E_0962E_Asm() {
+        (EAX, ECX, EDX, EBX, SI, ES, DS, FS, GS, DirectionFlag) = unknown_017E_7E4E_0962E();
+        return Returned;
+    }

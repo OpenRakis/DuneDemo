@@ -1,0 +1,42 @@
+    public virtual void unknown_017E_A117_0B8F7() {
+        byte flagOperand_A11D = 0;
+        CheckExternalEvents(cs1, 0xA117);
+        VerifySpeculativeEntryOrFail(cs1, 0xA117, Signature_A117_push);
+        Stack.Push16(BX);
+        VerifySpeculativeEntryOrFail(cs1, 0xA118, Signature_A118_push);
+        Stack.Push16(CX);
+        VerifySpeculativeEntryOrFail(cs1, 0xA119, Signature_A119_push);
+        Stack.Push16(DX);
+        VerifySpeculativeEntryOrFail(cs1, 0xA11A, Signature_A11A_push);
+        Stack.Push16(SI);
+        VerifySpeculativeEntryOrFail(cs1, 0xA11B, Signature_A11B_push);
+        Stack.Push16(DI);
+        VerifySpeculativeEntryOrFail(cs1, 0xA11C, Signature_A11C_push);
+        Stack.Push16(BP);
+        VerifySpeculativeRunOrFail(cs1, 0xA11D, SpeculativeRun_A11D);
+        flagOperand_A11D = DsGlobals.Byte53BA;
+        Alu8.Sub(flagOperand_A11D, 0);
+        if (flagOperand_A11D == 0) {
+            VerifySpeculativeEntryOrFail(cs1, 0xA12B, Signature_A12B_call);
+            NearCall(cs1, 0xA12E, unknown_017E_A023_0B803_AsmEntry);
+            throw FailAsUntested("Untested return from call at 017E:A12B");
+        }
+        VerifySpeculativeRunOrFail(cs1, 0xA124, SpeculativeRun_A124);
+        CL = DsGlobals.Byte53BB;
+        VerifySpeculativeRunOrFail(cs1, 0xA1DA, SpeculativeRun_A1DA);
+        AL = CL;
+        byte temp_A1DC = CL;
+        CL = DsGlobals.Byte60B0;
+        DsGlobals.Byte60B0 = temp_A1DC;
+        VerifySpeculativeRunOrFail(cs1, 0xA1E0, SpeculativeRun_A1E0);
+        Alu8.Sub(AL, CL);
+        if (AL == CL) {
+            VerifySpeculativeRunOrFail(cs1, 0xA20D, SpeculativeRun_A20D);
+            (BP, DI, SI, DX, CX, BX) = Stack.Restore6();
+            NearReturn();
+            return;
+        }
+        VerifySpeculativeEntryOrFail(cs1, 0xA1E4, Signature_A1E4_call);
+        NearCall(cs1, 0xA1E7, unknown_017E_A720_0BF00_AsmEntry);
+        throw FailAsUntested("Untested return from call at 017E:A1E4");
+    }

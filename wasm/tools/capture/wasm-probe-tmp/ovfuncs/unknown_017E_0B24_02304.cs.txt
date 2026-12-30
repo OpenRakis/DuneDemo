@@ -1,0 +1,11 @@
+    public virtual Action unknown_017E_0B24_02304() {
+        CheckExternalEvents(cs1, 0x0B24);
+        BL = 0x0B;
+        NearCall(cs1, 0x0B29, unknown_017E_09D4_021B4Entry);
+        AX = 7;
+        DX = 0x0013;
+        BX = 0x004A;
+        NearCall(cs1, 0x0B35, unknown_017E_9594_0AD74Entry);
+        CarryFlag = false;
+        return NearRet();
+    }

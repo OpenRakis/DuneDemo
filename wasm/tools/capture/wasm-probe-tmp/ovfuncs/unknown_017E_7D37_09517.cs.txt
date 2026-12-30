@@ -1,0 +1,90 @@
+    public virtual Action unknown_017E_7D37_09517() {
+        byte byte1 = 0;
+        byte flagOperand_7D4D = 0;
+        ushort flagOperand_7D77 = 0;
+        ushort flagOperand_7DA2 = 0;
+        ushort flagOperand_7D62 = 0;
+        byte flagOperand_A6D5 = 0;
+        CheckExternalEvents(cs1, 0x7D37);
+        NearCall(cs1, 0x7D3A, unknown_017E_76F8_08ED8Entry);
+        AL = DsGlobals.Byte5410;
+        AL = Alu8.Or(AL, AL);
+        if ((sbyte)AL < 0) {
+            Alu8.And(AL, 0x10);
+            if ((AL & 0x10) == 0) {
+                SI = DsGlobals.Word5405;
+                ES = DsGlobals.Word5FD9;
+                while (true) {
+                    CheckExternalEvents(cs1, 0x7D4D);
+                    flagOperand_7D4D = UInt8[ES, SI];
+                    Alu8.Sub(flagOperand_7D4D, 0xFF);
+                    if (flagOperand_7D4D != 0xFF) {
+                        goto L_7D53;
+                    }
+                    flagOperand_7D77 = DsGlobals.Word540D;
+                    Alu16.Sub(flagOperand_7D77, 0);
+                    if ((short)flagOperand_7D77 < 0) {
+                        break;
+                    }
+                    SI = DsGlobals.Word5409;
+                    ES = DsGlobals.Word5FD9;
+                    (EAX, ECX, EDX, EBX, EBP, SI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x7D89, () => unknown_017E_7D00_094E0());
+                    SI = Alu16.Add(SI, UInt16[ES, BP + SI]);
+                    (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x7D8F, () => unknown_017E_7D1D_094FD());
+                    DsGlobals.Word5405 = SI;
+                }
+                VerifySpeculativeEntryOrFail(cs1, 0x7D95, Signature_7D95_or);
+                DsGlobals.Byte5410 |= 0x10;
+            }
+            VerifySpeculativeRunOrFail(cs1, 0x7D9A, SpeculativeRun_7D9A);
+            SI = DsGlobals.Word5405;
+            ES = DsGlobals.Word5FD9;
+            flagOperand_7DA2 = DsGlobals.Word540D;
+            Alu16.Sub(flagOperand_7DA2, 0);
+            if ((short)flagOperand_7DA2 <= 0) {
+                VerifySpeculativeRunOrFail(cs1, 0x7DA9, SpeculativeRun_7DA9);
+                byte1 = DsGlobals.Byte540F;
+                BX = 0x0F18;
+                if (byte1 == 0) {
+                    VerifySpeculativeRunOrFail(cs1, 0x7DB3, SpeculativeRun_7DB3);
+                    byte1 = 5;
+                    BX = 0x0F38;
+                }
+                VerifySpeculativeRunOrFail(cs1, 0x7DB8, SpeculativeRun_7DB8);
+                AL = byte1;
+                AL--;
+                AH = 0;
+                AX <<= 1;
+                BP = AX;
+                BP += DsGlobals.Word53E4;
+                SI = DsGlobals.Word5409;
+                ES = DsGlobals.Word5FD9;
+                SI = Alu16.Add(SI, UInt16[ES, BP + SI]);
+                NearCall(cs1, 0x7DD2, unknown_017E_AFDD_0C7BD_AsmEntry);
+                throw FailAsUntested("Untested return from call at 017E:7DCF");
+            }
+        L_7D53:
+            DsGlobals.Word540D = Alu16.Dec(DsGlobals.Word540D);
+            DsGlobals.Word5407 = SI;
+            NearCall(cs1, 0x7D5E, unknown_017E_7E10_095F0Entry);
+            DsGlobals.Word5405 = SI;
+            flagOperand_7D62 = DsGlobals.Word5E53;
+            Alu16.Sub(flagOperand_7D62, 0x013F);
+            if (flagOperand_7D62 == 0x013F) {
+                return NearRet();
+            }
+            SI = 0x5E53;
+            (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x7D70, () => unknown_017E_A6E2_0BEC2());
+            NearCall(cs1, 0x7D73, unknown_017E_9849_0B029Entry);
+            flagOperand_A6D5 = DsGlobals.Byte6010;
+            Alu8.Sub(flagOperand_A6D5, 0);
+            if ((sbyte)flagOperand_A6D5 >= 0) {
+                return unknown_017E_A719_0BEF9_Asm();
+            }
+            VerifySpeculativeEntryOrFail(cs1, 0xA6DC, Signature_A6DC_inc);
+            DsGlobals.Byte6010 = Alu8.Inc(DsGlobals.Byte6010);
+            VerifySpeculativeEntryOrFail(cs1, 0xA6E0, Signature_A6E0_jmp);
+            return unknown_017E_A738_0BF18_Asm();
+        }
+        return NearRet();
+    }

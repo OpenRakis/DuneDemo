@@ -1,0 +1,44 @@
+    public virtual void unknown_017E_A806_0BFE6() {
+        CheckExternalEvents(cs1, 0xA806);
+        VerifySpeculativeRunOrFail(cs1, 0xA806, SpeculativeRun_A806);
+        DX = 0x0201;
+        Stack.Push16(FlagRegister16);
+        VerifySpeculativeRunOrFail(cs1, 0xA80A, SpeculativeRun_A80A);
+        InterruptFlag = false;
+        JoystickPorts.WritePositionAndStatus(AL);
+        VerifySpeculativeRunOrFail(cs1, 0xA80C, SpeculativeRun_A80C);
+        BX = Alu16.Xor(BX, BX);
+        CX = 0;
+        DI = 0x0800;
+        do {
+            CheckExternalEvents(cs1, 0xA813);
+            VerifySpeculativeEntryOrFail(cs1, 0xA813, Signature_A813_in);
+            AL = In8(DX);
+            VerifySpeculativeRunOrFail(cs1, 0xA814, SpeculativeRun_A814);
+            AH = AL;
+            AH >>= 1;
+            AX &= 0x0101;
+            if (AX == 0) {
+                goto L_A82F;
+            }
+            VerifySpeculativeRunOrFail(cs1, 0xA81D, SpeculativeRun_A81D);
+            CL += AL;
+            CH = (byte)(CH + (CL < AL ? 1 : 0));
+            BL = Alu8.Add(BL, AH);
+            BH = Alu8.Adc(BH, 0);
+            DI = Alu16.Dec(DI);
+        } while (DI != 0);
+        VerifySpeculativeEntryOrFail(cs1, 0xA82A, Signature_A82A_and);
+        DsGlobals.Byte3EBF &= 0xF7;
+    L_A82F:
+        VerifySpeculativeEntryOrFail(cs1, 0xA82F, Signature_A82F_in);
+        AL = In8(DX);
+        VerifySpeculativeEntryOrFail(cs1, 0xA830, Signature_A830_popf);
+        FlagRegister16 = Stack.Pop16();
+        CheckExternalEvents(cs1, 0xA831);
+        VerifySpeculativeRunOrFail(cs1, 0xA831, SpeculativeRun_A831);
+        DX = CX;
+        AL = (byte)~AL;
+        NearReturn();
+        return;
+    }

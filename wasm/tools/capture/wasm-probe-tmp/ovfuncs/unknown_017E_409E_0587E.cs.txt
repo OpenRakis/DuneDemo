@@ -1,0 +1,39 @@
+    public virtual Action unknown_017E_409E_0587E() {
+        ushort index;
+        ushort index2 = 0;
+        ushort word1;
+        CheckExternalEvents(cs1, 0x409E);
+        Stack.Push16(DsGlobals.Word5FD7);
+        Stack.Push16(DsGlobals.Word5FD9);
+        index = DsGlobals.Word54A9;
+        AX = UInt16[DS, index];
+        index2 = (ushort)(index + (ushort)(DirectionFlag ? -2 : 2));
+        Alu16.Sub(AX, 0x002C);
+        if (AX >= 0x002C) {
+            Stack.Push16(AX);
+            word1 = (ushort)(DsGlobals.Word53EE + 2);
+            DsGlobals.Word5FD7 = word1;
+            AX = DsGlobals.Word53F0;
+            DsGlobals.Word5FD9 = AX;
+            AX = Stack.Pop16();
+            AL = Alu8.Sub(AL, 0x2D);
+        }
+        BX = AX;
+        word1 = UInt16[DS, index2];
+        index = (ushort)(index2 + (ushort)(DirectionFlag ? -2 : 2));
+        DX = word1;
+        AX = UInt16[DS, index];
+        SI = (ushort)(index + (ushort)(DirectionFlag ? -2 : 2));
+        (BX, AX) = (AX, BX);
+        DsGlobals.Word54A9 = SI;
+        NearCall(cs1, 0x40D1, unknown_017E_9594_0AD74Entry);
+        ushort popStackCheck_40D1 = Stack.Peek16(0);
+        ushort popDestinationCheck_40D1 = DsGlobals.Word5FD9;
+        ushort poppedValue_40D1 = Stack.Pop16();
+        DsGlobals.Word5FD9 = poppedValue_40D1;
+        ushort popStackCheck_40D5 = Stack.Peek16(0);
+        ushort popDestinationCheck_40D5 = DsGlobals.Word5FD7;
+        ushort poppedValue_40D5 = Stack.Pop16();
+        DsGlobals.Word5FD7 = poppedValue_40D5;
+        return NearRet();
+    }

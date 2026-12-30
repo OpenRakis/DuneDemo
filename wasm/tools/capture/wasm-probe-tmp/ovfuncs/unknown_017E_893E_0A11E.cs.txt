@@ -1,0 +1,24 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, ushort result5, uint result6, ushort result7, ushort result8, ushort result9, ushort result10, bool result11) unknown_017E_893E_0A11E() {
+        ushort word1 = 0;
+        CheckExternalEvents(cs1, 0x893E);
+        Stack.Push16(CX);
+        word1 = (ushort)(CX >> 1);
+        BX -= word1;
+        Alu16.Sub(BX, 0xFF9E);
+        if ((short)BX < -0x0062) {
+            VerifySpeculativeEntryOrFail(cs1, 0x894A, Signature_894A_mov);
+            BX = 0xFF9E;
+        }
+        SI = 0x66F6;
+        do {
+            CheckExternalEvents(cs1, 0x8950);
+            Stack.Push16(AX);
+            (CX, EDX, BX, EBP, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x8954, () => unknown_017E_890D_0A0ED());
+            AX = Stack.Pop16();
+            BX = Alu16.Inc(BX);
+            CX--;
+        } while (CX != 0);
+        CX = Stack.Pop16();
+        NearReturn();
+        return (ECX, EDX, EBX, EBP, 0x66F6, EDI, ES, DS, FS, GS, DirectionFlag);
+    }

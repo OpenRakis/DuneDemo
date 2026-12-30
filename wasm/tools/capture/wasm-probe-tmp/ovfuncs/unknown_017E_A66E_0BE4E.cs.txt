@@ -1,0 +1,8 @@
+    public virtual Action unknown_017E_A66E_0BE4E() {
+        CheckExternalEvents(cs1, 0xA66E);
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0xA671, () => unknown_017E_A720_0BF00());
+        DsGlobals.Word5FFF = DX;
+        DsGlobals.Word6001 = BX;
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, DirectionFlag) = NearCall(cs1, 0xA67C, () => unknown_017E_A64E_0BE2E());
+        return unknown_017E_A738_0BF18_Asm();
+    }

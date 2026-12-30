@@ -1,0 +1,16 @@
+    public virtual Action unknown_017E_2C75_04455() {
+    entrydispatcher:
+        CheckExternalEvents(cs1, 0x2C75);
+        DX += 0x0046;
+        BX = Alu16.Add(BX, 0x000A);
+        CX--;
+        if (CX != 0) {
+            if (JumpDispatcher.Jump(unknown_017E_2C6C_0444CEntry, 0x0000)) {
+                goto entrydispatcher;
+            }
+            return JumpDispatcher.RequiredJumpAsmReturn;
+        }
+        else {
+            return unknown_017E_2C7D_0445D_Asm();
+        }
+    }

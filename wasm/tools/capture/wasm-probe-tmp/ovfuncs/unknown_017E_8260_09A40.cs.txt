@@ -1,0 +1,6 @@
+    public virtual Action unknown_017E_8260_09A40() {
+        CheckExternalEvents(cs1, 0x8260);
+        VerifySpeculativeRunOrFail(cs1, 0x8260, SpeculativeRun_8260);
+        BX &= 0x001F;
+        throw FailAsUntested("Untested indirect jump at 017E:8263");
+    }

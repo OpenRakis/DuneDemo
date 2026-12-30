@@ -1,0 +1,16 @@
+    public virtual Action unknown_017E_A90D_0C0ED() {
+        byte flagOperand_A910 = 0;
+        CheckExternalEvents(cs1, 0xA90D);
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0xA910, () => unknown_017E_A983_0C163());
+        flagOperand_A910 = DsGlobals.Byte3977;
+        Alu8.Sub(flagOperand_A910, 0);
+        if (flagOperand_A910 != 0) {
+            NearCall(cs1, 0xA91D, unknown_017E_AE8A_0C66AEntry);
+            Alu8.Sub(DsGlobals.Byte552C, 1);
+            CarryFlag = !CarryFlag;
+            return NearRet();
+        }
+        VerifySpeculativeEntryOrFail(cs1, 0xA917, Signature_A917_call);
+        NearCall(cs1, 0xA91A, unknown_017E_ADDC_0C5BC_AsmEntry);
+        throw FailAsUntested("Untested return from call at 017E:A917");
+    }

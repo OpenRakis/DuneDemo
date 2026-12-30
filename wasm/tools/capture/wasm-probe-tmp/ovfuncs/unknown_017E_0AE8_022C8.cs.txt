@@ -1,0 +1,6 @@
+    public virtual Action unknown_017E_0AE8_022C8() {
+        CheckExternalEvents(cs1, 0x0AE8);
+        DsGlobals.Word0010 = 0;
+        DX = 0x2001;
+        return unknown_017E_0AF1_022D1();
+    }

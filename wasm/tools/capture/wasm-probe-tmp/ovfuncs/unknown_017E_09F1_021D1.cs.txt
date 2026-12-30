@@ -1,0 +1,30 @@
+    public virtual Action unknown_017E_09F1_021D1() {
+        byte flagOperand_09F1 = 0;
+        CheckExternalEvents(cs1, 0x09F1);
+        flagOperand_09F1 = DsGlobals.Byte51E1;
+        Alu8.Sub(flagOperand_09F1, 0);
+        if (flagOperand_09F1 == 0) {
+            AL = DsGlobals.Byte51E0;
+            AX++;
+            Alu8.Sub(AL, 0x0B);
+            if (AL == 0x0B) {
+                AX = 9;
+                return unknown_017E_94A7_0AC87();
+            }
+            Alu8.Sub(AL, 0x0E);
+            if (AL == 0x0E) {
+                return NearRet();
+            }
+            AH = 0x0A;
+            Alu8.Sub(AL, 0x0D);
+            if (AL != 0x0D) {
+                AH = 0x1E;
+            }
+            DsGlobals.Byte51E1 = AH;
+            BL = AL;
+            NearCall(cs1, 0x0A15, unknown_017E_09EB_021CBEntry);
+            (AH, EDX, EBX, EBP, SI, DI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x0A18, () => unknown_017E_2BCB_043AB());
+        }
+        NearCall(cs1, 0x0A1B, unknown_017E_2B48_04328Entry);
+        return NearRet();
+    }

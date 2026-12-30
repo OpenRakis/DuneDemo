@@ -1,0 +1,13 @@
+    public virtual Action unknown_017E_2C6C_0444C() {
+    entrydispatcher:
+        CheckExternalEvents(cs1, 0x2C6C);
+        Stack.Save(CX, BX, DX);
+        NearCall(cs1, 0x2C72, unknown_017E_2CAB_0448BEntry);
+        DX = Stack.Pop16();
+        BX = Stack.Pop16();
+        CX = Stack.Pop16();
+        if (JumpDispatcher.Jump(unknown_017E_2C75_04455Entry, 0x0000)) {
+            goto entrydispatcher;
+        }
+        return JumpDispatcher.RequiredJumpAsmReturn;
+    }

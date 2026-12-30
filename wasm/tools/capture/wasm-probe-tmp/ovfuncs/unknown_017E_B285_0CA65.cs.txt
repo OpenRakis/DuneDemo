@@ -1,0 +1,13 @@
+    public virtual Action unknown_017E_B285_0CA65() {
+        CheckExternalEvents(cs1, 0xB285);
+        Stack.Push16(AX);
+        PitPorts.WriteControlWord(0x36);
+        AL = PitPorts.ReadChannel0Data();
+        AH = AL;
+        AL = PitPorts.ReadChannel0Data();
+        (AH, AL) = (AL, AH);
+        CsGlobals.WordB29F = AX;
+        CsGlobals.ByteB2A1 = Alu8.Inc(CsGlobals.ByteB2A1);
+        AX = Stack.Pop16();
+        return unknown_017E_B8DF_0D0BF();
+    }

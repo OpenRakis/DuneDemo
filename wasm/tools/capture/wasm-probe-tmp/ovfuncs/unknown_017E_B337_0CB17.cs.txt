@@ -1,0 +1,62 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, ushort result5, ushort result6, ushort result7, bool result8, bool result9, bool result10, bool result11, bool result12, bool result13, bool result14) unknown_017E_B337_0CB17() {
+        byte byte1;
+        ushort word1;
+        CheckExternalEvents(cs1, 0xB337);
+        AX = 0x3533;
+        (BX, ES) = ServiceCall(Dos, () => Dos.ReadInterruptVector(0x33));
+        AX = ES;
+        AX = Alu16.Or(AX, BX);
+        if (AX != 0) {
+            AX = 0;
+            InterruptCall(cs1, 0xB347, 0x33);
+            AX = Alu16.Inc(AX);
+            if (AX == 0) {
+                CX = 0;
+                DX = Alu16.Xor(DX, DX);
+                AX = 4;
+                InterruptCall(cs1, 0xB353, 0x33);
+                do {
+                    CheckExternalEvents(cs1, 0xB353);
+                    DsGlobals.Byte3C10 = Alu8.Inc(DsGlobals.Byte3C10);
+                    if (SignFlag) {
+                        break;
+                    }
+                    byte1 = DsGlobals.Byte3C10;
+                    word1 = Alu16.Shl(1, (int)byte1);
+                    CX = word1;
+                    AX = 4;
+                    InterruptCall(cs1, 0xB369, 0x33);
+                    AX = 3;
+                    InterruptCall(cs1, 0xB36E, 0x33);
+                } while (CX == 0);
+                do {
+                    CheckExternalEvents(cs1, 0xB370);
+                    DsGlobals.Byte3C11 = Alu8.Inc(DsGlobals.Byte3C11);
+                    if (SignFlag) {
+                        break;
+                    }
+                    CL = DsGlobals.Byte3C11;
+                    DX = Alu16.Shl(1, (int)CL);
+                    AX = 4;
+                    InterruptCall(cs1, 0xB384, 0x33);
+                    AX = 3;
+                    InterruptCall(cs1, 0xB389, 0x33);
+                    DX = Alu16.Or(DX, DX);
+                } while (DX == 0);
+                DsGlobals.Word3C10 = Alu16.And(DsGlobals.Word3C10, 0x7F7F);
+                CX = DsGlobals.Word3C10;
+                word1 = Alu16.Shr(0x0010, (int)CL);
+                byte1 = CH;
+                DX = Alu16.Shr(0x0010, (int)byte1);
+                CX = word1;
+                AX = 0x000F;
+                Stack.Push16(DX);
+                InterruptCall(cs1, 0xB3AA, 0x33);
+                DX = Stack.Pop16();
+                AX = 0x0013;
+                InterruptCall(cs1, 0xB3B0, 0x33);
+            }
+        }
+        NearReturn();
+        return (ECX, EDX, EBX, EBP, DS, FS, GS, CarryFlag, ParityFlag, AuxiliaryFlag, ZeroFlag, SignFlag, OverflowFlag, DirectionFlag);
+    }

@@ -1,0 +1,7 @@
+    public virtual Action unknown_017E_084F_0202F() {
+        CheckExternalEvents(cs1, 0x084F);
+        NearCall(cs1, 0x0852, unknown_017E_83C7_09BA7Entry);
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ZeroFlag, DirectionFlag) = NearCall(cs1, 0x0855, () => unknown_017E_940F_0ABEF());
+        SI = 0x14C2;
+        return unknown_017E_0858_02038();
+    }

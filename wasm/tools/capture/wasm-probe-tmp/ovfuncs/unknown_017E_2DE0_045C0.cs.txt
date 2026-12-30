@@ -1,0 +1,187 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, ushort result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12) unknown_017E_2DE0_045C0() {
+        byte byte1;
+        ushort index;
+        ushort word1;
+        ushort word2 = 0;
+        ushort word3 = 0;
+        ushort result5 = 0;
+        ushort word4;
+        ushort word5 = 0;
+        byte flagOperand_2EA2 = 0;
+        CheckExternalEvents(cs1, 0x2DE0);
+        DsGlobals.Word3ACB = 0x66F6;
+        Stack.Push16(DS);
+        ES = Stack.Pop16();
+        byte1 = UInt8[DS, SI - 2];
+        DsGlobals.Byte5416 = byte1;
+        AL = UInt8[DS, SI - 1];
+        DsGlobals.Byte5415 = AL;
+        byte1 = UInt8[DS, SI];
+        index = (ushort)(SI + (ushort)(DirectionFlag ? -1 : 1));
+        AX = (ushort)((ushort)(short)(sbyte)byte1 << 4);
+        DsGlobals.Word3ACD = AX;
+        byte1 = UInt8[DS, index];
+        SI = (ushort)(index + (ushort)(DirectionFlag ? -1 : 1));
+        AX = (ushort)((ushort)(short)(sbyte)byte1 << 3);
+        AX = Alu16.Shl(AX, 1);
+        DsGlobals.Word3ACF = AX;
+        word1 = UInt16[DS, SI];
+        index = (ushort)(SI + (ushort)(DirectionFlag ? -2 : 2));
+        word2 = word1;
+        AX = UInt16[DS, index];
+        SI = (ushort)(index + (ushort)(DirectionFlag ? -2 : 2));
+        word3 = AX;
+        DsGlobals.Word5417 = word2;
+        DsGlobals.Word5419 = word3;
+        do {
+            CheckExternalEvents(cs1, 0x2E1C);
+            DX = word2;
+            BX = word3;
+            AX = UInt16[DS, SI];
+            index = (ushort)(SI + (ushort)(DirectionFlag ? -2 : 2));
+            Stack.Push16(AX);
+            AX = Alu16.And(AX, 0x3FFF);
+            DI = AX;
+            AX = UInt16[DS, index];
+            SI = (ushort)(index + (ushort)(DirectionFlag ? -2 : 2));
+            CX = AX;
+            (EAX, CX, EDX, EBP, SI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x2E29, () => unknown_017E_2FFD_047DD());
+            word2 = DI;
+            word3 = CX;
+            AX = Stack.Pop16();
+            Alu16.And(AX, 0x4000);
+        } while ((AX & 0x4000) == 0);
+        DsGlobals.Word541B = DI;
+        DsGlobals.Word541D = CX;
+        DX = DsGlobals.Word5417;
+        BX = DsGlobals.Word5419;
+        DsGlobals.Word3ACB = 0x66F8;
+        Alu16.And(AX, 0x8000);
+        if ((AX & 0x8000) != 0) {
+            goto L_2E68;
+        }
+        do {
+            CheckExternalEvents(cs1, 0x2E4E);
+            AX = UInt16[DS, SI];
+            index = (ushort)(SI + (ushort)(DirectionFlag ? -2 : 2));
+            Stack.Push16(AX);
+            AX = Alu16.And(AX, 0x3FFF);
+            DI = AX;
+            AX = UInt16[DS, index];
+            SI = (ushort)(index + (ushort)(DirectionFlag ? -2 : 2));
+            CX = AX;
+            (EAX, CX, EDX, EBP, SI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x2E5B, () => unknown_017E_2FFD_047DD());
+            DX = DI;
+            BX = CX;
+            AX = Stack.Pop16();
+            AX = Alu16.Or(AX, AX);
+        } while ((short)AX >= 0);
+        DX = DI;
+        BX = CX;
+    L_2E68:
+        DI = DsGlobals.Word541B;
+        CX = DsGlobals.Word541D;
+        (EAX, CX, EDX, EBP, result5, EDI, _, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x2E73, () => unknown_017E_2FFD_047DD());
+        ES = DsGlobals.Word5FF0;
+        Stack.Push16(result5);
+        BX = DsGlobals.Word5419;
+        word4 = (ushort)(DsGlobals.Word541D - BX);
+        word5 = 0x66F6;
+        CX = word4;
+        BP = 0;
+        AH = (byte)(DsGlobals.Byte5415 & 0x3E);
+        if (AH != 0) {
+            BP = 1;
+        }
+        AL = 2;
+        DsGlobals.Word3AD1 = AX;
+        AH = DsGlobals.Byte5416;
+        AL = 0;
+        flagOperand_2EA2 = DsGlobals.Byte5415;
+        Alu8.And(flagOperand_2EA2, 1);
+        if ((flagOperand_2EA2 & 1) != 0) {
+            goto L_2ED7;
+        }
+        do {
+            CheckExternalEvents(cs1, 0x2EA9);
+            SI = word5;
+            Stack.Push16(CX);
+            Stack.Push16(AX);
+            word1 = UInt16[DS, SI];
+            index = (ushort)(SI + (ushort)(DirectionFlag ? -2 : 2));
+            DX = word1;
+            AX = UInt16[DS, index];
+            word5 = (ushort)(index + (ushort)(DirectionFlag ? -2 : 2));
+            CX = AX;
+            AX = Stack.Pop16();
+            if (DX >= CX) {
+                (DX, CX) = (CX, DX);
+            }
+            CX++;
+            CX = Alu16.Sub(CX, DX);
+            if (CX != 0) {
+                Stack.Push16(word5);
+                Stack.Push16(BX);
+                SI = DsGlobals.Word3AD1;
+                DI = DsGlobals.Word3ACD;
+                ushort targetSegment_2EC7 = DsGlobals.Word4496;
+                ushort targetOffset_2EC7 = DsGlobals.Word4494;
+                if (targetSegment_2EC7 != cs2 || targetOffset_2EC7 != 0x016C) {
+                    throw FailAsUntested($"Untested far call target {targetSegment_2EC7:X4}:{targetOffset_2EC7:X4} at 017E:2EC7");
+                }
+                (AX, EDX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = FarCall(cs1, 0x2ECB, cs2, () => unknown_1CFC_016C_1D12C());
+                (BX, word5) = Stack.Restore2();
+            }
+            AX = Alu16.Add(AX, DsGlobals.Word3ACF);
+            BX = Alu16.Inc(BX);
+            CX = Stack.Pop16();
+            CX--;
+        } while (CX != 0);
+        SI = Stack.Pop16();
+        NearReturn();
+        return (EAX, ECX, EDX, EBX, EBP, SI, EDI, ES, DS, FS, GS, DirectionFlag);
+    L_2ED7:
+        do {
+            CheckExternalEvents(cs1, 0x2ED7);
+            SI = word5;
+            Stack.Push16(CX);
+            Stack.Push16(AX);
+            word1 = UInt16[DS, SI];
+            index = (ushort)(SI + (ushort)(DirectionFlag ? -2 : 2));
+            DX = word1;
+            AX = UInt16[DS, index];
+            word5 = (ushort)(index + (ushort)(DirectionFlag ? -2 : 2));
+            CX = AX;
+            AX = Stack.Pop16();
+            if (DX < CX) {
+                VerifySpeculativeEntryOrFail(cs1, 0x2EE4, Signature_2EE4_xchg);
+                (DX, CX) = (CX, DX);
+            }
+            CX = (ushort)(CX - 1 - DX);
+            if (CX != 0) {
+                CX = Alu16.Sub(0, CX);
+                CarryFlag = CX != 0;
+                Stack.Push16(word5);
+                Stack.Push16(BX);
+                SI = DsGlobals.Word3AD1;
+                DI = DsGlobals.Word3ACD;
+                DirectionFlag = true;
+                ushort targetSegment_2EF8 = DsGlobals.Word4496;
+                ushort targetOffset_2EF8 = DsGlobals.Word4494;
+                if (targetSegment_2EF8 != cs2 || targetOffset_2EF8 != 0x016C) {
+                    throw FailAsUntested($"Untested far call target {targetSegment_2EF8:X4}:{targetOffset_2EF8:X4} at 017E:2EF8");
+                }
+                (AX, EDX, EBP, ESI, EDI, ES, DS, FS, GS, _) = FarCall(cs1, 0x2EFC, cs2, () => unknown_1CFC_016C_1D12C());
+                BX = Stack.Pop16();
+                word5 = Stack.Pop16();
+                DirectionFlag = false;
+            }
+            AX = Alu16.Add(AX, DsGlobals.Word3ACF);
+            BX = Alu16.Inc(BX);
+            CX = Stack.Pop16();
+            CX--;
+        } while (CX != 0);
+        SI = Stack.Pop16();
+        NearReturn();
+        return (EAX, ECX, EDX, EBX, EBP, SI, EDI, ES, DS, FS, GS, DirectionFlag);
+    }

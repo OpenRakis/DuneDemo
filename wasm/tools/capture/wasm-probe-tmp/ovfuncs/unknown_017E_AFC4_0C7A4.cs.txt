@@ -1,0 +1,25 @@
+    public virtual ushort unknown_017E_AFC4_0C7A4() {
+        ushort flagOperand_AFD0 = 0;
+        CheckExternalEvents(cs1, 0xAFC4);
+        Stack.Save(AX, CX);
+        CX = AX;
+        if (CX != 0) {
+            Stack.Push16(FlagRegister16);
+            InterruptFlag = true;
+            do {
+                AX = SsUInt16[0x54BF];
+                CheckExternalEvents(cs1, 0xAFD0);
+                do {
+                    CheckExternalEvents(cs1, 0xAFD0);
+                    flagOperand_AFD0 = SsUInt16[0x54BF];
+                    Alu16.Sub(AX, flagOperand_AFD0);
+                } while (AX == flagOperand_AFD0);
+                CX--;
+            } while (CX != 0);
+            FlagRegister16 = Stack.Pop16();
+            CheckExternalEvents(cs1, 0xAFDA);
+        }
+        (CX, AX) = Stack.Restore2();
+        NearReturn();
+        return SI;
+    }

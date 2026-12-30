@@ -1,0 +1,8 @@
+    public virtual Action unknown_017E_BA52_0D232() {
+        CheckExternalEvents(cs1, 0xBA52);
+        SI = DsGlobals.Word54AC;
+        ES = DsGlobals.Word54AE;
+        UInt16[DS, DI] = SI;
+        UInt16[DS, DI + 2] = ES;
+        return unknown_017E_BA5B_0D23B();
+    }

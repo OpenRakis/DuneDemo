@@ -1,0 +1,7 @@
+    public virtual Action unknown_017E_965D_0AE3D() {
+        CheckExternalEvents(cs1, 0x965D);
+        Stack.Save(BX, DX);
+        NearCall(cs1, 0x9662, unknown_017E_9594_0AD74Entry);
+        (DX, BX) = Stack.Restore2();
+        return NearRet();
+    }

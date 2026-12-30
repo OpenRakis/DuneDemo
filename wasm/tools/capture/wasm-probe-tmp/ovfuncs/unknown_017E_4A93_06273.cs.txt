@@ -1,0 +1,71 @@
+    public virtual (ushort result, uint result2, uint result3, uint result4, uint result5, uint result6, ushort result7, ushort result8, ushort result9, ushort result10, bool result11, bool result12) unknown_017E_4A93_06273() {
+        ushort word1 = 0;
+        ushort word2 = 0;
+        ushort word3 = 0;
+        ushort word4;
+        ushort word5;
+        CheckExternalEvents(cs1, 0x4A93);
+        BX -= CX;
+        BX = (ushort)-BX;
+        word1 = (ushort)-(DX - DI);
+        if ((short)BX is < -0x0080 or >= 0x0080) {
+            BX = (ushort)((short)BX >> 1);
+            word1 = (ushort)((short)word1 >> 1);
+        }
+        word2 = (ushort)(BL << 8);
+        AX = word2;
+        if ((short)word2 < 0) {
+            AX = (ushort)-AX;
+        }
+        DI = word1;
+        word3 = word1;
+        if ((short)word1 < 0) {
+            word3 = (ushort)-word3;
+        }
+        if (word3 < AX) {
+            Alu16.Sub(AX, 1);
+            if (AX != 0) {
+                (word4, word5) = IMul16((short)0x0020, (short)word1);
+                (AX, DX) = IDiv16(divisor: (short)word2, dividend: (int)((uint)word5 << 16 | (uint)word4));
+                DX = DI;
+                if ((short)word2 >= 0) {
+                    VerifySpeculativeEntryOrFail(cs1, 0x4AF2, Signature_4AF2_sub);
+                    AL -= 0x80;
+                }
+                AL = Alu8.Sub(0, AL);
+                CarryFlag = false;
+                BX = word2;
+                CX = word3;
+                NearReturn();
+                return (AX, ECX, EDX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, DirectionFlag);
+            }
+        }
+        else {
+            Alu16.Sub(word3, 1);
+            if (word3 != 0) {
+                VerifySpeculativeRunOrFail(cs1, 0x4AC9, SpeculativeRun_4AC9);
+                word3 = word1;
+                (word4, word5) = IMul16((short)0x0020, (short)word2);
+                (AX, DX) = IDiv16(divisor: (short)word3, dividend: (int)((uint)word5 << 16 | (uint)word4));
+                word1 = DI;
+                if ((short)word3 >= 0) {
+                    VerifySpeculativeRunOrFail(cs1, 0x4AD8, SpeculativeRun_4AD8);
+                    AL = Alu8.Add(AL, 0x40);
+                    CarryFlag = false;
+                    DX = word1;
+                    BX = word2;
+                    CX = word3;
+                    NearReturn();
+                    return (AX, ECX, EDX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, DirectionFlag);
+                }
+                VerifySpeculativeRunOrFail(cs1, 0x4ADC, SpeculativeRun_4ADC);
+                AL = Alu8.Add(AL, 0xC0);
+                CarryFlag = false;
+            }
+        }
+        DX = word1;
+        BX = word2;
+        CX = word3;
+        NearReturn();
+        return (AX, ECX, EDX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, DirectionFlag);
+    }

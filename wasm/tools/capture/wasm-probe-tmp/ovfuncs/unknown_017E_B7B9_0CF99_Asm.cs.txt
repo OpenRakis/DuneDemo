@@ -1,0 +1,4 @@
+    public virtual Action unknown_017E_B7B9_0CF99_Asm() {
+        (EAX, ECX, EDX, EBX, EBP, EDI, FS, GS, CarryFlag, ParityFlag, AuxiliaryFlag, ZeroFlag, SignFlag, OverflowFlag, DirectionFlag) = unknown_017E_B7B9_0CF99();
+        return Returned;
+    }

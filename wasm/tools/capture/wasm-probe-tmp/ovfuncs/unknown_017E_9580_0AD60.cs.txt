@@ -1,0 +1,27 @@
+    public virtual Action unknown_017E_9580_0AD60() {
+        ushort word1 = 0;
+        ushort index = 0;
+        ushort word2;
+        ushort index2;
+        while (true) {
+            CheckExternalEvents(cs1, 0x9580);
+            word1 = UInt16[DS, SI];
+            index = (ushort)(SI + (ushort)(DirectionFlag ? -2 : 2));
+            Alu16.Sub(word1, 0xFFFF);
+            AX = word1;
+            SI = index;
+            if (ZeroFlag) {
+                return unknown_017E_95D1_0ADB1_Asm();
+            }
+            BX = word1;
+            word2 = UInt16[DS, index];
+            index2 = (ushort)(index + (ushort)(DirectionFlag ? -2 : 2));
+            DX = word2;
+            AX = UInt16[DS, index2];
+            SI = (ushort)(index2 + (ushort)(DirectionFlag ? -2 : 2));
+            (BX, AX) = (AX, BX);
+            Stack.Push16(SI);
+            NearCall(cs1, 0x9591, unknown_017E_9594_0AD74Entry);
+            SI = Stack.Pop16();
+        }
+    }

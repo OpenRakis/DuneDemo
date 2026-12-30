@@ -1,0 +1,4 @@
+    public virtual Action unknown_017E_7F32_09712_Asm() {
+        (EAX, ECX, ESI, DS) = unknown_017E_7F32_09712();
+        return Returned;
+    }

@@ -1,0 +1,67 @@
+    public virtual (ushort result, uint result2, uint result3, ushort result4, uint result5, uint result6, ushort result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12) unknown_017E_960A_0ADEA() {
+        ushort word1;
+        ushort word2;
+        CheckExternalEvents(cs1, 0x960A);
+        Stack.Save(AX, BX, CX, DI);
+        Stack.Push16(ES);
+        Stack.Push16(BP);
+        Stack.Push16(SS);
+        ES = Stack.Pop16();
+        word1 = DI;
+        DI = 0x66F6;
+        BP = (ushort)((ushort)((word1 & 0x01FF) + 3) >> 2);
+        BP <<= 1;
+        CX = UInt16[DS, SI - 2];
+        CH = Alu8.Xor(CH, CH);
+        do {
+            CheckExternalEvents(cs1, 0x9629);
+            Stack.Push16(CX);
+            BX = BP;
+            while (true) {
+                CheckExternalEvents(cs1, 0x962C);
+                AL = UInt8[DS, SI];
+                SI += (ushort)(DirectionFlag ? -1 : 1);
+                if ((AL & 0x80) != 0) {
+                    goto L_963F;
+                }
+                CX = (ushort)((byte)(1 + AL) | 0);
+                BX = Alu16.Sub(BX, CX);
+                while (CX != 0) {
+                    UInt8[ES, DI] = UInt8[DS, SI];
+                    SI += (ushort)(DirectionFlag ? -1 : 1);
+                    DI += (ushort)(DirectionFlag ? -1 : 1);
+                    CX--;
+                }
+                if (BX != 0) {
+                    continue;
+                }
+                else {
+                    break;
+                }
+            L_963F:
+                CX = (ushort)((byte)(1 - AL) | 0);
+                BX = Alu16.Sub(BX, CX);
+                AL = UInt8[DS, SI];
+                SI += (ushort)(DirectionFlag ? -1 : 1);
+                while (CX != 0) {
+                    UInt8[ES, DI] = AL;
+                    DI += (ushort)(DirectionFlag ? -1 : 1);
+                    CX--;
+                }
+                if (BX == 0) {
+                    goto L_964C;
+                }
+            }
+        L_964C:
+            CX = Stack.Pop16();
+            CX--;
+        } while (CX != 0);
+        SI = 0x66F6;
+        word2 = SS;
+        DS = word2;
+        BP = Stack.Pop16();
+        ES = Stack.Pop16();
+        (DI, CX, BX, AX) = Stack.Restore4();
+        NearReturn();
+        return (AX, ECX, EDX, BX, EBP, ESI, DI, ES, DS, FS, GS, DirectionFlag);
+    }

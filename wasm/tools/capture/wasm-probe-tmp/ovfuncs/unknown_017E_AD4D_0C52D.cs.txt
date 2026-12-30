@@ -1,0 +1,35 @@
+    public virtual Action unknown_017E_AD4D_0C52D() {
+        CheckExternalEvents(cs1, 0xAD4D);
+        VerifySpeculativeRunOrFail(cs1, 0xAD4D, SpeculativeRun_AD4D);
+        CX = DsGlobals.Word54BF;
+        Stack.Push16(DS);
+        VerifySpeculativeEntryOrFail(cs1, 0xAD52, Signature_AD52_push);
+        Stack.Push16(CS);
+        VerifySpeculativeRunOrFail(cs1, 0xAD53, SpeculativeRun_AD53);
+        DS = Stack.Pop16();
+        SI = CX;
+        ushort temp_AD56 = SI;
+        SI = CsGlobals.WordACF3;
+        CsGlobals.WordACF3 = temp_AD56;
+        VerifySpeculativeRunOrFail(cs1, 0xAD5B, SpeculativeRun_AD5B);
+        CX -= SI;
+        if (CX >= 0x7E00) {
+            VerifySpeculativeEntryOrFail(cs1, 0xAD63, Signature_AD63_mov);
+            CX = 0x7E00;
+        }
+        VerifySpeculativeRunOrFail(cs1, 0xAD66, SpeculativeRun_AD66);
+        SI = 0xACF5;
+        DsGlobals.WordACF5 = CX;
+        VerifySpeculativeEntryOrFail(cs1, 0xAD6B, Signature_AD6B_mov);
+        DsGlobals.ByteACF7 = AL;
+        VerifySpeculativeEntryOrFail(cs1, 0xAD6E, Signature_AD6E_mov);
+        DsGlobals.WordACF8 = DX;
+        VerifySpeculativeEntryOrFail(cs1, 0xAD71, Signature_AD71_mov);
+        DsGlobals.WordACFA = BX;
+        VerifySpeculativeRunOrFail(cs1, 0xAD74, SpeculativeRun_AD74);
+        DX = 0xACF5;
+        CX = 7;
+        BX = CsGlobals.WordACF1;
+        AH = 0x40;
+        throw FailAsUntested("Untested interrupt at 017E:AD80");
+    }

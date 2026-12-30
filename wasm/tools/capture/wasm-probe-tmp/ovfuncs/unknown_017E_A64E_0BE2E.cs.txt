@@ -1,0 +1,20 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12, bool result13) unknown_017E_A64E_0BE2E() {
+        byte byte1;
+        byte flagOperand_A64E = 0;
+        CheckExternalEvents(cs1, 0xA64E);
+        flagOperand_A64E = DsGlobals.Byte3EBF;
+        Alu8.And(flagOperand_A64E, 0x10);
+        if ((flagOperand_A64E & 0x10) == 0) {
+            AX = DsGlobals.Word5FFF;
+            DX = DsGlobals.Word6001;
+            CX = DsGlobals.Word3C10;
+            AX = Alu16.Shl(AX, (int)CL);
+            byte1 = CH;
+            DX = Alu16.Shl(DX, (int)byte1);
+            CX = AX;
+            AX = 4;
+            InterruptCall(cs1, 0xA66D, 0x33);
+        }
+        NearReturn();
+        return (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, DirectionFlag);
+    }

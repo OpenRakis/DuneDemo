@@ -1,0 +1,52 @@
+    public virtual Action unknown_017E_B6C7_0CEA7() {
+        CheckExternalEvents(cs1, 0xB6C7);
+        AH = 0x41;
+        NearCall(cs1, 0xB6CC, unknown_017E_B6C0_0CEA0Entry);
+        if (!CarryFlag) {
+            CsGlobals.WordB6B7 = BX;
+            AH = 0x42;
+            BX = Alu16.Xor(BX, BX);
+            NearCall(cs1, 0xB6DA, unknown_017E_B6C0_0CEA0Entry);
+            if (!CarryFlag) {
+                Alu16.Sub(BX, 3);
+                if (BX >= 3) {
+                    NearCall(cs1, 0xB6E4, unknown_017E_B72F_0CF0FEntry);
+                    if ((DsGlobals.Byte3EC0 & 8) == 0) {
+                        AH = 0x42;
+                        BX = Alu16.Xor(BX, BX);
+                        NearCall(cs1, 0xB6F2, unknown_017E_B6C0_0CEA0Entry);
+                        if (!CarryFlag) {
+                            goto L_B6F4;
+                        }
+                    }
+                    goto L_B729;
+                }
+            L_B6F4:
+                Alu16.Sub(BX, 0x0050);
+                if (BX >= 0x0050) {
+                    BX = 0x0050;
+                }
+                AX = (ushort)(BX << 1);
+                if (AX != 0) {
+                    AX <<= 2;
+                    AX = Alu16.Shl(AX, 1);
+                    CsGlobals.WordB435 = AX;
+                    AH = 0x43;
+                    NearCall(cs1, 0xB711, unknown_017E_B6C0_0CEA0Entry);
+                    if (!CarryFlag) {
+                        CsGlobals.WordB6B5 = DX;
+                        SI = 0xB7BA;
+                        DI = 0xB776;
+                        CsGlobals.WordB439 = 0xB776;
+                        CsGlobals.WordB43B = 0xB7BA;
+                        return NearRet();
+                    }
+                }
+            }
+        }
+    L_B729:
+        VerifySpeculativeEntryOrFail(cs1, 0xB729, Signature_B729_and);
+        DsGlobals.Byte3EC0 = Alu8.And(DsGlobals.Byte3EC0, 0xB7);
+        VerifySpeculativeEntryOrFail(cs1, 0xB72E, Signature_B72E_ret);
+        return NearRet();
+    }

@@ -1,0 +1,10 @@
+    public virtual Action unknown_017E_AE8A_0C66A() {
+        unknown_017E_AE8A_0C66AFrame frame = new(Memory, State.SegmentRegisters, SP);
+        CheckExternalEvents(cs1, 0xAE8A);
+        AX = Stack.Pop16();
+        ushort temp_AE8D = AX;
+        AX = frame.Arg12;
+        frame.Arg12 = temp_AE8D;
+        (BP, DI, SI, DX, CX, BX) = Stack.Restore6();
+        return NearRet();
+    }

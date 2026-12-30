@@ -1,0 +1,115 @@
+    public virtual Action unknown_017E_93F9_0ABD9() {
+        CheckExternalEvents(cs1, 0x93F9);
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ZeroFlag, DirectionFlag) = NearCall(cs1, 0x93FC, () => unknown_017E_93E7_0ABC7());
+        Stack.Push16(DsGlobals.Word5FEE);
+        Stack.Push16(DsGlobals.Word5FEC);
+        ushort popStackCheck_9404 = Stack.Peek16(0);
+        ushort popDestinationCheck_9404 = DsGlobals.Word5FEE;
+        ushort poppedValue_9404 = Stack.Pop16();
+        DsGlobals.Word5FEE = poppedValue_9404;
+        switch (BP) {
+            case 0x081B:
+                NearCall(cs1, 0x940A, unknown_017E_081B_01FFBEntry);
+                break;
+            case 0x082A:
+                NearCall(cs1, 0x940A, unknown_017E_082A_0200AEntry);
+                break;
+            case 0x0847:
+                NearCall(cs1, 0x940A, unknown_017E_0847_02027Entry);
+                break;
+            case 0x084F:
+                NearCall(cs1, 0x940A, unknown_017E_084F_0202FEntry);
+                break;
+            case 0x0861:
+                NearCall(cs1, 0x940A, unknown_017E_0861_02041Entry);
+                break;
+            case 0x086D:
+                NearCall(cs1, 0x940A, unknown_017E_086D_0204DEntry);
+                break;
+            case 0x08BE:
+                NearCall(cs1, 0x940A, unknown_017E_08BE_0209EEntry);
+                break;
+            case 0x0913:
+                NearCall(cs1, 0x940A, unknown_017E_0913_020F3Entry);
+                break;
+            case 0x09BA:
+                NearCall(cs1, 0x940A, unknown_017E_09BA_0219AEntry);
+                break;
+            case 0x09D2:
+                NearCall(cs1, 0x940A, unknown_017E_09D2_021B2Entry);
+                break;
+            case 0x0A49:
+                NearCall(cs1, 0x940A, unknown_017E_0A49_02229Entry);
+                break;
+            case 0x0A4C:
+                NearCall(cs1, 0x940A, unknown_017E_0A4C_0222CEntry);
+                break;
+            case 0x0A66:
+                NearCall(cs1, 0x940A, unknown_017E_0A66_02246Entry);
+                break;
+            case 0x0A9F:
+                NearCall(cs1, 0x940A, unknown_017E_0A9F_0227FEntry);
+                break;
+            case 0x0AA5:
+                NearCall(cs1, 0x940A, unknown_017E_0AA5_02285Entry);
+                break;
+            case 0x0ABF:
+                NearCall(cs1, 0x940A, unknown_017E_0ABF_0229FEntry);
+                break;
+            case 0x0AC7:
+                NearCall(cs1, 0x940A, unknown_017E_0AC7_022A7Entry);
+                break;
+            case 0x0AD4:
+                NearCall(cs1, 0x940A, unknown_017E_0AD4_022B4Entry);
+                break;
+            case 0x0AE8:
+                NearCall(cs1, 0x940A, unknown_017E_0AE8_022C8Entry);
+                break;
+            case 0x0AF6:
+                NearCall(cs1, 0x940A, unknown_017E_0AF6_022D6Entry);
+                break;
+            case 0x0B07:
+                NearCall(cs1, 0x940A, unknown_017E_0B07_022E7Entry);
+                break;
+            case 0x0B0F:
+                NearCall(cs1, 0x940A, unknown_017E_0B0F_022EFEntry);
+                break;
+            case 0x0B24:
+                NearCall(cs1, 0x940A, unknown_017E_0B24_02304Entry);
+                break;
+            case 0x0B42:
+                NearCall(cs1, 0x940A, unknown_017E_0B42_02322Entry);
+                break;
+            case 0x0B5C:
+                NearCall(cs1, 0x940A, unknown_017E_0B5C_0233CEntry);
+                break;
+            case 0x0BBB:
+                NearCall(cs1, 0x940A, unknown_017E_0BBB_0239BEntry);
+                break;
+            case 0x0BE4:
+                NearCall(cs1, 0x940A, unknown_017E_0BE4_023C4Entry);
+                break;
+            case 0x0CF2:
+                NearCall(cs1, 0x940A, unknown_017E_0CF2_024D2Entry);
+                break;
+            case 0x121C:
+                NearCall(cs1, 0x940A, unknown_017E_121C_029FC_AsmEntry);
+                break;
+            case 0x13C4:
+                NearCall(cs1, 0x940A, unknown_017E_13C4_02BA4Entry);
+                break;
+            case 0x940F:
+                NearCall(cs1, 0x940A, unknown_017E_940F_0ABEF_AsmEntry);
+                break;
+            case 0x97A2:
+                NearCall(cs1, 0x940A, unknown_017E_97A2_0AF82Entry);
+                break;
+            default:
+                throw FailAsUntested($"Untested near call target 0x{BP:X4} at 017E:9408");
+        }
+        ushort popStackCheck_940A = Stack.Peek16(0);
+        ushort popDestinationCheck_940A = DsGlobals.Word5FEE;
+        ushort poppedValue_940A = Stack.Pop16();
+        DsGlobals.Word5FEE = poppedValue_940A;
+        return NearRet();
+    }

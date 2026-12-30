@@ -1,0 +1,15 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12) unknown_017E_7E91_09671() {
+        CheckExternalEvents(cs1, 0x7E91);
+        DsGlobals.Word5E53 = 0x013F;
+        DsGlobals.Word5E55 = 0x00C7;
+        DsGlobals.Word5E57 = 0;
+        DsGlobals.Word5E59 = 0;
+        AX = DS;
+        ES = AX;
+        SI = 0x504A;
+        DI = 0x5112;
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x7EB6, () => unknown_017E_7EBC_0969C());
+        SI = 0x5112;
+        DI = 0x504A;
+        return unknown_017E_7EBC_0969C();
+    }

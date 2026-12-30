@@ -1,0 +1,14 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12, bool result13, bool result14) unknown_017E_07E7_01FC7() {
+        CheckExternalEvents(cs1, 0x07E7);
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ZeroFlag, DirectionFlag) = NearCall(cs1, 0x07EA, () => unknown_017E_2BEB_043CB());
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ZeroFlag, DirectionFlag) = NearCall(cs1, 0x07ED, () => unknown_017E_8D11_0A4F1());
+        (ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x07F0, () => unknown_017E_0D47_02527());
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ZeroFlag, DirectionFlag) = NearCall(cs1, 0x07F3, () => unknown_017E_7C9B_0947B());
+        DsGlobals.Byte51E1 = 0;
+        SI = 0x0896;
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ZeroFlag, DirectionFlag) = NearCall(cs1, 0x07FE, () => unknown_017E_A5CA_0BDAA());
+        SI = 0x0C4F;
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ZeroFlag, DirectionFlag) = NearCall(cs1, 0x0804, () => unknown_017E_A5CA_0BDAA());
+        SI = 0x09F1;
+        return unknown_017E_A5CA_0BDAA();
+    }

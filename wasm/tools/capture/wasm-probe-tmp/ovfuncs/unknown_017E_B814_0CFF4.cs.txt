@@ -1,0 +1,6 @@
+    public virtual Action unknown_017E_B814_0CFF4() {
+        CheckExternalEvents(cs1, 0xB814);
+        VerifySpeculativeRunOrFail(cs1, 0xB814, SpeculativeRun_B814);
+        AX = 0x4310;
+        throw FailAsUntested("Untested interrupt at 017E:B817");
+    }

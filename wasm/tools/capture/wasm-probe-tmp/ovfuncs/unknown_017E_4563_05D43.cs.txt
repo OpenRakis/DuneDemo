@@ -1,0 +1,102 @@
+    public virtual Action unknown_017E_4563_05D43() {
+        ushort index = 0;
+        ushort count = 0;
+        byte flagOperand_457F = 0;
+        CheckExternalEvents(cs1, 0x4563);
+        index = 0x185B;
+        DsGlobals.Word1FC2 = 0x185B;
+        count = 0x0384;
+        Stack.Push16(DS);
+        ES = Stack.Pop16();
+        AX = Alu16.Xor(AX, AX);
+        while (count != 0) {
+            UInt16[ES, index] = AX;
+            index += (ushort)(DirectionFlag ? -2 : 2);
+            count--;
+        }
+        DsGlobals.Byte1FC8 = 0;
+        DsGlobals.Word1FC6 = 0;
+        DsGlobals.Word1FC4 = 0;
+        DI = index;
+        CX = count;
+        (AX, ECX, EDX, BX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x457F, () => unknown_017E_321E_049FE());
+        flagOperand_457F = DsGlobals.Byte1FC1;
+        Alu8.Sub(flagOperand_457F, 0x14);
+        if (flagOperand_457F == 0x14) {
+            AX = DsGlobals.Word0004;
+            AX = Alu16.Xor(AX, DX);
+            DsGlobals.Word1FB9 = AX;
+            (AX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x45B4, () => unknown_017E_8904_0A0E4());
+            Stack.Push16(AX);
+            (ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x45B8, () => unknown_017E_48AB_0608B());
+            BP = 0;
+            AX = Stack.Pop16();
+            Alu8.And(AL, 0x40);
+            if ((AL & 0x40) != 0) {
+                (ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, ZeroFlag, DirectionFlag) = NearCall(cs1, 0x45C2, () => unknown_017E_323A_04A1A());
+                if (ZeroFlag) {
+                    AX = (ushort)(UInt16[DS, SI + 2] - DX + 4);
+                    if (AX < 8) {
+                        (AL, AH) = (AH, AL);
+                        AH -= 4;
+                        AX <<= 1;
+                        DsGlobals.Word1FC6 = AX;
+                        AX = Alu16.Xor(AX, AX);
+                        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x45E0, () => unknown_017E_52AF_06A8F());
+                        BX = 0x2009;
+                        AL = UInt8[DS, 0x2009 + (ushort)AL];
+                        BP = AX;
+                        DsGlobals.Word202E = 0x48BA;
+                    }
+                }
+            }
+            AX = 1;
+            BX = DsGlobals.Word0004;
+            Alu8.Sub(BL, 0x80);
+            if (BL == 0x80) {
+                BP = Alu16.Xor(BP, BP);
+            }
+            do {
+                CheckExternalEvents(cs1, 0x45FA);
+                Stack.Push16(BX);
+                Stack.Push16(BP);
+                BX ^= DsGlobals.Word0002;
+                BX = Alu16.Add(BX, 0x0301);
+                DsGlobals.Word1FB9 = BX;
+                (EAX, ECX, EDX, BX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x460B, () => unknown_017E_463D_05E1D());
+                BP = Stack.Pop16();
+                BX = Stack.Pop16();
+                AX++;
+                BH--;
+                if (BH == 0) {
+                    DsGlobals.Word1FC4 = BP;
+                    BP = 0;
+                }
+                Alu16.Sub(AX, 0x001E);
+            } while (AX < 0x001E);
+            return NearRet();
+        }
+        CX = 1;
+        AX = 5;
+        Stack.Push16(DsGlobals.Word11D5);
+        do {
+            CheckExternalEvents(cs1, 0x4590);
+            Stack.Push16(AX);
+            Stack.Push16(CX);
+            Stack.Push16(DX);
+            Stack.Push16(BX);
+            (AX, ECX, EDX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x4597, () => unknown_017E_461E_05DFE());
+            BX = Stack.Pop16();
+            DX = Stack.Pop16();
+            NearCall(cs1, 0x459C, unknown_017E_4B66_06346Entry);
+            CX = Stack.Pop16();
+            AX = Stack.Pop16();
+            CX = Alu16.Add(CX, 8);
+            AX = Alu16.Dec(AX);
+        } while (AX != 0);
+        ushort popStackCheck_45A4 = Stack.Peek16(0);
+        ushort popDestinationCheck_45A4 = DsGlobals.Word11D5;
+        ushort poppedValue_45A4 = Stack.Pop16();
+        DsGlobals.Word11D5 = poppedValue_45A4;
+        return NearRet();
+    }

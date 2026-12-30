@@ -1,0 +1,34 @@
+    public virtual void unknown_017E_9C16_0B3F6() {
+        ushort index;
+        CheckExternalEvents(cs1, 0x9C16);
+        VerifySpeculativeRunOrFail(cs1, 0x9C16, SpeculativeRun_9C16);
+        SI--;
+        Alu16.And(SI, 0x0800);
+        if ((SI & 0x0800) == 0) {
+            VerifySpeculativeRunOrFail(cs1, 0x9C43, SpeculativeRun_9C43);
+            SI = Alu16.Shl(SI, 1);
+            Stack.Push16(SS);
+            VerifySpeculativeRunOrFail(cs1, 0x9C46, SpeculativeRun_9C46);
+            DS = Stack.Pop16();
+            SI = UInt16[DS, SI + 0x60DA];
+            NearReturn();
+            return;
+        }
+        VerifySpeculativeRunOrFail(cs1, 0x9C1D, SpeculativeRun_9C1D);
+        SI &= 0x07FF;
+        SI <<= 1;
+        SI += SsUInt16[0x53EE];
+        DS = SsUInt16[0x53F0];
+        index = UInt16[DS, SI];
+        Stack.Push16(index);
+        VerifySpeculativeRunOrFail(cs1, 0x9C30, SpeculativeRun_9C30);
+        SI = SsUInt16[0x53EE];
+        SI = UInt16[DS, SI];
+        SI = Alu16.Sub(SI, 2);
+        index = UInt16[DS, SI];
+        SsUInt16[0x53F6] = index;
+        VerifySpeculativeRunOrFail(cs1, 0x9C41, SpeculativeRun_9C41);
+        SI = Stack.Pop16();
+        NearReturn();
+        return;
+    }

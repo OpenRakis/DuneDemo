@@ -1,0 +1,151 @@
+[wasm t=0s] FAIL (1): {"code":-32000,"message":"Not attached to an active page"}
+[console:log] assets loaded: 41 files, 32 .SQZ decoded
+[console:log] ATTACK       5 801 bytes
+[console:log] BACK        51 002 bytes
+[console:log] BALCON      25 876 bytes
+[console:log] BARO        23 650 bytes
+[console:log] CHAN        26 063 bytes
+[console:log] CHANKISS     4 600 bytes
+[console:log] CRYO        18 238 bytes
+[console:log] DUNE386     14 878 bytes
+[console:log] DUNEADL      2 065 bytes
+[console:log] DUNECHAR     2 304 bytes
+[console:log] DUNEPCS        800 bytes
+[console:log] DUNES       50 926 bytes
+[console:log] DUNEVGA     14 939 bytes
+[console:log] FEYD        39 541 bytes
+[console:log] INTDS       22 691 bytes
+[console:log] JESS        27 192 bytes
+[console:log] KYNE        43 585 bytes
+[console:log] LETO        18 419 bytes
+[console:log] MAP         50 681 bytes
+[console:log] MAP2        50 681 bytes
+[console:log] ORNY         3 918 bytes
+[console:log] ORNYTK      17 976 bytes
+[console:log] PAUL         8 877 bytes
+[console:log] PERS        22 107 bytes
+[console:log] SHAI        58 692 bytes
+[console:log] SHAI2       62 626 bytes
+[console:log] SIET1       40 948 bytes
+[console:log] SKY         12 060 bytes
+[console:log] STARS       56 634 bytes
+[console:log] STIL        25 935 bytes
+[console:log] SUNRS       29 970 bytes
+[console:log] WORMINTR    25 956 bytes
+[console:log] 
+[console:log] assets loaded: 41 files, 32 .SQZ decoded
+[console:log] ATTACK       5 801 bytes
+[console:log] BACK        51 002 bytes
+[console:log] BALCON      25 876 bytes
+[console:log] BARO        23 650 bytes
+[console:log] CHAN        26 063 bytes
+[console:log] CHANKISS     4 600 bytes
+[console:log] CRYO        18 238 bytes
+[console:log] DUNE386     14 878 bytes
+[console:log] DUNEADL      2 065 bytes
+[console:log] DUNECHAR     2 304 bytes
+[console:log] DUNEPCS        800 bytes
+[console:log] DUNES       50 926 bytes
+[console:log] DUNEVGA     14 939 bytes
+[console:log] FEYD        39 541 bytes
+[console:log] INTDS       22 691 bytes
+[console:log] JESS        27 192 bytes
+[console:log] KYNE        43 585 bytes
+[console:log] LETO        18 419 bytes
+[console:log] MAP         50 681 bytes
+[console:log] MAP2        50 681 bytes
+[console:log] ORNY         3 918 bytes
+[console:log] ORNYTK      17 976 bytes
+[console:log] PAUL         8 877 bytes
+[console:log] PERS        22 107 bytes
+[console:log] SHAI        58 692 bytes
+[console:log] SHAI2       62 626 bytes
+[console:log] SIET1       40 948 bytes
+[console:log] SKY         12 060 bytes
+[console:log] STARS       56 634 bytes
+[console:log] STIL        25 935 bytes
+[console:log] SUNRS       29 970 bytes
+[console:log] WORMINTR    25 956 bytes
+[console:log] demo: DemoRuntime composing the 017E engine — main loop + DemoClock (200.30 Hz) running, OPL3 sink audible
+[console:log] 
+[console:error] [BrowserPump] tick=1 gap=13ms iterations=0 engineClock=0x0000 clockTicks=0 phase=not-started cursor=0 musicStatus=0x00
+[console:error] [BrowserPump] telem fetchSet=0 earlyRet=0 swap=0 tableAWrites=0 walkWordList=0 dispatchPair=0 expandSet=0 rleToScratch=0 heapOpen=0 compact=0 tableA=0 unhandledW1=0 load=0 size0=0 rleDisp=0 open=0 ope
+[console:error] [PumpLoop] yield #1 phase=W3(0x003A,cursor=4) cursor=6
+[console:error]    at DuneRepro.Engine.Runtime.DemoRuntime.WaitForEngineClock(UInt16 observed)
+[console:error]    at DuneRepro.Engine.Core.TimingCore.WaitForClockChange(UInt16)
+[console:error]    at DuneRepro.Engine.Core.TimingCore.IdlePacingLoop(UInt16)
+[console:error]    at DuneRepro.Engine.Core.TimingCore.PaceWhileMusicIdle(UInt16)
+[console:error]    at DuneRepro.Engine.Core.MainLoop.WalkScript()
+[console:error]    at DuneRepro.Engine.Core.MainLoop.RunIteration()
+[console:error]    at DuneRepro.Engine.Runtime.DemoRuntime.PumpLoop(TimeSpan)
+[console:error] [BrowserPump] tick=2 gap=846ms iterations=0 engineClock=0x0007 clockTicks=7 phase=W3(0x003A,cursor=4) cursor=6 musicStatus=0x00
+[console:error] [BrowserPump] telem fetchSet=1 earlyRet=0 swap=1 tableAWrites=1 walkWordList=1 dispatchPair=2 expandSet=0 rleToScratch=0 heapOpen=0 compact=0 tableA=1 unhandledW1=0 load=1 size0=0 rleDisp=1 open=1 ope
+[console:error] [PumpLoop] yield #2 phase=W3(0x003A,cursor=4) cursor=6
+[console:error]    at DuneRepro.Engine.Runtime.DemoRuntime.WaitForEngineClock(UInt16 observed)
+[console:error]    at DuneRepro.Engine.Core.TimingCore.WaitForClockChange(UInt16)
+[console:error]    at DuneRepro.Engine.Core.TimingCore.IdlePacingLoop(UInt16)
+[console:error]    at DuneRepro.Engine.Core.TimingCore.PaceWhileMusicIdle(UInt16)
+[console:error]    at DuneRepro.Engine.Core.MainLoop.WalkScript()
+[console:error]    at DuneRepro.Engine.Core.MainLoop.RunIteration()
+[console:error]    at DuneRepro.Engine.Runtime.DemoRuntime.PumpLoop(TimeSpan)
+[console:error] [BrowserPump] slow tick=2 gap=846ms clockPump=0ms mixer=20ms pumpLoop=5ms
+[console:error] [BrowserPump] tick=3 gap=996ms iterations=0 engineClock=0x000F clockTicks=15 phase=W3(0x003A,cursor=4) cursor=6 musicStatus=0x00
+[console:error] [BrowserPump] telem fetchSet=1 earlyRet=0 swap=1 tableAWrites=1 walkWordList=1 dispatchPair=2 expandSet=0 rleToScratch=0 heapOpen=0 compact=0 tableA=1 unhandledW1=0 load=1 size0=0 rleDisp=1 open=1 ope
+[console:error] [PumpLoop] yield #3 phase=W3(0x003A,cursor=4) cursor=6
+[console:error]    at DuneRepro.Engine.Runtime.DemoRuntime.WaitForEngineClock(UInt16 observed)
+[console:error]    at DuneRepro.Engine.Core.TimingCore.WaitForClockChange(UInt16)
+[console:error]    at DuneRepro.Engine.Core.TimingCore.IdlePacingLoop(UInt16)
+[console:error]    at DuneRepro.Engine.Core.TimingCore.PaceWhileMusicIdle(UInt16)
+[console:error]    at DuneRepro.Engine.Core.MainLoop.WalkScript()
+[console:error]    at DuneRepro.Engine.Core.MainLoop.RunIteration()
+[console:error]    at DuneRepro.Engine.Runtime.DemoRuntime.PumpLoop(TimeSpan)
+[console:error] [BrowserPump] slow tick=3 gap=996ms clockPump=0ms mixer=11ms pumpLoop=5ms
+[console:error] [BrowserPump] tick=4 gap=935ms iterations=0 engineClock=0x0016 clockTicks=22 phase=W3(0x003A,cursor=4) cursor=6 musicStatus=0x00
+[console:error] [BrowserPump] telem fetchSet=1 earlyRet=0 swap=1 tableAWrites=1 walkWordList=1 dispatchPair=2 expandSet=0 rleToScratch=0 heapOpen=0 compact=0 tableA=1 unhandledW1=0 load=1 size0=0 rleDisp=1 open=1 ope
+[console:error] [PumpLoop] yield #4 phase=W3(0x003A,cursor=4) cursor=6
+[console:error]    at DuneRepro.Engine.Runtime.DemoRuntime.WaitForEngineClock(UInt16 observed)
+[console:error]    at DuneRepro.Engine.Core.TimingCore.WaitForClockChange(UInt16)
+[console:error]    at DuneRepro.Engine.Core.TimingCore.IdlePacingLoop(UInt16)
+[console:error]    at DuneRepro.Engine.Core.TimingCore.PaceWhileMusicIdle(UInt16)
+[console:error]    at DuneRepro.Engine.Core.MainLoop.WalkScript()
+[console:error]    at DuneRepro.Engine.Core.MainLoop.RunIteration()
+[console:error]    at DuneRepro.Engine.Runtime.DemoRuntime.PumpLoop(TimeSpan)
+[console:error] [BrowserPump] slow tick=4 gap=935ms clockPump=0ms mixer=20ms pumpLoop=5ms
+[console:error] [PumpLoop] yield #5 phase=W3(0x003A,cursor=4) cursor=6
+[console:error]    at DuneRepro.Engine.Runtime.DemoRuntime.WaitForEngineClock(UInt16 observed)
+[console:error]    at DuneRepro.Engine.Core.TimingCore.WaitForClockChange(UInt16)
+[console:error]    at DuneRepro.Engine.Core.TimingCore.IdlePacingLoop(UInt16)
+[console:error]    at DuneRepro.Engine.Core.TimingCore.PaceWhileMusicIdle(UInt16)
+[console:error]    at DuneRepro.Engine.Core.MainLoop.WalkScript()
+[console:error]    at DuneRepro.Engine.Core.MainLoop.RunIteration()
+[console:error]    at DuneRepro.Engine.Runtime.DemoRuntime.PumpLoop(TimeSpan)
+[wasm t=5s] t0005.png
+[console:error] [BrowserPump] tick=11 gap=869ms iterations=0 engineClock=0x0032 clockTicks=50 phase=W3(0x003A,cursor=4) cursor=6 musicStatus=0x00
+[console:error] [BrowserPump] telem fetchSet=1 earlyRet=0 swap=1 tableAWrites=1 walkWordList=1 dispatchPair=2 expandSet=0 rleToScratch=0 heapOpen=0 compact=0 tableA=1 unhandledW1=0 load=1 size0=0 rleDisp=1 open=1 ope
+[console:error] [BrowserPump] slow tick=11 gap=869ms clockPump=0ms mixer=13ms pumpLoop=4ms
+[console:error] [BrowserPump] tick=12 gap=996ms iterations=0 engineClock=0x0039 clockTicks=57 phase=W3(0x003A,cursor=4) cursor=6 musicStatus=0x00
+[console:error] [BrowserPump] telem fetchSet=1 earlyRet=0 swap=1 tableAWrites=1 walkWordList=1 dispatchPair=2 expandSet=0 rleToScratch=0 heapOpen=0 compact=0 tableA=1 unhandledW1=0 load=1 size0=0 rleDisp=1 open=1 ope
+[console:error] [BrowserPump] slow tick=12 gap=996ms clockPump=0ms mixer=11ms pumpLoop=4ms
+[console:error] [BrowserPump] tick=13 gap=995ms iterations=0 engineClock=0x0040 clockTicks=64 phase=W3(0x003A,cursor=4) cursor=6 musicStatus=0x00
+[console:error] [BrowserPump] telem fetchSet=1 earlyRet=0 swap=1 tableAWrites=1 walkWordList=1 dispatchPair=2 expandSet=0 rleToScratch=0 heapOpen=0 compact=0 tableA=1 unhandledW1=0 load=1 size0=0 rleDisp=1 open=1 ope
+[console:error] [BrowserPump] slow tick=13 gap=995ms clockPump=0ms mixer=12ms pumpLoop=4ms
+[console:error] [BrowserPump] tick=14 gap=1009ms iterations=0 engineClock=0x0047 clockTicks=71 phase=W3(0x003A,cursor=4) cursor=6 musicStatus=0x00
+[console:error] [BrowserPump] telem fetchSet=1 earlyRet=0 swap=1 tableAWrites=1 walkWordList=1 dispatchPair=2 expandSet=0 rleToScratch=0 heapOpen=0 compact=0 tableA=1 unhandledW1=0 load=1 size0=0 rleDisp=1 open=1 ope
+[console:error] [BrowserPump] slow tick=14 gap=1009ms clockPump=0ms mixer=13ms pumpLoop=4ms
+[console:error] [BrowserPump] tick=15 gap=933ms iterations=0 engineClock=0x004E clockTicks=78 phase=W3(0x003A,cursor=4) cursor=6 musicStatus=0x00
+[console:error] [BrowserPump] telem fetchSet=1 earlyRet=0 swap=1 tableAWrites=1 walkWordList=1 dispatchPair=2 expandSet=0 rleToScratch=0 heapOpen=0 compact=0 tableA=1 unhandledW1=0 load=1 size0=0 rleDisp=1 open=1 ope
+[console:error] [BrowserPump] slow tick=15 gap=933ms clockPump=0ms mixer=11ms pumpLoop=4ms
+[wasm t=10s] t0010.png
+[console:error] [BrowserPump] tick=20 gap=996ms iterations=0 engineClock=0x005F clockTicks=95 phase=W3(0x003A,cursor=4) cursor=6 musicStatus=0x00
+[console:error] [BrowserPump] telem fetchSet=1 earlyRet=0 swap=1 tableAWrites=1 walkWordList=1 dispatchPair=2 expandSet=0 rleToScratch=0 heapOpen=0 compact=0 tableA=1 unhandledW1=0 load=1 size0=0 rleDisp=1 open=1 ope
+[console:error] [BrowserPump] slow tick=20 gap=996ms clockPump=0ms mixer=12ms pumpLoop=4ms
+[console:error] [BrowserPump] tick=21 gap=1011ms iterations=0 engineClock=0x0066 clockTicks=102 phase=W3(0x003A,cursor=4) cursor=6 musicStatus=0x00
+[console:error] [BrowserPump] telem fetchSet=1 earlyRet=0 swap=1 tableAWrites=1 walkWordList=1 dispatchPair=2 expandSet=0 rleToScratch=0 heapOpen=0 compact=0 tableA=1 unhandledW1=0 load=1 size0=0 rleDisp=1 open=1 ope
+[console:error] [BrowserPump] slow tick=21 gap=1011ms clockPump=0ms mixer=15ms pumpLoop=4ms
+[console:error] [BrowserPump] tick=22 gap=988ms iterations=0 engineClock=0x006D clockTicks=109 phase=W3(0x003A,cursor=4) cursor=6 musicStatus=0x00
+[console:error] [BrowserPump] telem fetchSet=1 earlyRet=0 swap=1 tableAWrites=1 walkWordList=1 dispatchPair=2 expandSet=0 rleToScratch=0 heapOpen=0 compact=0 tableA=1 unhandledW1=0 load=1 size0=0 rleDisp=1 open=1 ope
+[console:error] [BrowserPump] slow tick=22 gap=988ms clockPump=0ms mixer=16ms pumpLoop=4ms
+[console:error] [BrowserPump] tick=23 gap=1012ms iterations=0 engineClock=0x0074 clockTicks=116 phase=W3(0x003A,cursor=4) cursor=6 musicStatus=0x00
+[console:error] [BrowserPump] telem fetchSet=1 earlyRet=0 swap=1 tableAWrites=1 walkWordList=1 dispatchPair=2 expandSet=0 rleToScratch=0 heapOpen=0 compact=0 tableA=1 unhandledW1=0 load=1 size0=0 rleDisp=1 open=1 ope
+[console:error] [BrowserPump] slow tick=23 gap=1012ms clockPump=0ms mixer=13ms pumpLoop=4ms
+done: 3 attempts -> C:\Users\noalm\source\repos\DuneDemo\wasm\tools\capture\wasm-probe-tmp

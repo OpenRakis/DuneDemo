@@ -1,0 +1,32 @@
+    public virtual (uint result, ushort result2, ushort result3, uint result4, uint result5, uint result6, ushort result7, ushort result8, ushort result9, ushort result10, bool result11) unknown_017E_0EED_026CD() {
+        CheckExternalEvents(cs1, 0x0EED);
+        AX = 0;
+        AL = DL;
+        if ((sbyte)AL < 0) {
+            AL = (byte)(-AL + BL);
+            AX = (ushort)(AX >> 1 | AX << 15);
+            AX = (ushort)(AX >> 1 | AX << 15);
+            AX = (ushort)(AX >> 1 | AX << 15);
+            AX = (ushort)(AX >> 1 | AX << 15);
+            AX = (ushort)(AX >> 1 | AX << 15);
+            AH >>= 3;
+            BL = AH;
+            AL = Alu8.Sub(0, AL);
+            CarryFlag = AL != 0;
+            DL = AL;
+            NearReturn();
+            return (ECX, DX, BX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag);
+        }
+        AL = Alu8.Add(AL, BL);
+        AX = (ushort)(AX >> 1 | AX << 15);
+        AX = (ushort)(AX >> 1 | AX << 15);
+        AX = (ushort)(AX >> 1 | AX << 15);
+        AX = (ushort)(AX >> 1 | AX << 15);
+        AX = (ushort)(AX >> 1 | AX << 15);
+        AH >>= 2;
+        AH = Alu8.Shr(AH, 1);
+        BL = AH;
+        DL = AL;
+        NearReturn();
+        return (ECX, DX, BX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag);
+    }

@@ -1,0 +1,12 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12, bool result13, bool result14) unknown_017E_940F_0ABEF() {
+        CheckExternalEvents(cs1, 0x940F);
+        ES = DsGlobals.Word5FF0;
+        ushort targetSegment_9413 = DsGlobals.Word4426;
+        ushort targetOffset_9413 = DsGlobals.Word4424;
+        if (targetSegment_9413 != cs2 || targetOffset_9413 != 0x0118) {
+            throw FailAsUntested($"Untested far call target {targetSegment_9413:X4}:{targetOffset_9413:X4} at 017E:9413");
+        }
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ZeroFlag, DirectionFlag) = FarCall(cs1, 0x9417, cs2, () => unknown_1CFC_0118_1D0D8());
+        NearReturn();
+        return (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ZeroFlag, DirectionFlag);
+    }

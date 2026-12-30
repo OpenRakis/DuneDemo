@@ -1,0 +1,28 @@
+    public virtual Action unknown_017E_966D_0AE4D() {
+        ushort index;
+        ushort word1;
+        ushort index2;
+        CheckExternalEvents(cs1, 0x966D);
+        ES = DsGlobals.Word5FF0;
+        SI = DsGlobals.Word5FD7;
+        DS = DsGlobals.Word5FD9;
+        index = (ushort)(AX << 1);
+        SI += UInt16[DS, index + SI];
+        word1 = UInt16[DS, SI];
+        index2 = (ushort)(SI + (ushort)(DirectionFlag ? -2 : 2));
+        DI = word1;
+        AX = UInt16[DS, index2];
+        SI = (ushort)(index2 + (ushort)(DirectionFlag ? -2 : 2));
+        AH = Alu8.Xor(AH, AH);
+        CX = AX;
+        BP = 0x5E53;
+        ushort targetSegment_9687 = SsUInt16[0x441E];
+        ushort targetOffset_9687 = SsUInt16[0x441C];
+        if (targetSegment_9687 != cs2 || targetOffset_9687 != 0x0112) {
+            throw FailAsUntested($"Untested far call target {targetSegment_9687:X4}:{targetOffset_9687:X4} at 017E:9687");
+        }
+        FarCall(cs1, 0x968C, cs2, unknown_1CFC_0112_1D0D2Entry);
+        AX = SS;
+        DS = AX;
+        return unknown_017E_9690_0AE70_Asm();
+    }

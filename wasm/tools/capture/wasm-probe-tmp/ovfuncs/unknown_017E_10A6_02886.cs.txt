@@ -1,0 +1,22 @@
+    public virtual ushort unknown_017E_10A6_02886() {
+        CheckExternalEvents(cs1, 0x10A6);
+        UInt16[DS, SI + 4] = DI;
+        UInt16[DS, SI + 6] = DX;
+        UInt16[DS, SI + 8] = BX;
+        AL = UInt8[DS, DI];
+        AH = UInt8[DS, SI + 0x13];
+        AX &= 0x700F;
+        if (AL > 3) {
+            AH ^= 0x80;
+            if (AL > 5) {
+                AH ^= 0x80;
+                if (AL > 9) {
+                    AH ^= 0x80;
+                }
+            }
+        }
+        AL = Alu8.Or(AL, AH);
+        UInt8[DS, SI + 0x13] = AL;
+        NearReturn();
+        return DS;
+    }

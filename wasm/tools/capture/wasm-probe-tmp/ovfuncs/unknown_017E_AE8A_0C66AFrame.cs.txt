@@ -1,0 +1,6 @@
+    public readonly struct unknown_017E_AE8A_0C66AFrame(IMemory memory, SegmentRegisters segmentRegisters, ushort entrySp) {
+        private readonly GeneratedStackFrame _slots = new(memory, segmentRegisters, entrySp);
+
+        /// <summary>Word at SS:[entry SP + 0x000E].</summary>
+        public ushort Arg12 { get => _slots.GetWord(0x000E); set => _slots.SetWord(0x000E, value); }
+    }

@@ -1,0 +1,26 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12) unknown_017E_10E2_028C2() {
+        CheckExternalEvents(cs1, 0x10E2);
+        Stack.Push16(DS);
+        ES = Stack.Pop16();
+        SI = 0x2038;
+        DI = 0x60DA;
+        CX = 0x011E;
+        while (true) {
+            CheckExternalEvents(cs1, 0x10F4);
+            AX = SI;
+            UInt16[ES, DI] = AX;
+            DI += (ushort)(DirectionFlag ? -2 : 2);
+            CX--;
+            if (CX == 0) {
+                break;
+            }
+            do {
+                CheckExternalEvents(cs1, 0x10EF);
+                AL = UInt8[DS, SI];
+                SI += (ushort)(DirectionFlag ? -1 : 1);
+                Alu8.Sub(AL, 0xFF);
+            } while (AL != 0xFF);
+        }
+        NearReturn();
+        return (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag);
+    }

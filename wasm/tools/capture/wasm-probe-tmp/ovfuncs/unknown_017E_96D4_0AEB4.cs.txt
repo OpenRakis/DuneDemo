@@ -1,0 +1,111 @@
+    public virtual Action unknown_017E_96D4_0AEB4() {
+        ushort index;
+        ushort word1;
+        ushort word2 = 0;
+        ushort word3 = 0;
+        ushort word4;
+        ushort index2;
+        ushort word5;
+        ushort word6 = 0;
+        CheckExternalEvents(cs1, 0x96D4);
+        Stack.Push16(DS);
+        Stack.Push16(DS);
+        Stack.Push16(AX);
+        Stack.Push16(SI);
+        ushort targetSegment_96D8 = DsGlobals.Word442A;
+        ushort targetOffset_96D8 = DsGlobals.Word4428;
+        if (targetSegment_96D8 != cs2 || targetOffset_96D8 != 0x011B) {
+            throw FailAsUntested($"Untested far call target {targetSegment_96D8:X4}:{targetOffset_96D8:X4} at 017E:96D8");
+        }
+        FarCall(cs1, 0x96DC, cs2, unknown_1CFC_011B_1D0DBEntry);
+        index = Stack.Pop16();
+        word1 = Stack.Pop16();
+        DS = Stack.Pop16();
+        word2 = UInt16[DS, index];
+        Stack.Push16(word2);
+        word3 = UInt16[DS, index + 2];
+        Stack.Push16(word3);
+        word4 = (ushort)(UInt16[DS, index + 4] - word2);
+        Stack.Push16(word4);
+        CX = (ushort)(UInt16[DS, index + 6] - word3);
+        Stack.Push16(CX);
+        SI = DsGlobals.Word5FD7;
+        DS = DsGlobals.Word5FD9;
+        BP = (ushort)(word1 << 1);
+        SI += UInt16[DS, BP + SI];
+        AX = UInt16[DS, SI];
+        index = (ushort)(SI + (ushort)(DirectionFlag ? -2 : 2));
+        DI = AX;
+        AX &= 0x01FF;
+        Stack.Push16(AX);
+        AX = UInt16[DS, index];
+        SI = (ushort)(index + (ushort)(DirectionFlag ? -2 : 2));
+        CX = AX;
+        AH = Alu8.Xor(AH, AH);
+        Stack.Push16(AX);
+        ushort targetSegment_970A = SsUInt16[0x441A];
+        ushort targetOffset_970A = SsUInt16[0x4418];
+        if (targetSegment_970A != cs2 || targetOffset_970A != 0x010F) {
+            throw FailAsUntested($"Untested far call target {targetSegment_970A:X4}:{targetOffset_970A:X4} at 017E:970A");
+        }
+        DX = word2;
+        BX = word3;
+        FarCall(cs1, 0x970F, cs2, unknown_1CFC_010F_1D0CFEntry);
+        Stack.Push16(ES);
+        DS = Stack.Pop16();
+        index2 = SP;
+        word5 = SsUInt16[index2 + 0x0A];
+        BX = SsUInt16[index2 + 8];
+        Stack.Push16(BX);
+        Stack.Push16(word5);
+        Stack.Push16(SsUInt16[index2]);
+        Stack.Push16(SsUInt16[index2 + 2]);
+        Stack.Push16(BX);
+        Stack.Push16(word5);
+        BP = SP;
+        DX = SsUInt16[BP + 0x12];
+        DX = Alu16.Sub(DX, SsUInt16[BP + 4]);
+        do {
+            CheckExternalEvents(cs1, 0x972B);
+            word6 = SsUInt16[BP + 4];
+            SsUInt16[BP + 8] += word6;
+            DX = Alu16.Sub(DX, word6);
+            if ((ushort)(DX + word6) < word6) {
+                VerifySpeculativeEntryOrFail(cs1, 0x9735, Signature_9735_add);
+                SsUInt16[BP + 4] = Alu16.Add(SsUInt16[BP + 4], DX);
+            }
+            Stack.Push16(DX);
+            ushort targetSegment_9739 = SsUInt16[0x4482];
+            ushort targetOffset_9739 = SsUInt16[0x4480];
+            if (targetSegment_9739 != cs2 || targetOffset_9739 != 0x015D) {
+                throw FailAsUntested($"Untested far call target {targetSegment_9739:X4}:{targetOffset_9739:X4} at 017E:9739");
+            }
+            AX = word6;
+            (EAX, ECX, EDX, EBX, EBP, ES, FS, GS, DirectionFlag) = FarCall(cs1, 0x973E, cs2, () => unknown_1CFC_015D_1D11D());
+            DX = Stack.Pop16();
+            Alu16.Sub(DX, 0);
+        } while ((short)DX > 0);
+        word1 = SsUInt16[BP + 0x12];
+        SsUInt16[BP + 4] = word1;
+        AX = SsUInt16[BP];
+        SsUInt16[BP + 8] = AX;
+        BX = (ushort)(SsUInt16[BP + 0x10] - SsUInt16[BP + 6]);
+        if (BX == 0) {
+            SP = Alu16.Add(SP, 0x0018);
+            DS = Stack.Pop16();
+            return NearRet();
+        }
+        VerifySpeculativeRunOrFail(cs1, 0x9758, SpeculativeRun_9758);
+        word1 = SsUInt16[BP + 6];
+        SsUInt16[BP + 0x0A] += word1;
+        VerifySpeculativeRunOrFail(cs1, 0x975E, SpeculativeRun_975E);
+        BX -= word1;
+        if ((ushort)(BX + word1) < word1) {
+            VerifySpeculativeEntryOrFail(cs1, 0x9762, Signature_9762_add);
+            SsUInt16[BP + 6] += BX;
+        }
+        VerifySpeculativeEntryOrFail(cs1, 0x9765, Signature_9765_push);
+        Stack.Push16(BX);
+        VerifySpeculativeEntryOrFail(cs1, 0x9766, Signature_9766_call);
+        throw FailAsUntested("Untested indirect far call at 017E:9766");
+    }

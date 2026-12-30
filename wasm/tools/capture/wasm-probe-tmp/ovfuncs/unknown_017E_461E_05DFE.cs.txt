@@ -1,0 +1,21 @@
+    public virtual (ushort result, uint result2, uint result3, uint result4, uint result5, uint result6, ushort result7, ushort result8, ushort result9, ushort result10, bool result11) unknown_017E_461E_05DFE() {
+        CheckExternalEvents(cs1, 0x461E);
+        AX = BX;
+        AX = Alu16.Xor(AX, DX);
+        DsGlobals.Word1FB9 = AX;
+        Stack.Push16(CX);
+        (AX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x4629, () => unknown_017E_8904_0A0E4());
+        (ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x462C, () => unknown_017E_48AB_0608B());
+        (EDX, BX, EBP, ESI, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x462F, () => unknown_017E_3369_04B49());
+        CX = Stack.Pop16();
+        AX = CX;
+        DX = 8;
+        do {
+            CheckExternalEvents(cs1, 0x4635);
+            (EAX, ECX, EDX, BX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x4638, () => unknown_017E_463D_05E1D());
+            AX++;
+            DX = Alu16.Dec(DX);
+        } while (DX != 0);
+        NearReturn();
+        return (AX, ECX, EDX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag);
+    }

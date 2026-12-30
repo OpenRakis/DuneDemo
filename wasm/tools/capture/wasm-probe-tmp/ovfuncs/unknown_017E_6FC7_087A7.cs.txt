@@ -1,0 +1,14 @@
+    public virtual void unknown_017E_6FC7_087A7() {
+        CheckExternalEvents(cs1, 0x6FC7);
+        VerifySpeculativeRunOrFail(cs1, 0x6FC7, SpeculativeRun_6FC7);
+        AX = Alu16.Or(AX, AX);
+        if (AX == 0) {
+            VerifySpeculativeEntryOrFail(cs1, 0x6FC6, Signature_6FC6_ret);
+            NearReturn();
+            return;
+        }
+        VerifySpeculativeRunOrFail(cs1, 0x6FCB, SpeculativeRun_6FCB);
+        SI = AX;
+        NearCall(cs1, 0x6FD0, unknown_017E_9C16_0B3F6_AsmEntry);
+        throw FailAsUntested("Untested return from call at 017E:6FCD");
+    }

@@ -1,0 +1,8 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12) unknown_017E_9B7B_0B35B() {
+        CheckExternalEvents(cs1, 0x9B7B);
+        AX = DsGlobals.Word54BF;
+        DsGlobals.Word53B4 = AX;
+        DsGlobals.Word53B8 = 0x1770;
+        NearReturn();
+        return (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag);
+    }

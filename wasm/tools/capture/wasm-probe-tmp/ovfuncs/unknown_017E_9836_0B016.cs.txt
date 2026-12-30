@@ -1,0 +1,12 @@
+    public virtual Action unknown_017E_9836_0B016() {
+        CheckExternalEvents(cs1, 0x9836);
+        AX = DsGlobals.Word6001;
+        Alu16.Sub(AX, 0x0098);
+        if (AX >= 0x0098) {
+            SI = 0x1440;
+            return unknown_017E_9849_0B029();
+        }
+        VerifySpeculativeEntryOrFail(cs1, 0x983E, Signature_983E_call);
+        NearCall(cs1, 0x9841, unknown_017E_A720_0BF00_AsmEntry);
+        throw FailAsUntested("Untested return from call at 017E:983E");
+    }

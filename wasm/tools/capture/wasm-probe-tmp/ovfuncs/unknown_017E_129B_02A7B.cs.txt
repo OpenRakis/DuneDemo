@@ -1,0 +1,18 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12, bool result13) unknown_017E_129B_02A7B() {
+        byte flagOperand_129F = 0;
+        CheckExternalEvents(cs1, 0x129B);
+        Alu8.Sub(AL, 4);
+        if (AL == 4) {
+            flagOperand_129F = DsGlobals.Byte0026;
+            Alu8.Sub(flagOperand_129F, 0x15);
+            if (flagOperand_129F >= 0x15) {
+                VerifySpeculativeRunOrFail(cs1, 0x12A6, SpeculativeRun_12A6);
+                Alu8.Sub(DsGlobals.Byte0026, 0x20);
+                NearReturn();
+                return (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, DirectionFlag);
+            }
+        }
+        CarryFlag = false;
+        NearReturn();
+        return (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, DirectionFlag);
+    }

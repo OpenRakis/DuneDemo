@@ -1,0 +1,141 @@
+1156 lines
+13: //     heap-top word DS:0x54AE). Segment values are modelled as real numbers and
+16: //   * Engine-window globals ([54AC..54BE], the 5E63 set-element table, the 42A7
+50: /// BA52/BA5B heap-top publisher/grower, BA7B/BA8F heap space + compaction, BB32 heap
+51: /// limit escalation, BB58/BB8D DOS file services, BBAE/BBB9 drive retry, and the
+54: public sealed class HeapManager
+71:     private int _nextHandle = 5; // DOS handles 0-4 are std devices; files start at 5
+84:     /// <summary>BB58/BB8D DOS open/create (int 21 AH=3D/3C). The ASCIIZ filename
+91:     /// <summary>int 21 AH=0Eh Select Default Drive (DL). Default: no-op.</summary>
+107:     /// the heap segment EnsureHeapSpace modelled from [54AE]; DI = the
+118:     /// <summary>HeapLimitEscalation calls from GrowAllocationArea (BA6F ja path).</summary>
+120:     /// <summary>HeapLimitEscalation calls from CompactHeap's zero-winner path (BD31).</summary>
+148:     public int TableAOccupancy()
+150:         int n = 0;
+151:         for (int k = 0; k < 61; k++)
+177:         int r = a + b;
+186:         int r = a - b;
+195:         int r = a - b;
+231:         int r = a + b;
+240:         int r = a - b;
+350:     private ushort DsW(int off) => _s.Ds.W(off);
+351:     private void DsW(int off, ushort v) => _s.Ds.W(off, v);
+352:     private byte DsB(int off) => _s.Ds.B(off);
+353:     private void DsB(int off, byte v) => _s.Ds.B(off, v);
+357:     private void Movsb()
+365:     private void Movsw()
+373:     private void RepMovsb()
+378:     private void RepMovsw()
+402:     // the RLE (BA32 → BBCE) and grows the heap top by the produced byte count (BA5B).
+409:     public void LoadResourceEntry(ushort id)
+428:         if (HeapTrace.Count < 24) HeapTrace.Add($"load id=0x{id:X2} size=0x{_ax:X4} top=0x{DsW(0x54AE):X4} occ={TableAOccupancy()}");
+431:         if (HeapTrace.Count < 24) HeapTrace.Add($"  post-ensure id=0x{id:X2} top=0x{DsW(0x54AE):X4} occ={TableAOccupancy()}");
+433:         if (HeapTrace.Count < 24) HeapTrace.Add($"  post-rle   id=0x{id:X2} cx=0x{_cx:X4} top=0x{DsW(0x54AE):X4} es=0x{_es:X4} di=0x{_di:X4} bbce={BbceOk}/{Bbce
+435:         GrowAllocationArea(); // BA30: jmp 0xBC5B (BA5B)
+447:     private void RleSelfCheck(ushort id)
+461:             int firstDiff = -1;
+468:                 int es = EsSegment;
+469:                 for (int i = 0; i < expect.Length; i++)
+480:                 int es0 = EsSegment;
+481:                 int produced = 0; // runtime produced CX bytes per post-rle telemetry; approximate by scanning until mismatch pattern ends
+482:                 int d0 = firstDiff;
+484:                 int wLo = Math.Max(0, d0 - 16), wHi = Math.Min(expect.Length, d0 + 48);
+486:                 for (int i = wLo; i < wHi; i++)
+492:                 int w0 = expect.Length;
+494:                 for (int i = Math.Max(0, w0 - 32); i < w0; i++) expTail += expect[i].ToString("X2");
+497:                 int matchRun = d0;
+524:     public void RleDispatch()
+554:     // f_017E_BA52 PublishHeapTop (file 0xBC52)
+556:     // ES:[DI] ← ES:SI (the heap pointer pair), using the les di,[54AC] / les si
+557:     // semantics of the target. [54AC] is a constant 0 slot in the live target
+558:     // (heap-top pair lives at ES:0000 / ES:[54AE] as segment value), so this
+559:     // publishes the far pair {ES:[54AC], ES:[54AE]} to ES:DI.
+562:     /// <summary>017E:BA52 — publish the heap-top far pointer.</summary>
+563:     public void PublishHeapTop()
+565:         // BA52: les si,[54AC] → ES←[54AE], SI←[54AC]
+566:         ushort seg = DsW(0x54AE);
+567:         _si = DsW(0x54AC);
+572:         GrowAllocationArea(); // BA5B: falls through into the grower
+576:     // f_017E_BA5B GrowAllocationArea (file 0xBC5B)
+579:     // result to the heap-top word DS:[54AE], and escalates (→ BB32) when the new
+580:     // top exceeds the heap limit DS:[54B0].
+584:     public void GrowAllocationArea()
+591:         // BA67: add [54AE],ax
+592:         DsW(0x54AE, Add16(DsW(0x54AE), _ax));
+593:         Cmp16(DsW(0x54AE), DsW(0x54B0)); // BA6C: mov ax,[54AE]; cmp ax,[54B0]
+594:         if (!_carry)                     // BA6F: ja 0xBD32 (top > limit, unsigned)
+597:             if (HeapTrace.Count < 24) HeapTrace.Add($"GROW-ESCALATE top=0x{DsW(0x54AE):X4} limit=0x{DsW(0x54B0):X4}");
+598:             HeapLimitEscalation();        // escalate; BB32 ends with a jmp into 024D (seam tail)
+605:     // Loops while (ES + CX) >= limit: compacts the heap (BA8F) until the
+609:     /// <summary>017E:BA7B — ensure CX bytes fit under the heap limit.</summary>
+610:     public void EnsureHeapSpace()
+615:             // BA7B: les di,[54AC] → ES←[54AE], DI←[54AC]
+616:             _es = DsW(0x54AE);
+617:             _di = DsW(0x54AC);
+619:             int sum = (_es + _cx) & 0xFFFF;
+620:             if (((ushort)sum) < DsW(0x54B0)) return; // BA82: jae 0xBC8F → fits → ret
+634:     //    paragraph (rep movsw forward, 0x8000 bytes per pass), shrink the top and
+638:     /// <summary>017E:BA8F — compact the heap (move the window down, shrink the top).</summary>
+639:     public void CompactHeap()
+642:         if (HeapTrace.Count < 24) HeapTrace.Add($"compact#{CompactHeapCalls} cx=0x{_cx:X4} top=0x{DsW(0x54AE):X4} occ={TableAOccupancy()}");
+645:         // BA90: mov bp,[00CF]  (DS-relative; the engine's "current heap" cursor)
+679:             if (HeapTrace.Count < 24) HeapTrace.Add($"ZERO-WINNER cx=0x{savedCx:X4} top=0x{DsW(0x54AE):X4}");
+683:                 SpinState = $"cx=0x{savedCx:X4} top=0x{DsW(0x54AE):X4} limit=0x{DsW(0x54B0):X4} bp=0x{DsW(0x00CF):X4} cursor=0x{DsW(0x54AC):X4} freeHead=0x{DsW(
+685:             HeapLimitEscalation();               // BB32: falls through (0xBD32)
+691:             int off = (_bx + 2) & 0xFFFF;      // DS-relative word address of the winner
+713:         // BCDE: or bx,bx ; js 0xBD2B — BX still 0x8000 (SF=1) → no window; top←D0, ret.
+717:             DsW(0x54AE, _dx);              // BD2B: mov [54AE],dx
+747:             rem = Sub16(DsW(0x54AE), _dx);   // BD01: mov ax,ss:[54AE]; sub ax,dx
+760:         DsW(0x54AE, (ushort)(DsW(0x54AE) - _bx)); // BD25: sub word [54AE],bx
+765:     // DOS int 21 emulation for the heap family (BB58 / BB8D / BBB9)
+767:     // The target reaches DOS through int 21. Only the six services this family
+774:     // int 21 dispatch on AH. Sets _ax (return value) and _carry (CF) as DOS would.
+775:     private void Int21()
+799:     private void Int21Open()
+812:         int handle = _nextHandle++;
+821:     private void Int21Read()
+825:         int n = Math.Min(_cx, data.Length);
+826:         int linear = (_ds << 4) + _dx;
+827:         for (int i = 0; i < n; i++) _mem.Wr(linear + i, data[i]);
+833:     private void Int21Close()
+839:     private void Int21Create()
+841:         int handle = _nextHandle++;
+848:     private void Int21Write()
+851:         int n = _cx;
+852:         int linear = (_ds << 4) + _dx;
+854:         for (int i = 0; i < n; i++) data[i] = _mem.Rd(linear + i);
+861:     private void Int21SelectDrive()
+871:         int linear = (seg << 4) + off;
+885:     private string ReadAsciizEngine(int off)
+888:         for (int i = 0; ; i++)
+898:     // f_017E_BB32 HeapLimitEscalation (file 0xBD32)
+900:     // Escalates the heap limit when the allocation top DS:[54AE] exceeds the
+901:     // limit DS:[54B0]. Calls through four unported 017E entry points (seams),
+906:     /// <summary>017E:BB32 — escalate the heap limit.</summary>
+907:     public void HeapLimitEscalation()
+915:         // small table and hit the zero-winner path. Raise the heap limit by one
+918:         // zero-winner until limit >= top + cx) and ushort-wrap safe (a wrapped
+919:         // small limit re-escalates through GrowAllocationArea's ja path).
+920:         DsW(0x54B0, (ushort)(DsW(0x54B0) + 0x1000));
+938:     private void TailJmp004D()
+954:     public void PickRetryDrive()
+971:     /// <summary>017E:BBB9 — store AL as the default drive and select it (int 21 AH=0E).</summary>
+972:     public void SetDefaultDrive(byte al)
+979:         Int21();                             // BDC1: int 21 (AH=0E select default drive)
+987:     // Opens the resource file (int 21 AH=3D, ASCIIZ at DS:DX), retrying through
+996:     public void ReadFileRetry()
+1008:                 Int21();                              // BB5E: int 21 → open DS:DX (ASCIIZ)
+1021:             Int21();                              // BB75: int 21 → read BX into DS:DX
+1026:             Int21();                              // BB7D: int 21 → close BX
+1046:     // Creates a file (int 21 AH=3C), writes CX bytes from ES:DI (DS swapped to
+1053:     public void CreateWriteClose()
+1058:         Int21();                             // BB92: int 21 → create DS:DX
+1066:         Int21();                             // BDA2: int 21 → write CX bytes from DS:DX
+1071:         Int21();                             // BDAA: int 21 → close BX
+1095:     public void RleExpand()
+1103:             for (int i = 0; i < _cx; i++) _lastRleInput[i] = _mem.Rd(((_es << 4) + _di + i) & 0xFFFFF);
+1123:         int n = savedCx;
+1125:         int esBase = _es << 4;
+1126:         for (int i = 0; i < n; i++) input[i] = _mem.Rd((esBase + savedDi + i) & 0xFFFFF);
+1147:         for (int i = 0; i < expanded.Length; i++) _mem.Wr((esBase + savedDi + i) & 0xFFFFF, expanded[i]);
+1155:     private void RleExpandTail() => RleExpand();

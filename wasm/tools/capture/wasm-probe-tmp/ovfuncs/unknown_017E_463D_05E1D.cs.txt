@@ -1,0 +1,62 @@
+    public virtual (uint result, uint result2, uint result3, ushort result4, uint result5, uint result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12) unknown_017E_463D_05E1D() {
+        ushort index;
+        ushort word1;
+        CheckExternalEvents(cs1, 0x463D);
+        CX = 4;
+        Stack.Push16(DS);
+        ES = Stack.Pop16();
+        DI = DsGlobals.Word1FC2;
+        Stack.Push16(AX);
+        (EAX, CX, EDX, BX, EBP, ESI, DI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x464A, () => unknown_017E_48BA_0609A());
+        AX = DsGlobals.Word1FB9;
+        AL = AH;
+        AX &= 0x0038;
+        SI = Alu16.Add(0x1FC9, AX);
+        AX = Stack.Pop16();
+        do {
+            CheckExternalEvents(cs1, 0x4658);
+            Stack.Push16(AX);
+            UInt16[ES, DI] = AX;
+            index = (ushort)(DI + (ushort)(DirectionFlag ? -2 : 2));
+            UInt16[ES, index] = UInt16[DS, SI];
+            SI += (ushort)(DirectionFlag ? -2 : 2);
+            DI = (ushort)(index + (ushort)(DirectionFlag ? -2 : 2));
+            Alu16.Sub(CX, 2);
+            if (CX == 2) {
+                AX = DsGlobals.Word1FC4;
+                AX = Alu16.Or(AX, AX);
+                if (AX == 0) {
+                    goto L_4678;
+                }
+                DsGlobals.Word1FC4 = 0;
+                Stack.Push16(AX);
+                word1 = DsGlobals.Word1FC6;
+                UInt16[ES, DI - 2] = word1;
+                AX = Stack.Pop16();
+                goto L_467C;
+            }
+        L_4678:
+            switch (DsGlobals.Word202E) {
+                case 0x48BA:
+                    NearCall(cs1, 0x467C, unknown_017E_48BA_0609A_AsmEntry);
+                    break;
+                case 0x48E2:
+                    NearCall(cs1, 0x467C, unknown_017E_48E2_060C2_AsmEntry);
+                    break;
+                default:
+                    throw FailAsUntested($"Untested near call target 0x{DsGlobals.Word202E:X4} at 017E:4678");
+            }
+        L_467C:
+            UInt16[ES, DI] = AX;
+            DI += (ushort)(DirectionFlag ? -2 : 2);
+            Alu16.Sub(DI, 0x1F63);
+            if (DI == 0x1F63) {
+                DI = 0x185B;
+            }
+            AX = Stack.Pop16();
+            CX--;
+        } while (CX != 0);
+        DsGlobals.Word1FC2 = DI;
+        NearReturn();
+        return (EAX, ECX, EDX, BX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag);
+    }

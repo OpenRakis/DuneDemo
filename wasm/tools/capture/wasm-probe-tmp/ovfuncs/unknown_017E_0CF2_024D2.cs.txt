@@ -1,0 +1,33 @@
+    public virtual Action unknown_017E_0CF2_024D2() {
+        ushort index = 0;
+        ushort count = 0;
+        CheckExternalEvents(cs1, 0x0CF2);
+        DsGlobals.Word3E0E = 0x9B47;
+        CsGlobals.Byte94A5 = 0x2B;
+        NearCall(cs1, 0x0D01, unknown_017E_94A4_0AC84Entry);
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, _, DS, FS, GS, CarryFlag, ZeroFlag, DirectionFlag) = NearCall(cs1, 0x0D04, () => unknown_017E_93E7_0ABC7());
+        SI = 0x1580;
+        ES = DsGlobals.Word5FF0;
+        AX = 2;
+        NearCall(cs1, 0x0D11, unknown_017E_96D4_0AEB4Entry);
+        SI = 0x1588;
+        AX = 3;
+        NearCall(cs1, 0x0D1A, unknown_017E_96D4_0AEB4Entry);
+        SI = 0x1590;
+        NearCall(cs1, 0x0D20, unknown_017E_9580_0AD60Entry);
+        NearCall(cs1, 0x0D23, unknown_017E_5092_06872Entry);
+        index = 0x547F;
+        AX = Alu16.Xor(AX, AX);
+        Stack.Push16(DS);
+        ES = Stack.Pop16();
+        for (count = 8; count != 0; count--) {
+            UInt8[ES, index] = AL;
+            index += (ushort)(DirectionFlag ? -1 : 1);
+        }
+        SI = 0x0D5A;
+        BP = 3;
+        DI = index;
+        CX = count;
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ZeroFlag, DirectionFlag) = NearCall(cs1, 0x0D38, () => unknown_017E_A590_0BD70());
+        return unknown_017E_9776_0AF56();
+    }

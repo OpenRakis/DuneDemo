@@ -1,0 +1,108 @@
+    public virtual Action unknown_017E_B47A_0CC5A() {
+        ushort index = 0;
+        ushort word1;
+        ushort count = 0;
+        ushort index2;
+        ushort flagOperand_B4DD = 0;
+        ushort flagOperand_B4E2 = 0;
+        ushort flagOperand_B50F = 0;
+        CheckExternalEvents(cs1, 0xB47A);
+        NearCall(cs1, 0xB47D, unknown_017E_AE77_0C657Entry);
+        Stack.Push16(DS);
+        Stack.Push16(ES);
+        SP -= 6;
+        BP = SP;
+        Stack.Push16(DI);
+        Stack.Push16(ES);
+        index = DsGlobals.Word54B2;
+        ES = DsGlobals.Word54B4;
+        SI = AX;
+        word1 = (ushort)(CsGlobals.WordB435 << 1);
+        SsUInt16[BP] = word1;
+        SI <<= 1;
+        SI = Alu16.Add(SI, word1);
+        DX = SI;
+        AX = CsGlobals.WordB437;
+        AX = Alu16.Inc(AX);
+        UInt16[ES, SI + 0x009C] = AX;
+        CsGlobals.WordB437 = AX;
+        SsUInt16[BP + 2] = CX;
+        DS = Stack.Pop16();
+        SI = Stack.Pop16();
+        do {
+            CheckExternalEvents(cs1, 0xB4AE);
+            DI = index;
+            if (DI >= SsUInt16[BP]) {
+                VerifySpeculativeEntryOrFail(cs1, 0xB4B3, Signature_B4B3_xor);
+                DI = 0;
+            }
+            count = (ushort)((ushort)(SsUInt16[BP] - DI) >> 1);
+            AX = Alu16.Xor(AX, AX);
+            while (count != 0) {
+                Alu16.Sub(AX, UInt16[ES, DI]);
+                DI += (ushort)(DirectionFlag ? -2 : 2);
+                count--;
+                if (ZeroFlag) {
+                    break;
+                }
+            }
+            if (!ZeroFlag) {
+                VerifySpeculativeEntryOrFail(cs1, 0xB4C2, Signature_B4C2_call);
+                CX = count;
+                NearCall(cs1, 0xB4C5, unknown_017E_B51F_0CCFF_AsmEntry);
+                throw FailAsUntested("Untested return from call at 017E:B4C2");
+            }
+            DI -= 2;
+            CX = 0;
+            BX = DI;
+            CarryFlag = (BX & 1) != 0;
+            BX >>= 1;
+            BX = Alu16.Inc(BX);
+            SsUInt16[BP + 4] = BX;
+            while (true) {
+                CheckExternalEvents(cs1, 0xB4E9);
+                (DI, DX) = (DX, DI);
+                UInt16[ES, DI] = BX;
+                AX = 0x0400;
+                CX += 0x0400;
+                SsUInt16[BP + 2] = Alu16.Sub(SsUInt16[BP + 2], 0x0400);
+                if (CarryFlag || ZeroFlag) {
+                    goto L_B4F8;
+                }
+                DI = (ushort)(DX + 2);
+                flagOperand_B4DD = SsUInt16[BP];
+                Alu16.Sub(DI, flagOperand_B4DD);
+                if (DI >= flagOperand_B4DD) {
+                    break;
+                }
+                flagOperand_B4E2 = UInt16[ES, DI];
+                Alu16.Sub(flagOperand_B4E2, 0);
+                if (flagOperand_B4E2 != 0) {
+                    break;
+                }
+                BX = Alu16.Inc(BX);
+            }
+        L_B500:
+            BX = SsUInt16[BP + 4];
+            Stack.Push16(DX);
+            NearCall(cs1, 0xB507, unknown_017E_B5D4_0CDB4Entry);
+            DX = Stack.Pop16();
+            index = DX;
+            UInt16[ES, index] |= 0x8000;
+            flagOperand_B50F = SsUInt16[BP + 2];
+            Alu16.Sub(flagOperand_B50F, 0xFC00);
+        L_B4F8:
+            index2 = DX;
+            AX = SsUInt16[BP + 2];
+            UInt16[ES, index2] = AX;
+            DI = (ushort)(index2 + (ushort)(DirectionFlag ? -2 : 2));
+            CX = Alu16.Add(CX, AX);
+            goto L_B500;
+        } while (flagOperand_B50F <= 0xFC00);
+        SP = Alu16.Add(SP, 6);
+        ES = Stack.Pop16();
+        DS = Stack.Pop16();
+        DI = index;
+        NearCall(cs1, 0xB51E, unknown_017E_AE8A_0C66AEntry);
+        return NearRet();
+    }

@@ -1,0 +1,6 @@
+    public virtual Action unknown_017E_503F_0681F() {
+        CheckExternalEvents(cs1, 0x503F);
+        VerifySpeculativeEntryOrFail(cs1, 0x503F, Signature_503F_call);
+        NearCall(cs1, 0x5042, unknown_017E_321E_049FE_AsmEntry);
+        throw FailAsUntested("Untested return from call at 017E:503F");
+    }

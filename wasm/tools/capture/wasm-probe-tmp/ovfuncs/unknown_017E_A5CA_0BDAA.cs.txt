@@ -1,0 +1,60 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12, bool result13, bool result14) unknown_017E_A5CA_0BDAA() {
+        ushort count = 0;
+        ushort flagOperand_A5ED = 0;
+        CheckExternalEvents(cs1, 0xA5CA);
+        DI = 0x6033;
+        CX = DsGlobals.Word6033;
+        if (CX != 0) {
+            DI = 0x6039;
+            SetStatusFlags(carry: false, parity: true, auxiliary: false, zero: false, sign: false, overflow: false);
+            do {
+                CheckExternalEvents(cs1, 0xA5D4);
+                if (UInt16[DS, DI] == SI) {
+                    goto L_A5DE;
+                }
+                DI = Alu16.Add(DI, 6);
+                CX--;
+            } while (CX != 0);
+            NearReturn();
+            return (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ZeroFlag, DirectionFlag);
+        L_A5DE:
+            DI -= 4;
+            DsGlobals.Word6033 -= 1;
+            CarryFlag = false;
+            BP = DsGlobals.Word602F;
+            if (BP != 0) {
+                VerifySpeculativeRunOrFail(cs1, 0xA5ED, SpeculativeRun_A5ED);
+                flagOperand_A5ED = SsUInt16[BP];
+                Alu16.Sub(DI, flagOperand_A5ED);
+                if (DI > flagOperand_A5ED) {
+                    VerifySpeculativeEntryOrFail(cs1, 0xA5F8, Signature_A5F8_dec);
+                    SsUInt16[BP + 2] -= 1;
+                }
+                else {
+                    VerifySpeculativeEntryOrFail(cs1, 0xA5F2, Signature_A5F2_sub);
+                    SsUInt16[BP] = Alu16.Sub(SsUInt16[BP], 6);
+                    VerifySpeculativeEntryOrFail(cs1, 0xA5F6, Signature_A5F6_jmp);
+                }
+            }
+            CX = Alu16.Dec(CX);
+            if (CX != 0) {
+                AX = CX;
+                count = (ushort)(AX * 3);
+                SI = DI;
+                SI = Alu16.Add(SI, 6);
+                Stack.Push16(DS);
+                ES = Stack.Pop16();
+                while (count != 0) {
+                    UInt16[ES, DI] = UInt16[DS, SI];
+                    SI += (ushort)(DirectionFlag ? -2 : 2);
+                    DI += (ushort)(DirectionFlag ? -2 : 2);
+                    count--;
+                }
+                CX = count;
+                NearReturn();
+                return (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ZeroFlag, DirectionFlag);
+            }
+        }
+        NearReturn();
+        return (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ZeroFlag, DirectionFlag);
+    }

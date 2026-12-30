@@ -1,0 +1,53 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12) unknown_017E_99AF_0B18F() {
+        ushort index;
+        ushort index2;
+        ushort word1 = 0;
+        ushort word2 = 0;
+        CheckExternalEvents(cs1, 0x99AF);
+        NearCall(cs1, 0x99B2, unknown_017E_94A4_0AC84Entry);
+        index = DI;
+        SP -= 8;
+        index2 = SP;
+        Stack.Push16(DS);
+        ES = Stack.Pop16();
+        UInt16[ES, index2] = UInt16[DS, index];
+        SI = (ushort)(index + (ushort)(DirectionFlag ? -2 : 2));
+        DI = (ushort)(index2 + (ushort)(DirectionFlag ? -2 : 2));
+        UInt16[ES, DI] = UInt16[DS, SI];
+        index = (ushort)(SI + (ushort)(DirectionFlag ? -2 : 2));
+        index2 = (ushort)(DI + (ushort)(DirectionFlag ? -2 : 2));
+        UInt16[ES, index2] = UInt16[DS, index];
+        SI = (ushort)(index + (ushort)(DirectionFlag ? -2 : 2));
+        DI = (ushort)(index2 + (ushort)(DirectionFlag ? -2 : 2));
+        UInt16[ES, DI] = UInt16[DS, SI];
+        SI += (ushort)(DirectionFlag ? -2 : 2);
+        DI += (ushort)(DirectionFlag ? -2 : 2);
+        SI -= 8;
+        DI -= 8;
+        UInt16[DS, SI] += DX;
+        UInt16[DS, SI + 2] += BX;
+        UInt16[DS, SI + 4] += DX;
+        UInt16[DS, SI + 6] += BX;
+        if ((short)DX < 0) {
+            word1 = UInt16[DS, SI];
+            UInt16[DS, DI] = word1;
+        }
+        else {
+            word1 = UInt16[DS, SI + 4];
+            UInt16[DS, DI + 4] = word1;
+        }
+        BX = Alu16.Or(BX, BX);
+        if ((short)BX < 0) {
+            word2 = UInt16[DS, SI + 2];
+            UInt16[DS, DI + 2] = word2;
+        }
+        else {
+            word2 = UInt16[DS, SI + 6];
+            UInt16[DS, DI + 6] = word2;
+        }
+        SI = DI;
+        AX = word2;
+        NearCall(cs1, 0x99F7, unknown_017E_99FB_0B1DBEntry);
+        SP = Alu16.Add(SP, 8);
+        return unknown_017E_99FA_0B1DA();
+    }

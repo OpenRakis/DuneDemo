@@ -1,0 +1,16 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, ushort result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12, bool result13) unknown_017E_9B47_0B327() {
+        do {
+            CheckExternalEvents(cs1, 0x9B47);
+            AX = UInt16[DS, SI];
+            SI += (ushort)(DirectionFlag ? -2 : 2);
+            AX = Alu16.Or(AX, AX);
+            CX--;
+        } while (CX != 0 && ZeroFlag);
+        if (!ZeroFlag) {
+            BX = SI;
+            AX = 1;
+        }
+        AX = Alu16.Dec(AX);
+        NearReturn();
+        return (EAX, ECX, EDX, EBX, EBP, SI, EDI, ES, DS, FS, GS, SignFlag, DirectionFlag);
+    }

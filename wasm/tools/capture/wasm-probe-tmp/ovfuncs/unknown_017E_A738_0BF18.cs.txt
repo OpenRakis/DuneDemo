@@ -1,0 +1,41 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12, bool result13, bool result14, bool result15, bool result16, bool result17, bool result18) unknown_017E_A738_0BF18() {
+        ushort word1;
+        ushort word2;
+        CheckExternalEvents(cs1, 0xA738);
+        DsGlobals.Byte600F = Alu8.Inc(DsGlobals.Byte600F);
+        if (SignFlag) {
+            NearReturn();
+            return (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ParityFlag, AuxiliaryFlag, ZeroFlag, SignFlag, OverflowFlag, DirectionFlag);
+        }
+        VerifySpeculativeEntryOrFail(cs1, 0xA73E, Signature_A73E_jne);
+        if (!ZeroFlag) {
+            VerifySpeculativeEntryOrFail(cs1, 0xA767, Signature_A767_dec);
+            DsGlobals.Byte600F = Alu8.Dec(DsGlobals.Byte600F);
+            VerifySpeculativeEntryOrFail(cs1, 0xA76B, Signature_A76B_ret);
+            NearReturn();
+            return (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ParityFlag, AuxiliaryFlag, ZeroFlag, SignFlag, OverflowFlag, DirectionFlag);
+        }
+        VerifySpeculativeEntryOrFail(cs1, 0xA740, Signature_A740_push);
+        Stack.Push16(AX);
+        VerifySpeculativeEntryOrFail(cs1, 0xA741, Signature_A741_push);
+        Stack.Push16(BX);
+        VerifySpeculativeEntryOrFail(cs1, 0xA742, Signature_A742_push);
+        Stack.Push16(CX);
+        VerifySpeculativeEntryOrFail(cs1, 0xA743, Signature_A743_push);
+        Stack.Push16(DX);
+        VerifySpeculativeEntryOrFail(cs1, 0xA744, Signature_A744_push);
+        Stack.Push16(SI);
+        VerifySpeculativeEntryOrFail(cs1, 0xA745, Signature_A745_push);
+        Stack.Push16(DI);
+        VerifySpeculativeEntryOrFail(cs1, 0xA746, Signature_A746_push);
+        Stack.Push16(BP);
+        VerifySpeculativeRunOrFail(cs1, 0xA747, SpeculativeRun_A747);
+        word1 = DsGlobals.Word5FFF;
+        word2 = DsGlobals.Word6001;
+        DsGlobals.Word600B = word1;
+        VerifySpeculativeEntryOrFail(cs1, 0xA753, Signature_A753_mov);
+        DsGlobals.Word600D = word2;
+        VerifySpeculativeRunOrFail(cs1, 0xA757, SpeculativeRun_A757);
+        SI = DsGlobals.Word3C12;
+        throw FailAsUntested("Untested indirect far call at 017E:A75B");
+    }

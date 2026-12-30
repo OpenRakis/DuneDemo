@@ -1,0 +1,12 @@
+    public virtual (ushort result, uint result2, uint result3, uint result4, uint result5, uint result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12) unknown_017E_86BB_09E9B() {
+        CheckExternalEvents(cs1, 0x86BB);
+        AL = DsGlobals.Byte00B3;
+        Stack.Push16(AX);
+        AL = Alu8.Or(AL, 0x80);
+        DsGlobals.Byte00B3 = AL;
+        (ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x86C7, () => unknown_017E_7AD2_092B2());
+        AX = Stack.Pop16();
+        DsGlobals.Byte00B3 = AL;
+        NearReturn();
+        return (AX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag);
+    }

@@ -1,0 +1,20 @@
+    public virtual Action unknown_017E_0C21_02401() {
+        ushort index;
+        CheckExternalEvents(cs1, 0x0C21);
+        NearCall(cs1, 0x0C24, unknown_017E_3F8B_0576BEntry);
+        DsGlobals.Byte11D0 = 0xE2;
+        index = DsGlobals.Word10BE;
+        DX = UInt16[DS, index + 2];
+        BX = UInt16[DS, index + 4];
+        SI = index;
+        NearCall(cs1, 0x0C36, unknown_017E_4B66_06346Entry);
+        DsGlobals.Word0002 = DX;
+        DsGlobals.Word0004 = BX;
+        NearCall(cs1, 0x0C41, unknown_017E_0BFE_023DEEntry);
+        NearCall(cs1, 0x0C44, unknown_017E_9836_0B016Entry);
+        BP = 0x0010;
+        SI = 0x0C4F;
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, _, ZeroFlag, DirectionFlag) = NearCall(cs1, 0x0C4D, () => unknown_017E_A590_0BD70());
+        CarryFlag = false;
+        return NearRet();
+    }

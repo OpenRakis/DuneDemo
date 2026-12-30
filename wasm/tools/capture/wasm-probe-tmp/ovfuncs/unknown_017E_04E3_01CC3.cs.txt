@@ -1,0 +1,14 @@
+    public virtual Action unknown_017E_04E3_01CC3() {
+        CheckExternalEvents(cs1, 0x04E3);
+        AL = 0;
+        DsGlobals.Byte53E6 = 0;
+        DsGlobals.Byte11D7 = 0;
+        DsGlobals.Word0002 = DX;
+        DsGlobals.Word0004 = BX;
+        DsGlobals.Byte0006 = DH;
+        AX = (ushort)(0x001D * (ushort)BH);
+        AX = Alu16.Add(AX, 0x00B8);
+        DsGlobals.Word10BE = AX;
+        NearCall(cs1, 0x0506, unknown_017E_20D3_038B3Entry);
+        return NearRet();
+    }

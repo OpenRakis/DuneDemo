@@ -1,0 +1,16 @@
+    public virtual Action unknown_017E_845D_09C3D() {
+        CheckExternalEvents(cs1, 0x845D);
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ParityFlag, AuxiliaryFlag, ZeroFlag, SignFlag, OverflowFlag, DirectionFlag) = NearCall(cs1, 0x8460, () => unknown_017E_84A8_09C88());
+        if (CarryFlag) {
+            return unknown_017E_845C_09C3C_Asm();
+        }
+        DI = 0x5FDC;
+        AX = DsGlobals.Word5FDC;
+        AX = Alu16.Or(AX, DsGlobals.Word5FDE);
+        if (AX != 0) {
+            return unknown_017E_845C_09C3C_Asm();
+        }
+        VerifySpeculativeRunOrFail(cs1, 0x846C, SpeculativeRun_846C);
+        CX = 0x9C50;
+        return unknown_017E_BA52_0D232();
+    }

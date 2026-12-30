@@ -1,0 +1,21 @@
+    public virtual Action unknown_017E_B5D4_0CDB4() {
+        CheckExternalEvents(cs1, 0xB5D4);
+        Stack.Push16(SI);
+        Stack.Push16(DS);
+        Stack.Push16(ES);
+        Stack.Push16(CX);
+        BX = Alu16.Dec(BX);
+        if (CsGlobals.WordB439 != 0xB776) {
+            throw FailAsUntested($"Untested near call target 0x{CsGlobals.WordB439:X4} at 017E:B5D9");
+        }
+        NearCall(cs1, 0xB5DE, unknown_017E_B776_0CF56_AsmEntry);
+        AX = Stack.Pop16();
+        ES = Stack.Pop16();
+        DS = Stack.Pop16();
+        SI = Stack.Pop16();
+        Stack.Push16(FlagRegister16);
+        SI += AX;
+        FlagRegister16 = Stack.Pop16();
+        CheckExternalEvents(cs1, 0xB5E6);
+        return NearRet();
+    }

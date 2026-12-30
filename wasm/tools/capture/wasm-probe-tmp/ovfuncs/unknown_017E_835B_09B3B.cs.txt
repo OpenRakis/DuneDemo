@@ -1,0 +1,9 @@
+    public virtual Action unknown_017E_835B_09B3B() {
+        CheckExternalEvents(cs1, 0x835B);
+        VerifySpeculativeRunOrFail(cs1, 0x835B, SpeculativeRun_835B);
+        BP = 0x43DC;
+        CX = 0x0012;
+        BX = 8;
+        NearCall(cs1, 0x8367, unknown_017E_B005_0C7E5_AsmEntry);
+        throw FailAsUntested("Untested return from call at 017E:8364");
+    }

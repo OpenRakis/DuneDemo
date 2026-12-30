@@ -1,0 +1,69 @@
+    public virtual Action unknown_017E_9594_0AD74() {
+        ushort index;
+        ushort word1 = 0;
+        ushort word2;
+        ushort word3;
+        CheckExternalEvents(cs1, 0x9594);
+        ES = DsGlobals.Word5FF0;
+        SI = DsGlobals.Word5FD7;
+        DS = DsGlobals.Word5FD9;
+        BP = (ushort)((AX & 0x01FF) << 1);
+        SI += UInt16[DS, BP + SI];
+        CX = AX;
+        Stack.Push16(AX);
+        AX = UInt16[DS, SI];
+        index = (ushort)(SI + (ushort)(DirectionFlag ? -2 : 2));
+        CH &= 0x60;
+        AH |= CH;
+        DI = AX;
+        word1 = UInt16[DS, index];
+        SI = (ushort)(index + (ushort)(DirectionFlag ? -2 : 2));
+        CX = word1;
+        if (CsGlobals.Byte957F != 0) {
+            CH = CsGlobals.Byte957F;
+        }
+        AX = Stack.Pop16();
+        AX = Alu16.And(AX, 0x1C00);
+        if (AX != 0) {
+            goto L_95D2;
+        }
+        ushort targetSegment_95C8 = SsUInt16[0x441A];
+        ushort targetOffset_95C8 = SsUInt16[0x4418];
+        if (targetSegment_95C8 != cs2 || targetOffset_95C8 != 0x010F) {
+            throw FailAsUntested($"Untested far call target {targetSegment_95C8:X4}:{targetOffset_95C8:X4} at 017E:95C8");
+        }
+        FarCall(cs1, 0x95CD, cs2, unknown_1CFC_010F_1D0CFEntry);
+        AX = SS;
+        DS = AX;
+        return unknown_017E_95D1_0ADB1_Asm();
+    L_95D2:
+        (AH, AL) = (AL, AH);
+        BP = SsUInt16[(AX >> 1) + 0x3DFC];
+        AX = (ushort)(DI & 0x01FF);
+        Stack.Push16(DX);
+        (AH, AL) = (AL, AH);
+        (word2, DX) = Div16(divisor: BP, dividend: (uint)AX);
+        word3 = Stack.Pop16();
+        Stack.Push16(word2);
+        AX = CX;
+        AH = 0;
+        Stack.Push16(word3);
+        (AH, AL) = (AL, AH);
+        (AX, DX) = Div16(divisor: BP, dividend: (uint)AX);
+        DX = Stack.Pop16();
+        CL = AL;
+        AX = Stack.Pop16();
+        DI = Alu16.Or(DI, DI);
+        if ((short)DI < 0) {
+            (AX, ECX, EDX, BX, EBP, ESI, DI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x9600, () => unknown_017E_960A_0ADEA());
+        }
+        ushort targetSegment_9600 = SsUInt16[0x4492];
+        ushort targetOffset_9600 = SsUInt16[0x4490];
+        if (targetSegment_9600 != cs2 || targetOffset_9600 != 0x0169) {
+            throw FailAsUntested($"Untested far call target {targetSegment_9600:X4}:{targetOffset_9600:X4} at 017E:9600");
+        }
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, FS, GS, CarryFlag, ParityFlag, AuxiliaryFlag, ZeroFlag, SignFlag, OverflowFlag, DirectionFlag) = FarCall(cs1, 0x9605, cs2, () => unknown_1CFC_0169_1D129());
+        AX = SS;
+        DS = AX;
+        return NearRet();
+    }

@@ -1,0 +1,27 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12) unknown_017E_52AF_06A8F() {
+        byte byte1 = 0;
+        CheckExternalEvents(cs1, 0x52AF);
+        byte1 = UInt8[DS, SI + 8];
+        Alu8.Sub(byte1, 0x20);
+        if (byte1 >= 0x20) {
+            AX++;
+            Alu8.Sub(byte1, 0x21);
+            if (byte1 >= 0x21) {
+                VerifySpeculativeRunOrFail(cs1, 0x52BD, SpeculativeRun_52BD);
+                AX++;
+                Alu8.Sub(byte1, 0x28);
+                if (byte1 >= 0x28) {
+                    VerifySpeculativeRunOrFail(cs1, 0x52C3, SpeculativeRun_52C3);
+                    AX++;
+                    Alu8.Sub(byte1, 0x30);
+                    if (byte1 >= 0x30) {
+                        VerifySpeculativeEntryOrFail(cs1, 0x52C9, Signature_52C9_inc);
+                        AX = Alu16.Inc(AX);
+                    }
+                }
+            }
+        }
+        CL = byte1;
+        NearReturn();
+        return (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag);
+    }

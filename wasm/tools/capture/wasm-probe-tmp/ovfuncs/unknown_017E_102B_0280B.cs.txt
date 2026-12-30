@@ -1,0 +1,65 @@
+    public virtual Action unknown_017E_102B_0280B() {
+        ushort index = 0;
+        ushort count = 0;
+        byte byte1;
+        byte flagOperand_1089 = 0;
+        byte flagOperand_10A0 = 0;
+        CheckExternalEvents(cs1, 0x102B);
+        AX = 0x003A;
+        NearCall(cs1, 0x1031, unknown_017E_94A7_0AC87Entry);
+        ES = DS;
+        index = 0x66F6;
+        Stack.Push16(0x66F6);
+        AX = 7;
+        for (count = 0x0100; count != 0; count--) {
+            UInt16[ES, index] = AX;
+            index += (ushort)(DirectionFlag ? -2 : 2);
+        }
+        DI = Stack.Pop16();
+        SI = DsGlobals.Word5FD7;
+        ES = DsGlobals.Word5FD9;
+        CX = 0xC5F9;
+        do {
+            CheckExternalEvents(cs1, 0x1047);
+            AL = UInt8[ES, SI];
+            SI += (ushort)(DirectionFlag ? -1 : 1);
+            BX = AX;
+            CarryFlag = (BX & 0x8000) != 0;
+            BX <<= 1;
+            UInt16[DS, BX + DI] = Alu16.Inc(UInt16[DS, BX + DI]);
+            CX--;
+        } while (CX != 0);
+        SI = 0x00D5;
+        do {
+            CheckExternalEvents(cs1, 0x1054);
+            DX = UInt16[DS, SI + 2];
+            BX = UInt16[DS, SI + 4];
+            (ECX, DX, SI, DI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x105D, () => unknown_017E_8997_0A177());
+            UInt16[DS, SI + 2] = DX;
+            UInt16[DS, SI + 6] = DI;
+            UInt8[ES, DI] |= 0x40;
+            ES = DsGlobals.Word5FD9;
+            byte1 = UInt8[ES, DI];
+            UInt8[DS, SI + 0x11] = byte1;
+            BX = 0;
+            BL = byte1;
+            BX <<= 1;
+            AX = (ushort)(UInt16[DS, BX + 0x66F6] >> 4);
+            UInt8[DS, SI + 0x12] = AL;
+            SI += 0x001D;
+            flagOperand_1089 = UInt8[DS, SI];
+            Alu8.Sub(flagOperand_1089, 0xFF);
+        } while (flagOperand_1089 != 0xFF);
+        DI = 0x00D5;
+        do {
+            CheckExternalEvents(cs1, 0x1091);
+            BP = 0x10A6;
+            DX = UInt16[DS, DI + 2];
+            BX = UInt16[DS, DI + 4];
+            (AH, ECX, EDX, EBX, EBP, ESI, DI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x109D, () => unknown_017E_58F7_070D7());
+            DI += 0x001D;
+            flagOperand_10A0 = UInt8[DS, DI];
+            Alu8.Sub(flagOperand_10A0, 0xFF);
+        } while (flagOperand_10A0 != 0xFF);
+        return NearRet();
+    }

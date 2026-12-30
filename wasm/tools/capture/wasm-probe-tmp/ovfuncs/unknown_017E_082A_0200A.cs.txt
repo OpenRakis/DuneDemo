@@ -1,0 +1,18 @@
+    public virtual Action unknown_017E_082A_0200A() {
+        CheckExternalEvents(cs1, 0x082A);
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ZeroFlag, DirectionFlag) = NearCall(cs1, 0x082D, () => unknown_017E_940F_0ABEF());
+        AX = 0x0036;
+        NearCall(cs1, 0x0833, unknown_017E_94A7_0AC87Entry);
+        AX = Alu16.Xor(AX, AX);
+        do {
+            CheckExternalEvents(cs1, 0x0835);
+            BX = 2;
+            DX = 0x006C;
+            Stack.Push16(AX);
+            NearCall(cs1, 0x083F, unknown_017E_9594_0AD74Entry);
+            AX = Stack.Pop16();
+            AX++;
+            Alu16.Sub(AX, 0x000A);
+        } while (AX < 0x000A);
+        return NearRet();
+    }

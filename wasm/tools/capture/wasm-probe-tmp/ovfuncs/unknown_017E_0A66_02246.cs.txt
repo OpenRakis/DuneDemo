@@ -1,0 +1,16 @@
+    public virtual Action unknown_017E_0A66_02246() {
+        CheckExternalEvents(cs1, 0x0A66);
+        AX = 0x002E;
+        NearCall(cs1, 0x0A6C, unknown_017E_94A7_0AC87Entry);
+        SI = 0x14F0;
+        NearCall(cs1, 0x0A72, unknown_017E_9580_0AD60Entry);
+        AX = 1;
+        DX = 0x0054;
+        BX = 0x000B;
+        NearCall(cs1, 0x0A7E, unknown_017E_9594_0AD74Entry);
+        NearCall(cs1, 0x0A81, unknown_017E_9776_0AF56Entry);
+        AL = 6;
+        DX = Alu16.Xor(DX, DX);
+        NearCall(cs1, 0x0A88, unknown_017E_0A2D_0220DEntry);
+        return unknown_017E_7B9E_0937E();
+    }

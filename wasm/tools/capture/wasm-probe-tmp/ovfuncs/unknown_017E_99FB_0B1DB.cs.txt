@@ -1,0 +1,171 @@
+    public virtual Action unknown_017E_99FB_0B1DB() {
+        ushort word1;
+        ushort word2 = 0;
+        ushort index = 0;
+        ushort index2 = 0;
+        ushort word3 = 0;
+        ushort index3 = 0;
+        ushort index4 = 0;
+        ushort word4 = 0;
+        ushort index5 = 0;
+        ushort index6 = 0;
+        ushort word5 = 0;
+        ushort index7;
+        ushort flagOperand_9A08 = 0;
+        ushort flagOperand_9A10 = 0;
+        ushort flagOperand_9A18 = 0;
+        ushort flagOperand_9A53 = 0;
+        ushort flagOperand_9A60 = 0;
+        CheckExternalEvents(cs1, 0x99FB);
+        NearCall(cs1, 0x99FE, unknown_017E_94A4_0AC84Entry);
+        if ((sbyte)DsGlobals.Byte600F >= 0) {
+            VerifySpeculativeRunOrFail(cs1, 0x9A05, SpeculativeRun_9A05);
+            AX = DsGlobals.Word600D;
+            flagOperand_9A08 = UInt16[DS, SI + 6];
+            if ((short)AX < (short)flagOperand_9A08) {
+                VerifySpeculativeRunOrFail(cs1, 0x9A0D, SpeculativeRun_9A0D);
+                AX += 0x0010;
+                flagOperand_9A10 = UInt16[DS, SI + 2];
+                if ((short)AX > (short)flagOperand_9A10) {
+                    VerifySpeculativeRunOrFail(cs1, 0x9A15, SpeculativeRun_9A15);
+                    AX = DsGlobals.Word600B;
+                    flagOperand_9A18 = UInt16[DS, SI + 4];
+                    if ((short)AX < (short)flagOperand_9A18) {
+                        VerifySpeculativeRunOrFail(cs1, 0x9A1D, SpeculativeRun_9A1D);
+                        AX += 0x0010;
+                        BX = UInt16[DS, SI];
+                        BH &= 0x0F;
+                        Alu16.Sub(AX, BX);
+                        if ((short)AX > (short)BX) {
+                            VerifySpeculativeRunOrFail(cs1, 0x9A29, SpeculativeRun_9A29);
+                            AX = 0xA738;
+                            Stack.Push16(0xA738);
+                            VerifySpeculativeEntryOrFail(cs1, 0x9A2D, Signature_9A2D_push);
+                            Stack.Push16(SI);
+                            VerifySpeculativeEntryOrFail(cs1, 0x9A2E, Signature_9A2E_call);
+                            NearCall(cs1, 0x9A31, unknown_017E_A720_0BF00_AsmEntry);
+                            throw FailAsUntested("Untested return from call at 017E:9A2E");
+                        }
+                    }
+                }
+            }
+        }
+        word1 = DS;
+        ES = word1;
+        BX = 8;
+        word2 = UInt16[DS, SI];
+        index = (ushort)(SI + (ushort)(DirectionFlag ? -2 : 2));
+        if ((short)word2 < (short)DsGlobals.Word5E5B) {
+            word2 = DsGlobals.Word5E5B;
+        }
+        EsGlobals.Word5E53 = word2;
+        index2 = (ushort)(0x5E53 + (ushort)(DirectionFlag ? -2 : 2));
+        word3 = UInt16[DS, index];
+        index3 = (ushort)(index + (ushort)(DirectionFlag ? -2 : 2));
+        if ((short)word3 < (short)UInt16[DS, 8 + index2]) {
+            word3 = UInt16[DS, 8 + index2];
+        }
+        UInt16[ES, index2] = word3;
+        index4 = (ushort)(index2 + (ushort)(DirectionFlag ? -2 : 2));
+        word4 = UInt16[DS, index3];
+        index5 = (ushort)(index3 + (ushort)(DirectionFlag ? -2 : 2));
+        if ((short)word4 > (short)UInt16[DS, 8 + index4]) {
+            word4 = UInt16[DS, 8 + index4];
+        }
+        flagOperand_9A53 = UInt16[DS, index4 - 4];
+        Alu16.Sub(word4, flagOperand_9A53);
+        DI = index4;
+        AX = word4;
+        SI = index5;
+        if ((short)word4 <= (short)flagOperand_9A53) {
+            return unknown_017E_99FA_0B1DA_Asm();
+        }
+        UInt16[ES, index4] = word4;
+        index6 = (ushort)(index4 + (ushort)(DirectionFlag ? -2 : 2));
+        word5 = UInt16[DS, index5];
+        SI = (ushort)(index5 + (ushort)(DirectionFlag ? -2 : 2));
+        if ((short)word5 > (short)UInt16[DS, 8 + index6]) {
+            VerifySpeculativeEntryOrFail(cs1, 0x9A5E, Signature_9A5E_mov);
+            word5 = UInt16[DS, 8 + index6];
+        }
+        flagOperand_9A60 = UInt16[DS, index6 - 4];
+        Alu16.Sub(word5, flagOperand_9A60);
+        DI = index6;
+        AX = word5;
+        if ((short)word5 <= (short)flagOperand_9A60) {
+            return unknown_017E_99FA_0B1DA_Asm();
+        }
+        UInt16[ES, index6] = word5;
+        DI = (ushort)(index6 + (ushort)(DirectionFlag ? -2 : 2));
+        AX = word5;
+        NearCall(cs1, 0x9A69, unknown_017E_97A7_0AF87Entry);
+        SP = Alu16.Sub(SP, 0x0200);
+        DI = SP;
+        CX = DsGlobals.Word47C8;
+        if (CX != 0) {
+            word1 = DsGlobals.Word5E53;
+            index7 = (ushort)(0x5E53 + (ushort)(DirectionFlag ? -2 : 2));
+            DX = word1;
+            AX = UInt16[DS, index7];
+            SI = (ushort)(index7 + (ushort)(DirectionFlag ? -2 : 2));
+            BX = AX;
+            word1 = UInt16[DS, SI];
+            index7 = (ushort)(SI + (ushort)(DirectionFlag ? -2 : 2));
+            BP = word1;
+            AX = UInt16[DS, index7];
+            SI = 0x47CA;
+            do {
+                CheckExternalEvents(cs1, 0x9A86);
+                if ((sbyte)UInt8[DS, SI + 0x0C] >= 0 && ((short)UInt16[DS, SI] < (short)BP && (short)UInt16[DS, SI + 2] < (short)AX)) {
+                    if ((short)UInt16[DS, SI + 4] <= (short)DX || (short)UInt16[DS, SI + 6] <= (short)BX) {
+                        goto L_9AA4;
+                    }
+                    UInt16[DS, DI] = SI;
+                    DI += 2;
+                }
+            L_9AA4:
+                SI = Alu16.Add(SI, 0x0011);
+                CX--;
+            } while (CX != 0);
+            CX = DI;
+            CX = Alu16.Sub(CX, SP);
+            CX = Alu16.Shr(CX, 1);
+            if (CX == 0) {
+                goto L_9ACE;
+            }
+            while (true) {
+                CheckExternalEvents(cs1, 0x9AB1);
+                SI = SP;
+                Stack.Push16(CX);
+                if (DsGlobals.Word3E0E != 0x9B47) {
+                    throw FailAsUntested($"Untested near call target 0x{DsGlobals.Word3E0E:X4} at 017E:9AB4");
+                }
+                NearCall(cs1, 0x9AB8, unknown_017E_9B47_0B327_AsmEntry);
+                if (SignFlag) {
+                    break;
+                }
+                SI = Alu16.Xor(SI, SI);
+                index7 = UInt16[DS, BX - 2];
+                UInt16[DS, BX - 2] = 0;
+                AX = UInt16[DS, index7 + 8];
+                DX = UInt16[DS, index7];
+                BX = UInt16[DS, index7 + 2];
+                SI = index7;
+                NearCall(cs1, 0x9ACA, unknown_017E_966D_0AE4DEntry);
+                CX = Stack.Pop16();
+            }
+            CX = Stack.Pop16();
+        }
+    L_9ACE:
+        SI = DsGlobals.Word5FF6;
+        SI = Alu16.Or(SI, SI);
+        if (SI == 0) {
+            NearCall(cs1, 0x9AED, unknown_017E_9846_0B026Entry);
+            SP = Alu16.Add(SP, 0x0200);
+            return NearRet();
+        }
+        VerifySpeculativeRunOrFail(cs1, 0x9AD6, SpeculativeRun_9AD6);
+        DI = 0x5E53;
+        NearCall(cs1, 0x9ADC, unknown_017E_9AF2_0B2D2_AsmEntry);
+        throw FailAsUntested("Untested return from call at 017E:9AD9");
+    }

@@ -1,0 +1,13 @@
+    public virtual Action unknown_017E_8472_09C52() {
+        CheckExternalEvents(cs1, 0x8472);
+        NearCall(cs1, 0x8475, unknown_017E_8499_09C79Entry);
+        Stack.Push16(AX);
+        AX = Alu16.Add(AX, 0x0044);
+        SI = AX;
+        DI = DsGlobals.Word5FDC;
+        ES = DsGlobals.Word5FDE;
+        NearCall(cs1, 0x8482, unknown_017E_BA15_0D1F5Entry);
+        AX = Stack.Pop16();
+        DsGlobals.Byte5FE0 = AL;
+        return NearRet();
+    }

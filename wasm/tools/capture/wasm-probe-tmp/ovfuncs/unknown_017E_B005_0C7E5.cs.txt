@@ -1,0 +1,36 @@
+    public virtual void unknown_017E_B005_0C7E5() {
+        ushort word1;
+        CheckExternalEvents(cs1, 0xB005);
+        VerifySpeculativeEntryOrFail(cs1, 0xB005, Signature_B005_push);
+        Stack.Push16(CX);
+        VerifySpeculativeEntryOrFail(cs1, 0xB006, Signature_B006_push);
+        Stack.Push16(DX);
+        VerifySpeculativeRunOrFail(cs1, 0xB007, SpeculativeRun_B007);
+        AX = BX;
+        CX = 0xFFFF;
+        do {
+            CheckExternalEvents(cs1, 0xB00C);
+            VerifySpeculativeRunOrFail(cs1, 0xB00C, SpeculativeRun_B00C);
+            CX <<= 1;
+            AX = Alu16.Shr(AX, 1);
+        } while (AX != 0);
+        VerifySpeculativeEntryOrFail(cs1, 0xB012, Signature_B012_not);
+        CX = (ushort)~CX;
+        do {
+            CheckExternalEvents(cs1, 0xB014);
+            VerifySpeculativeRunOrFail(cs1, 0xB014, SpeculativeRun_B014);
+            word1 = DsGlobals.Word5E47;
+            (AX, DX) = Mul16(word1, 0xCBD1);
+            AX++;
+            DsGlobals.Word5E47 = AX;
+            VerifySpeculativeRunOrFail(cs1, 0xB020, SpeculativeRun_B020);
+            AL = AH;
+            AH = DL;
+            AX &= CX;
+            Alu16.Sub(AX, BX);
+        } while (AX > BX);
+        VerifySpeculativeRunOrFail(cs1, 0xB02A, SpeculativeRun_B02A);
+        (DX, CX) = Stack.Restore2();
+        NearReturn();
+        return;
+    }

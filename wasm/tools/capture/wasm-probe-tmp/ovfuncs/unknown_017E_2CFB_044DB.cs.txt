@@ -1,0 +1,53 @@
+    public virtual Action unknown_017E_2CFB_044DB() {
+        ushort word1 = 0;
+        ushort word2 = 0;
+        byte flagOperand_2CFB = 0;
+        CheckExternalEvents(cs1, 0x2CFB);
+        flagOperand_2CFB = DsGlobals.Byte53E6;
+        Alu8.Sub(flagOperand_2CFB, 0);
+        if ((sbyte)flagOperand_2CFB >= 0) {
+            AX = DsGlobals.Word53E2;
+            if (AL == 0x0F) {
+                VerifySpeculativeEntryOrFail(cs1, 0x2D09, Signature_2D09_add);
+                AL += DsGlobals.Byte53B2;
+            }
+            DI = (ushort)(AX << 2);
+            DX = UInt16[DS, DI + 0x5421];
+            DX = Alu16.Or(DX, DX);
+            if ((short)DX < 0) {
+                VerifySpeculativeEntryOrFail(cs1, 0x2D50, Signature_2D50_ret);
+                return NearRet();
+            }
+            Stack.Push16(UInt16[DS, DI + 0x5423]);
+            Stack.Push16(DX);
+            DsGlobals.Byte53E6 = Alu8.Or(DsGlobals.Byte53E6, 0x80);
+            NearCall(cs1, 0x2D28, unknown_017E_29F9_041D9Entry);
+            word1 = Stack.Pop16();
+            word2 = Stack.Pop16();
+            if (word1 >= 0x00F0) {
+                VerifySpeculativeEntryOrFail(cs1, 0x2D30, Signature_2D30_mov);
+                word1 = 0x00F0;
+            }
+            Alu16.Sub(word2, 0x0071);
+            if (word2 >= 0x0071) {
+                VerifySpeculativeEntryOrFail(cs1, 0x2D38, Signature_2D38_mov);
+                word2 = 0x0071;
+            }
+            ES = DsGlobals.Word5FF4;
+            Stack.Push16(DS);
+            DS = DsGlobals.Word5FF0;
+            BP = 6;
+            ushort targetSegment_2D47 = SsUInt16[0x449A];
+            ushort targetOffset_2D47 = SsUInt16[0x4498];
+            if (targetSegment_2D47 != cs2 || targetOffset_2D47 != 0x016F) {
+                throw FailAsUntested($"Untested far call target {targetSegment_2D47:X4}:{targetOffset_2D47:X4} at 017E:2D47");
+            }
+            DX = word1;
+            BX = word2;
+            (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, FS, GS, DirectionFlag) = FarCall(cs1, 0x2D4C, cs2, () => unknown_1CFC_016F_1D12F());
+            DS = Stack.Pop16();
+            return unknown_017E_97A2_0AF82();
+        }
+        VerifySpeculativeEntryOrFail(cs1, 0x2D50, Signature_2D50_ret);
+        return NearRet();
+    }

@@ -1,0 +1,37 @@
+    public virtual Action unknown_017E_08D3_020B3() {
+        CheckExternalEvents(cs1, 0x08D3);
+        CX = Alu16.Xor(CX, CX);
+        do {
+            CheckExternalEvents(cs1, 0x08D5);
+            Stack.Push16(CX);
+            BP = 0x0915;
+            AX = 0x0010;
+            NearCall(cs1, 0x08DF, unknown_017E_AFA0_0C780Entry);
+            CX = Stack.Pop16();
+            if (CarryFlag) {
+                return NearRet();
+            }
+            CX++;
+            Alu8.Sub(CL, 0x21);
+        } while (CL < 0x21);
+        AX = 0x0010;
+        NearCall(cs1, 0x08EE, unknown_017E_A8D6_0C0B6Entry);
+        if (!CarryFlag) {
+            DsGlobals.Byte5FFC = 0x10;
+            BP = 1;
+            DX = 0x00A0;
+            BX = 0x004F;
+            do {
+                CheckExternalEvents(cs1, 0x08FE);
+                Stack.Push16(BP);
+                (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, _, DirectionFlag) = NearCall(cs1, 0x0902, () => unknown_017E_9BDC_0B3BC());
+                BP = Stack.Pop16();
+                BP++;
+                Alu16.Sub(BP, 7);
+            } while (BP < 7);
+            DsGlobals.Byte5FFC = 1;
+            (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, ZeroFlag, DirectionFlag) = NearCall(cs1, 0x0911, () => unknown_017E_9BDC_0B3BC());
+            CarryFlag = false;
+        }
+        return NearRet();
+    }

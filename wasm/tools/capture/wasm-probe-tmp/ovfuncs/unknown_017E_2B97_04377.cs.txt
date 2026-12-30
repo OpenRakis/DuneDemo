@@ -1,0 +1,11 @@
+    public virtual Action unknown_017E_2B97_04377() {
+        CheckExternalEvents(cs1, 0x2B97);
+        DsGlobals.Byte5FDB = AL;
+        NearCall(cs1, 0x2B9D, unknown_017E_94A7_0AC87Entry);
+        AL = BL;
+        AH = Alu8.Xor(AH, AH);
+        DsGlobals.Byte51E0 = AL;
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x2BA7, () => unknown_017E_9559_0AD39());
+        DX = (ushort)(SI + 6);
+        return NearRet();
+    }

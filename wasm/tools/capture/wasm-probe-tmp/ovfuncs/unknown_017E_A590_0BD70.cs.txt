@@ -1,0 +1,38 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12, bool result13, bool result14) unknown_017E_A590_0BD70() {
+        ushort word1 = 0;
+        ushort word2;
+        ushort index;
+        CheckExternalEvents(cs1, 0xA590);
+        Stack.Push16(DS);
+        ES = Stack.Pop16();
+        DI = 0x6033;
+        word1 = (ushort)(DsGlobals.Word6033 + 1);
+        Alu16.Sub(word1, 0x0014);
+        if (word1 <= 0x0014) {
+            EsGlobals.Word6033 = word1;
+            DI = (ushort)(0x6033 + (ushort)(DirectionFlag ? -2 : 2));
+            AX = word1;
+            AX--;
+            AX += AX;
+            BX = AX;
+            word2 = (ushort)(BX * 3);
+            DI += word2;
+            AX = BP;
+            UInt16[ES, DI] = AX;
+            index = (ushort)(DI + (ushort)(DirectionFlag ? -2 : 2));
+            UInt16[ES, index] = 0;
+            DI = (ushort)(index + (ushort)(DirectionFlag ? -2 : 2));
+            word1 = SI;
+            UInt16[ES, DI] = word1;
+            DI += (ushort)(DirectionFlag ? -2 : 2);
+            BP = DsGlobals.Word602F;
+            BP = Alu16.Or(BP, BP);
+            if (BP != 0) {
+                VerifySpeculativeEntryOrFail(cs1, 0xA5BA, Signature_A5BA_inc);
+                SsUInt16[BP + 2] = Alu16.Inc(SsUInt16[BP + 2]);
+            }
+        }
+        AX = word1;
+        NearReturn();
+        return (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ZeroFlag, DirectionFlag);
+    }

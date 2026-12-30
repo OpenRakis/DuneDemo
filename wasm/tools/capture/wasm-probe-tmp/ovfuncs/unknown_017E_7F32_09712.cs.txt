@@ -1,0 +1,73 @@
+    public virtual (uint result, uint result2, uint result3, ushort result4) unknown_017E_7F32_09712() {
+        ushort word1;
+        ushort index = 0;
+        ushort word2;
+        ushort word3 = 0;
+        ushort index2;
+        ushort word4 = 0;
+        ushort word5;
+        CheckExternalEvents(cs1, 0x7F32);
+        word1 = DS;
+        ES = word1;
+        DI = 0x504A;
+        index = 0x5112;
+        word2 = DsGlobals.Word5112;
+        Stack.Push16(0x5112);
+        word3 = word2;
+        CX = (ushort)(word3 * 3);
+        CX = Alu16.Add(CX, 2);
+        while (CX != 0) {
+            UInt8[ES, DI] = UInt8[DS, index];
+            index += (ushort)(DirectionFlag ? -1 : 1);
+            DI += (ushort)(DirectionFlag ? -1 : 1);
+            CX--;
+        }
+        index2 = Stack.Pop16();
+        word4 = UInt16[DS, index2];
+        SI = (ushort)(index2 + (ushort)(DirectionFlag ? -2 : 2));
+        CX = word4;
+        do {
+            CheckExternalEvents(cs1, 0x7F4E);
+            AX = word4;
+            Stack.Push16(CX);
+            AL = UInt8[DS, SI];
+            index2 = (ushort)(SI + (ushort)(DirectionFlag ? -1 : 1));
+            AH = 0;
+            word5 = AX;
+            AL = UInt8[DS, index2];
+            SI = (ushort)(index2 + (ushort)(DirectionFlag ? -1 : 1));
+            DX = AX;
+            AL = UInt8[DS, SI];
+            index2 = (ushort)(SI + (ushort)(DirectionFlag ? -1 : 1));
+            DX += DsGlobals.Word33E9;
+            BX = (ushort)(AX + DsGlobals.Word33EB);
+            Stack.Push16(index2);
+            ES = DsGlobals.Word5FF0;
+            SI = DsGlobals.Word5FD7;
+            DS = DsGlobals.Word5FD9;
+            BP = (ushort)(word5 - 1 << 1);
+            SI += UInt16[DS, BP + SI];
+            word1 = UInt16[DS, SI];
+            index2 = (ushort)(SI + (ushort)(DirectionFlag ? -2 : 2));
+            DI = word1;
+            AX = UInt16[DS, index2];
+            SI = (ushort)(index2 + (ushort)(DirectionFlag ? -2 : 2));
+            AH = Alu8.Xor(AH, AH);
+            CX = AX;
+            BP = 0x5E53;
+            ushort targetSegment_7F7C = SsUInt16[0x441E];
+            ushort targetOffset_7F7C = SsUInt16[0x441C];
+            if (targetSegment_7F7C != cs2 || targetOffset_7F7C != 0x0112) {
+                throw FailAsUntested($"Untested far call target {targetSegment_7F7C:X4}:{targetOffset_7F7C:X4} at 017E:7F7C");
+            }
+            FarCall(cs1, 0x7F81, cs2, unknown_1CFC_0112_1D0D2Entry);
+            word4 = SS;
+            DS = word4;
+            SI = Stack.Pop16();
+            CX = Stack.Pop16();
+            CX--;
+        } while (CX != 0);
+        AX = word4;
+        NearReturn();
+        return (EAX, ECX, ESI, DS);
+    }

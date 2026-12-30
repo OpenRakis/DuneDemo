@@ -1,0 +1,9 @@
+    public virtual void unknown_017E_A023_0B803() {
+        ushort index;
+        CheckExternalEvents(cs1, 0xA023);
+        VerifySpeculativeRunOrFail(cs1, 0xA023, SpeculativeRun_A023);
+        index = DsGlobals.Word38E5;
+        BP = SsUInt16[index];
+        NearReturn();
+        return;
+    }

@@ -1,0 +1,34 @@
+    public virtual (ushort result, uint result2, ushort result3, uint result4, uint result5, ushort result6, ushort result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12) unknown_017E_2FDE_047BE() {
+        byte flagOperand_2FE8 = 0;
+        byte flagOperand_2FF5 = 0;
+        CheckExternalEvents(cs1, 0x2FDE);
+        BX = AX;
+        BL = Alu8.Add(BL, CH);
+        do {
+            CheckExternalEvents(cs1, 0x2FE2);
+            BL = Alu8.Sub(BL, CL);
+        } while ((byte)(BL + CL) >= CL);
+        BL += CL;
+        flagOperand_2FE8 = UInt8[DS, BX + DI];
+        Alu8.Sub(flagOperand_2FE8, 0xFF);
+        if (flagOperand_2FE8 != 0xFF) {
+            VerifySpeculativeEntryOrFail(cs1, 0x2FED, Signature_2FED_mov);
+            BX = 0xFFFF;
+            do {
+                CheckExternalEvents(cs1, 0x2FF0);
+                VerifySpeculativeRunOrFail(cs1, 0x2FF0, SpeculativeRun_2FF0);
+                BX++;
+                Alu8.Sub(BL, CL);
+                if (BL >= CL) {
+                    NearReturn();
+                    return (AX, ECX, DX, EBX, EBP, SI, DI, ES, DS, FS, GS, DirectionFlag);
+                }
+                VerifySpeculativeRunOrFail(cs1, 0x2FF5, SpeculativeRun_2FF5);
+                flagOperand_2FF5 = UInt8[DS, BX + DI];
+                Alu8.Sub(flagOperand_2FF5, 0xFF);
+            } while (flagOperand_2FF5 != 0xFF);
+        }
+        UInt8[DS, BX + DI] = AL;
+        NearReturn();
+        return (AX, ECX, DX, EBX, EBP, SI, DI, ES, DS, FS, GS, DirectionFlag);
+    }

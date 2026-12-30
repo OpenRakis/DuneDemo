@@ -1,0 +1,37 @@
+    public virtual (ushort result, uint result2, uint result3, uint result4, uint result5, uint result6, uint result7, ushort result8, ushort result9, ushort result10, bool result11) unknown_017E_B2CE_0CAAE() {
+        ushort word1;
+        CheckExternalEvents(cs1, 0xB2CE);
+        SI = 0x3E81;
+        Stack.Push16(FlagRegister16);
+        InterruptFlag = false;
+        AX = DsGlobals.Word3E81;
+        SI = (ushort)(0x3E81 + (ushort)(DirectionFlag ? -2 : 2));
+        do {
+            CheckExternalEvents(cs1, 0xB2D4);
+            DI = AX;
+            AX = UInt16[DS, SI];
+            word1 = (ushort)(SI + (ushort)(DirectionFlag ? -2 : 2));
+            (DI, AX) = (AX, DI);
+            Stack.Push16(word1);
+            SI = (ushort)(AX << 2);
+            ES = 0;
+            AX = UInt16[CS, DI];
+            ushort temp_B2E6 = AX;
+            AX = UInt16[ES, SI];
+            UInt16[ES, SI] = temp_B2E6;
+            UInt16[CS, DI] = AX;
+            AX = UInt16[CS, DI + 2];
+            ushort temp_B2F0 = AX;
+            AX = UInt16[ES, SI + 2];
+            UInt16[ES, SI + 2] = temp_B2F0;
+            UInt16[CS, DI + 2] = AX;
+            word1 = Stack.Pop16();
+            AX = UInt16[DS, word1];
+            SI = (ushort)(word1 + (ushort)(DirectionFlag ? -2 : 2));
+            AX = Alu16.Or(AX, AX);
+        } while ((short)AX >= 0);
+        FlagRegister16 = Stack.Pop16();
+        CheckExternalEvents(cs1, 0xB2FF);
+        NearReturn();
+        return (AX, ECX, EDX, EBX, EBP, ESI, EDI, DS, FS, GS, DirectionFlag);
+    }

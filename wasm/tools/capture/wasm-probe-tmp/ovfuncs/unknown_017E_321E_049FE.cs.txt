@@ -1,0 +1,19 @@
+    public virtual (ushort result, uint result2, uint result3, ushort result4, uint result5, uint result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12) unknown_017E_321E_049FE() {
+        ushort index;
+        CheckExternalEvents(cs1, 0x321E);
+        DX = DsGlobals.Word0002;
+        BX = DsGlobals.Word0004;
+        Alu8.Sub(BL, 0x80);
+        if (BL != 0x80) {
+            (BX, AX) = (AX, BX);
+            AX = (ushort)(short)(sbyte)AL;
+            (BX, AX) = (AX, BX);
+            NearReturn();
+            return (AX, ECX, EDX, BX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag);
+        }
+        index = DsGlobals.Word10BE;
+        DX = UInt16[DS, index + 2];
+        SI = index;
+        NearReturn();
+        return (AX, ECX, EDX, UInt16[DS, index + 4], EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag);
+    }

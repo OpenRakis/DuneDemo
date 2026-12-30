@@ -1,0 +1,5 @@
+    public virtual Action unknown_017E_0913_020F3() {
+        CheckExternalEvents(cs1, 0x0913);
+        CX = Alu16.Xor(CX, CX);
+        return unknown_017E_0915_020F5();
+    }

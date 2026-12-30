@@ -1,0 +1,52 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, ushort result5, uint result6, ushort result7, ushort result8, ushort result9, ushort result10, bool result11) unknown_017E_7EE2_096C2() {
+        ushort index;
+        ushort word1 = 0;
+        ushort word2 = 0;
+        ushort flagOperand_7F27 = 0;
+        CheckExternalEvents(cs1, 0x7EE2);
+        Stack.Push16(SI);
+        Stack.Push16(DS);
+        AH = 0;
+        AL = UInt8[DS, SI];
+        index = (ushort)(SI + (ushort)(DirectionFlag ? -1 : 1));
+        BP = (ushort)(AX - 1);
+        AL = UInt8[DS, index];
+        SI = (ushort)(index + (ushort)(DirectionFlag ? -1 : 1));
+        word1 = (ushort)(AX + DsGlobals.Word33E9);
+        AL = UInt8[DS, SI];
+        SI += (ushort)(DirectionFlag ? -1 : 1);
+        word2 = (ushort)(AX + DsGlobals.Word33EB);
+        SI = DsGlobals.Word5FD7;
+        DS = DsGlobals.Word5FD9;
+        BP <<= 1;
+        SI += UInt16[DS, BP + SI];
+        BP = 0x5E53;
+        if (SsUInt16[0x5E53] >= word1) {
+            SsUInt16[0x5E53] = word1;
+        }
+        if (SsUInt16[0x5E55] >= word2) {
+            SsUInt16[0x5E55] = word2;
+        }
+        AX = UInt16[DS, SI];
+        index = (ushort)(SI + (ushort)(DirectionFlag ? -2 : 2));
+        AX &= 0x01FF;
+        DX = word1;
+        DX += AX;
+        AX = UInt16[DS, index];
+        SI = (ushort)(index + (ushort)(DirectionFlag ? -2 : 2));
+        AH = 0;
+        BX = word2;
+        BX += AX;
+        if (SsUInt16[0x5E57] < DX) {
+            SsUInt16[0x5E57] = DX;
+        }
+        flagOperand_7F27 = SsUInt16[0x5E59];
+        Alu16.Sub(flagOperand_7F27, BX);
+        if (flagOperand_7F27 < BX) {
+            SsUInt16[0x5E59] = BX;
+        }
+        DS = Stack.Pop16();
+        SI = Stack.Pop16();
+        NearReturn();
+        return (EAX, EDX, EBX, EBP, SI, EDI, ES, DS, FS, GS, DirectionFlag);
+    }

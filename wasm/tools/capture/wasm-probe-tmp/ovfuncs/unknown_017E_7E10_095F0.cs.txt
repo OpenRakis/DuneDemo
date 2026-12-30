@@ -1,0 +1,46 @@
+    public virtual Action unknown_017E_7E10_095F0() {
+        ushort index;
+        ushort index2;
+        ushort flagOperand_7E14 = 0;
+        ushort flagOperand_7E2F = 0;
+        ushort flagOperand_7E3A = 0;
+        CheckExternalEvents(cs1, 0x7E10);
+        (EAX, ECX, EDX, EBX, SI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x7E13, () => unknown_017E_7E4E_0962E());
+        Stack.Push16(SI);
+        flagOperand_7E14 = DsGlobals.Word504A;
+        Alu16.Sub(flagOperand_7E14, 0);
+        if (flagOperand_7E14 != 0) {
+            (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x7E2F, () => unknown_017E_7E91_09671());
+            flagOperand_7E2F = DsGlobals.Word5E53;
+            Alu16.Sub(flagOperand_7E2F, 0x013F);
+            if (flagOperand_7E2F == 0x013F) {
+                goto L_7E4C;
+            }
+        }
+        else {
+            EsGlobals.Word5E53 = DsGlobals.Word33E9;
+            index = (ushort)(0x33E9 + (ushort)(DirectionFlag ? -2 : 2));
+            index2 = (ushort)(0x5E53 + (ushort)(DirectionFlag ? -2 : 2));
+            UInt16[ES, index2] = UInt16[DS, index];
+            SI = (ushort)(index + (ushort)(DirectionFlag ? -2 : 2));
+            DI = (ushort)(index2 + (ushort)(DirectionFlag ? -2 : 2));
+            UInt16[ES, DI] = UInt16[DS, SI];
+            index = (ushort)(SI + (ushort)(DirectionFlag ? -2 : 2));
+            index2 = (ushort)(DI + (ushort)(DirectionFlag ? -2 : 2));
+            UInt16[ES, index2] = UInt16[DS, index];
+            SI = (ushort)(index + (ushort)(DirectionFlag ? -2 : 2));
+            DI = (ushort)(index2 + (ushort)(DirectionFlag ? -2 : 2));
+            UInt16[DS, SI] = 0x0080;
+        }
+        SI = 0x5E53;
+        flagOperand_7E3A = DsGlobals.Word5E59;
+        Alu16.Sub(flagOperand_7E3A, 0x0098);
+        if (flagOperand_7E3A >= 0x0098) {
+            DsGlobals.Word5E59 = 0x0098;
+        }
+        NearCall(cs1, 0x7E49, unknown_017E_97AA_0AF8AEntry);
+        (EAX, ECX, ESI, DS) = NearCall(cs1, 0x7E4C, () => unknown_017E_7F32_09712());
+    L_7E4C:
+        SI = Stack.Pop16();
+        return NearRet();
+    }

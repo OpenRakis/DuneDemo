@@ -1,0 +1,13 @@
+    public virtual Action unknown_017E_2B41_04321() {
+        byte flagOperand_2B41 = 0;
+        CheckExternalEvents(cs1, 0x2B41);
+        VerifySpeculativeRunOrFail(cs1, 0x2B41, SpeculativeRun_2B41);
+        flagOperand_2B41 = DsGlobals.Byte11D7;
+        Alu8.Sub(flagOperand_2B41, 0);
+        if (flagOperand_2B41 == 0) {
+            return unknown_017E_2B73_04353();
+        }
+        else {
+            return unknown_017E_2B48_04328();
+        }
+    }

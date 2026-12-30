@@ -1,0 +1,53 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, ushort result5, ushort result6, ushort result7, ushort result8, ushort result9, bool result10) unknown_017E_7E4E_0962E() {
+        ushort index = 0;
+        ushort index2 = 0;
+        ushort index3;
+        CheckExternalEvents(cs1, 0x7E4E);
+        CX = Alu16.Xor(CX, CX);
+        AX = DS;
+        ES = AX;
+        DS = SsUInt16[0x5FD9];
+        DI = 0x5114;
+        while (true) {
+            CheckExternalEvents(cs1, 0x7E5C);
+            AL = UInt8[DS, SI];
+            index = (ushort)(SI + (ushort)(DirectionFlag ? -1 : 1));
+            AH = 0;
+            AL = Alu8.Or(AL, AL);
+            if (AL == 0) {
+                break;
+            }
+            if (AL == 1) {
+                VerifySpeculativeRunOrFail(cs1, 0x7E67, SpeculativeRun_7E67);
+                AH = AL;
+                AL = UInt8[DS, index];
+                index += (ushort)(DirectionFlag ? -1 : 1);
+            }
+            Stack.Push16(index);
+            AX = (ushort)(AX - 2 << 1);
+            BP = AX;
+            SI = SsUInt16[0x540B];
+            SI = Alu16.Add(SI, UInt16[DS, BP + SI]);
+            while (true) {
+                CheckExternalEvents(cs1, 0x7E7A);
+                AL = UInt8[DS, SI];
+                index2 = (ushort)(SI + (ushort)(DirectionFlag ? -1 : 1));
+                AL = Alu8.Or(AL, AL);
+                if (AL == 0) {
+                    break;
+                }
+                UInt8[ES, DI] = AL;
+                index3 = (ushort)(DI + (ushort)(DirectionFlag ? -1 : 1));
+                UInt16[ES, index3] = UInt16[DS, index2];
+                SI = (ushort)(index2 + (ushort)(DirectionFlag ? -2 : 2));
+                DI = (ushort)(index3 + (ushort)(DirectionFlag ? -2 : 2));
+                CX = Alu16.Inc(CX);
+            }
+            SI = Stack.Pop16();
+        }
+        SsUInt16[0x5112] = CX;
+        AX = SS;
+        DS = AX;
+        NearReturn();
+        return (EAX, ECX, EDX, EBX, index, ES, DS, FS, GS, DirectionFlag);
+    }

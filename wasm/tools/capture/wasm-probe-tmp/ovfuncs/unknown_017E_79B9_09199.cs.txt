@@ -1,0 +1,19 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, ushort result7, ushort result8, ushort result9, ushort result10, bool result11) unknown_017E_79B9_09199() {
+        ushort index;
+        ushort flagOperand_79B9 = 0;
+        CheckExternalEvents(cs1, 0x79B9);
+        flagOperand_79B9 = DsGlobals.Word53E2;
+        Alu16.Sub(flagOperand_79B9, 0x0010);
+        if (flagOperand_79B9 < 0x0010) {
+            VerifySpeculativeEntryOrFail(cs1, 0x79C0, Signature_79C0_push);
+            Stack.Push16(SI);
+            VerifySpeculativeRunOrFail(cs1, 0x79C1, SpeculativeRun_79C1);
+            index = DsGlobals.Word53E0;
+            AL = UInt8[DS, index + 0x0F];
+            DsGlobals.Byte0014 = AL;
+            VerifySpeculativeEntryOrFail(cs1, 0x79CB, Signature_79CB_pop);
+            SI = Stack.Pop16();
+        }
+        NearReturn();
+        return (ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag);
+    }

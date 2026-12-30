@@ -1,0 +1,38 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12) unknown_017E_BB58_0D338() {
+        ushort fileHandle = 0;
+        ushort word1;
+        ushort segment;
+        ushort bytesReadOrErrorCode = 0;
+        do {
+            CheckExternalEvents(cs1, 0xBB58);
+            Stack.Push16(DX);
+            Stack.Push16(DI);
+            Stack.Push16(ES);
+            (AX, CarryFlag) = ServiceCall(Dos, () => Dos.OpenFile(0, Dos.StringDecoder.GetDosString(DS, DX, '\0')));
+            if (CarryFlag) {
+                VerifySpeculativeEntryOrFail(cs1, 0xBB62, Signature_BB62_call);
+                NearCall(cs1, 0xBB65, unknown_017E_BBAE_0D38EEntry);
+                throw FailAsUntested("Untested return from call at 017E:BB62");
+            }
+            fileHandle = AX;
+            Stack.Push16(DS);
+            word1 = ES;
+            segment = word1;
+            DX = DI;
+            (bytesReadOrErrorCode, CarryFlag) = ServiceCall(Dos, () => Dos.ReadFile(fileHandle, 0xFFFF, segment, DX));
+            DS = Stack.Pop16();
+            CX = bytesReadOrErrorCode;
+            Stack.Push16(FlagRegister16);
+            (AX, CarryFlag) = ServiceCall(Dos, () => Dos.CloseFile(fileHandle, 0x3E));
+            BX = fileHandle;
+            FlagRegister16 = Stack.Pop16();
+            CheckExternalEvents(cs1, 0xBB80);
+            ES = Stack.Pop16();
+            (DI, DX) = Stack.Restore2();
+        } while (CarryFlag);
+        AL = DsGlobals.Byte54BB;
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0xBB8B, () => unknown_017E_BBB9_0D399());
+        CarryFlag = false;
+        NearReturn();
+        return (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag);
+    }

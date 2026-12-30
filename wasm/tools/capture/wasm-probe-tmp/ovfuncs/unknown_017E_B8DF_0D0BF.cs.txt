@@ -1,0 +1,52 @@
+    public virtual Action unknown_017E_B8DF_0D0BF() {
+        byte flagOperand_B8E8 = 0;
+        byte flagOperand_B8F9 = 0;
+        byte flagOperand_B900 = 0;
+        CheckExternalEvents(cs1, 0xB8DF);
+        Stack.Push16(AX);
+        Stack.Push16(DS);
+        Stack.Push16(ES);
+        AX = 0x0D48;
+        DS = 0x0D48;
+        DirectionFlag = false;
+        flagOperand_B8E8 = Segment0D48Globals.Byte54BA;
+        Alu8.Sub(flagOperand_B8E8, 0);
+        if ((sbyte)flagOperand_B8E8 <= 0) {
+            Segment0D48Globals.Word54BF = Alu16.Inc(Segment0D48Globals.Word54BF);
+            if (ZeroFlag) {
+                Segment0D48Globals.Word54C1 += 1;
+            }
+            flagOperand_B8F9 = Segment0D48Globals.Byte00D3;
+            Alu8.Sub(flagOperand_B8F9, 0);
+            if ((sbyte)flagOperand_B8F9 >= 0) {
+                VerifySpeculativeRunOrFail(cs1, 0xB900, SpeculativeRun_B900);
+                flagOperand_B900 = Segment0D48Globals.Byte53BA;
+                Alu8.Sub(flagOperand_B900, 0);
+                if (flagOperand_B900 == 0) {
+                    VerifySpeculativeRunOrFail(cs1, 0xB907, SpeculativeRun_B907);
+                    Segment0D48Globals.Word51E4 = Alu16.Dec(Segment0D48Globals.Word51E4);
+                    if (SignFlag) {
+                        VerifySpeculativeRunOrFail(cs1, 0xB90D, SpeculativeRun_B90D);
+                        AX = Segment0D48Globals.Word143E;
+                        Segment0D48Globals.Word51E4 = AX;
+                        Segment0D48Globals.Word00CF += 1;
+                        Segment0D48Globals.Byte51E6 = Alu8.Inc(Segment0D48Globals.Byte51E6);
+                    }
+                }
+            }
+            NearCall(cs1, 0xB91E, unknown_017E_B92C_0D10CEntry);
+        }
+        ES = Stack.Pop16();
+        DsGlobals.Byte54B7 = Alu8.Dec(DsGlobals.Byte54B7);
+        if (SignFlag) {
+            DsGlobals.Byte54B7 = UInt8[0x0000D12B];
+            DS = Stack.Pop16();
+            AX = Stack.Pop16();
+            CS = biosSegment;
+            return provided_interrupt_handler_8_F000_0006_F0006();
+        }
+        DS = Stack.Pop16();
+        PicPorts.WritePrimaryCommand(0x20);
+        AX = Stack.Pop16();
+        return InterruptRet();
+    }

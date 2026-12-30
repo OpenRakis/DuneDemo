@@ -1,0 +1,20 @@
+    public virtual Action unknown_017E_0A2D_0220D() {
+        ushort word1 = 0;
+        ushort flagOperand_0A3F = 0;
+        CheckExternalEvents(cs1, 0x0A2D);
+        Stack.Push16(DX);
+        AH = Alu8.Xor(AH, AH);
+        DsGlobals.Word53E2 = AX;
+        NearCall(cs1, 0x0A36, unknown_017E_76FB_08EDBEntry);
+        DsGlobals.Byte53CA = 0x1E;
+        DI = 0x33E9;
+        word1 = Stack.Pop16();
+        flagOperand_0A3F = DsGlobals.Word33E9;
+        Alu16.Sub(flagOperand_0A3F, word1);
+        if (flagOperand_0A3F < word1) {
+            DsGlobals.Word33E9 += word1;
+            DsGlobals.Word33ED = Alu16.Add(DsGlobals.Word33ED, word1);
+        }
+        AX = word1;
+        return NearRet();
+    }

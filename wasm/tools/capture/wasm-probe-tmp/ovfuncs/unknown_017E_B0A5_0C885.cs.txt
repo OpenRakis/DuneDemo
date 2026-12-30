@@ -1,0 +1,76 @@
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, ushort result7, ushort result8, ushort result9, bool result10, bool result11, bool result12, bool result13, bool result14, bool result15, bool result16) unknown_017E_B0A5_0C885() {
+        ushort word1;
+        ushort flagOperand_B0D0 = 0;
+        byte flagOperand_B0EA = 0;
+        CheckExternalEvents(cs1, 0xB0A5);
+        BX = 0;
+        AL = DsGlobals.Byte0080;
+        SI = (ushort)(0x0080 + (ushort)(DirectionFlag ? -1 : 1));
+        AH = 0;
+        BP = AX;
+        BP = Alu16.Add(BP, SI);
+        Stack.Push16(CS);
+        ES = Stack.Pop16();
+        while (true) {
+            CheckExternalEvents(cs1, 0xB0B3);
+            (AL, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ParityFlag, AuxiliaryFlag, ZeroFlag, SignFlag, OverflowFlag, DirectionFlag) = NearCall(cs1, 0xB0B6, () => unknown_017E_B136_0C916());
+            if (CarryFlag) {
+                NearReturn();
+                return (ECX, EDX, EBX, EBP, ESI, EDI, DS, FS, GS, CarryFlag, ParityFlag, AuxiliaryFlag, ZeroFlag, SignFlag, OverflowFlag, DirectionFlag);
+            }
+            if (ZeroFlag) {
+                continue;
+            }
+            DL = AL;
+            (AL, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ParityFlag, AuxiliaryFlag, ZeroFlag, SignFlag, OverflowFlag, DirectionFlag) = NearCall(cs1, 0xB0BF, () => unknown_017E_B136_0C916());
+            if (!CarryFlag && !ZeroFlag) {
+                AH = AL;
+                (AL, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ParityFlag, AuxiliaryFlag, ZeroFlag, SignFlag, OverflowFlag, DirectionFlag) = NearCall(cs1, 0xB0C6, () => unknown_017E_B136_0C916());
+                if (!CarryFlag && !ZeroFlag) {
+                    (AL, DL) = (DL, AL);
+                    DI = 0xB02D;
+                    CX = 0x000F;
+                    do {
+                        CheckExternalEvents(cs1, 0xB0D0);
+                        flagOperand_B0D0 = UInt16[ES, DI];
+                        DI += (ushort)(DirectionFlag ? -2 : 2);
+                        if (AX == flagOperand_B0D0 && DL == UInt8[ES, DI]) {
+                            goto L_B0DF;
+                        }
+                        DI = Alu16.Add(DI, 6);
+                        CX--;
+                    } while (CX != 0);
+                    goto L_B0DD;
+                L_B0DF:
+                    word1 = UInt16[ES, DI + 1];
+                    BX |= word1;
+                    DI += 3;
+                    AX = 0;
+                    flagOperand_B0EA = UInt8[ES, DI];
+                    Alu8.Sub(0, flagOperand_B0EA);
+                    DI += (ushort)(DirectionFlag ? -1 : 1);
+                    if (0 == flagOperand_B0EA) {
+                        goto L_B12A;
+                    }
+                    else {
+                        break;
+                    }
+                L_B0DD:
+                    ;
+                }
+            }
+        L_B12A:
+            SI = Alu16.Dec(SI);
+            do {
+                CheckExternalEvents(cs1, 0xB12B);
+                (AL, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ParityFlag, AuxiliaryFlag, ZeroFlag, SignFlag, OverflowFlag, DirectionFlag) = NearCall(cs1, 0xB12E, () => unknown_017E_B136_0C916());
+                if (CarryFlag) {
+                    NearReturn();
+                    return (ECX, EDX, EBX, EBP, ESI, EDI, DS, FS, GS, CarryFlag, ParityFlag, AuxiliaryFlag, ZeroFlag, SignFlag, OverflowFlag, DirectionFlag);
+                }
+            } while (!ZeroFlag);
+        }
+        VerifySpeculativeEntryOrFail(cs1, 0xB0ED, Signature_B0ED_call);
+        NearCall(cs1, 0xB0F0, unknown_017E_B136_0C916_AsmEntry);
+        throw FailAsUntested("Untested return from call at 017E:B0ED");
+    }

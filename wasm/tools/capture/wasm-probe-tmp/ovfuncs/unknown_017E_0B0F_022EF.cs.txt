@@ -1,0 +1,6 @@
+    public virtual Action unknown_017E_0B0F_022EF() {
+        CheckExternalEvents(cs1, 0x0B0F);
+        DsGlobals.Word5423 -= 0x0026;
+        AX = Alu16.Xor(AX, AX);
+        return unknown_017E_0B16_022F6();
+    }
