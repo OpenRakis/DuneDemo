@@ -241,9 +241,9 @@ public sealed partial class SceneSystem
         Ax = 0x28;                              // 2B94: mov AX,0x28
         Ds.B(0x5FDB, (byte)(Ax & 0xFF)); // 2B97: mov byte [5FDB],AL — AL=0x28
         FetchSetElement(0x28);                  // 2B9A: call 0x94A7 — preserves BX/SI
-        Ax = (ushort)(Bx & 0xFF);          // 2B9D: mov AL,BL; 2B9F: xor AH,AH — BL = the pattern byte
+        Ax = BlByte;                         // 2B9D: mov AL,BL; 2B9F: xor AH,AH — Ax = BL zero-extended
         Ds.B(0x51E0, (byte)(Ax & 0xFF)); // 2BA1: mov byte [51E0],AL
-        Seam("9559", 0x9559);           // 2BA4: call 0x9559 — unported
+        RingSlot9559();                       // 2BA4: call 0x9559 — SI = ring slot for Ax
         Dx = (ushort)((Si + 6) & 0xFFFF);  // 2BA7: lea DX,[SI+6] — needs SI preserved by FetchSetElement
     }
 
@@ -282,8 +282,8 @@ public sealed partial class SceneSystem
     /// <summary>
     /// 017E:2BF1..2C7D — fills the 0x5421 sentinel region, then runs the
     /// element-refresh cascade when the scene word [0002] equals 0x2005 or its
-    /// low byte is 1, seams 2D51, and gates the 2C7E reschedule / Block2C53
-    /// element-loop paths.
+    /// low byte is 1, runs RunScript (2D51, T1), and gates the 2C7E reschedule /
+    /// Block2C53 element-loop paths.
     /// </summary>
     private void Region2_2BF1()
     {
@@ -316,10 +316,13 @@ public sealed partial class SceneSystem
             if ((Ax & 0xFF) == 0x81)              // 2C1B: cmp AL,0x81 — the SAVED AX low byte
             {
                 Di = Ds.W(0x10BE);                    // 2C1F: mov DI,[10BE]
-                // 2C23-2C25: mov AL,[DI]; or AL,0x80 — dead (result discarded)
+                // 2C23 mov AL,[DI]; 2C25 or AL,0x80 — the rewritten AL is the
+                // low byte RunScript receives at the 2C27 call (NOT dead: the
+                // target falls through with the rewritten AL in AX).
+                Ax = (ushort)((Ax & 0xFF00) | (Ds.B(Di) | 0x80));
             }
         }
-        Seam("2D51", 0x2D51);                  // 2C27: call 0x2D51 — real code, stays seamed this tranche
+        RunScript2D51(Ax);                     // 2C27: call 0x2D51 — T1: real port
         if (Ds.B(0x11D7) == 0)                 // 2C2A: cmp byte [11D7],0
         {
             // 2C2F: je 0x2C7E — RescheduleScenePumpCallback: Remove(0x9418),

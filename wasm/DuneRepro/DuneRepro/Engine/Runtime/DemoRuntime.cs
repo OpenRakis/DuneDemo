@@ -112,6 +112,7 @@ public sealed class DemoRuntime : IDisposable
         Timing = new TimingCore(Chain, Keyboard, Scheduler, Random);
         Loop = new MainLoop(Chain, Timing, Scheduler, Music.Control, ScriptStoreData.Words);
         Scenes = new SceneSystem();
+        Scenes.Random = Random;
         Video = new VideoFarBridge(Scenes);
         // Scene-data seam (resource-loading tranche, plan line 136): the loader
         // family's int 21 AH=3D opens (BB58/BB8D -> HeapManager.Int21Open) are
@@ -168,6 +169,7 @@ public sealed class DemoRuntime : IDisposable
         // 0C21→0x0C4F, 0CF2→0x0D5A) appends {period=BP, id=SI}; firing dispatches the
         // target's callback body (ported cases run; unported ids seam+count).
         Scenes.SchedulerRegisterHook = (id, period) => Scheduler.Add(period, id, _ => Scenes.DispatchSceneHandler(id));
+        Scenes.SchedulerRemoveHook = id => Scheduler.RemoveById(id);
         // MainLoop 07AC `call 93E7` (scene-DS juggle) and 07CD ScratchClear
         // (`mov ES,[5FEE]; call far [4424]`) now run through the scene model.
         Loop.SceneDsSwapHook = Scenes.SceneDsJuggle;

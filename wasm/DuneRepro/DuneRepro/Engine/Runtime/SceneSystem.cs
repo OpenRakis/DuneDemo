@@ -269,6 +269,22 @@ public sealed partial class SceneSystem
         Ds.W(0x5FEE, 0xA000);
         Ds.W(0x5FF0, 0x30D4);
         Ds.W(0x5FF4, 0x2134);
+
+        // T1 script-stream image seed: the target's EXE loader copies the
+        // DS:0xE97C..0xFFFF tail (the choreography script bytes) into DS at
+        // load time, exactly like the 0x0000.. image above. Seeding it here
+        // lets RunScript (017E:2D51) resolve real choreography from the first
+        // call instead of reading the zero-fill stopgap.
+        for (int i = 0; i < DsScriptStreamImageData.Bytes.Length; i++)
+        {
+            Ds.B(0xE97C + i, DsScriptStreamImageData.Bytes[i]);
+        }
+
+        // [541F] is the RunScript stack pointer (target: mov [541F],SP at 2D54);
+        // 0x47A8 is the live SS:SP at the 2D51 entry (oracle-verified). Seeded
+        // at t=0 so slot telemetry matches the paused oracle before the first
+        // RunScript call; the ENTRY rewrites the same constant on every call.
+        Ds.W(0x541F, 0x47A8);
     }
 
     // ------------------------------------------------------------------
@@ -940,6 +956,21 @@ public sealed partial class SceneSystem
                 Tail09C6();
                 break;
 
+            // 017E:09F1 — pattern tick (scheduler period 0x0D; registered by case 0x0A22).
+            case 0x09F1:
+                Tick09F1();
+                break;
+
+            // 017E:0C4F — scenery tick (scheduler period 0x10; registered by case 0x0C21).
+            case 0x0C4F:
+                Tick0C4F();
+                break;
+
+            // 017E:0D5A — walk tick (scheduler period 3; registered by case 0x0CF2).
+            case 0x0D5A:
+                Walk0D5A();
+                break;
+
             // 017E:09D2 — BL=8; fallthrough 09D4.
             case 0x09D2:
                 Bx = (ushort)((Bx & 0x00FF) | 8); // mov bl,8
@@ -949,7 +980,7 @@ public sealed partial class SceneSystem
             // [51E1]=0; fallthrough 09DF.
             case 0x09D4:
                 TailJump2B97();
-                Seam("2BAB", 0x2BAB);
+                Block2BAB();
                 Ds.B(0x51E1, 0);
                 goto case 0x09DF;
 
@@ -1232,7 +1263,7 @@ public sealed partial class SceneSystem
                 Si = Ds.W(0x10BE);         // mov SI,[10BE]
                 Dx = Ds.W((Si + 2) & 0xFFFF); // mov DX,[SI+2]
                 Bx = Ds.W((Si + 4) & 0xFFFF); // mov BX,[SI+4]
-                Seam("4B66", 0x4B66);     // call 4B66 — unported
+                Accum4B66();                // call 4B66 — accumulates into DX/BX
                 Ds.W(0x0002, Dx);          // mov word [2],DX
                 Ds.W(0x0004, Bx);          // mov word [4],BX
                 SceneChangeState3_0BFE(); // call 0BFE
@@ -1253,7 +1284,10 @@ public sealed partial class SceneSystem
                 Ds.W(0x3E0E, 0x9B47); // 0CF2: mov word [3E0E],0x9B47
                 // 0CF6: 2E C6 06 A5 94 2B — mov byte CS:[94A5],0x2B.
                 // Self-modifying code in the target; no-op in the model.
-                Seam("94A4", 0x94A4); // call 94A4 — unported
+                // The SMC above patches the immediate at 94A5 to 0x2B; the
+                // target's 94A4 loads that immediate into AX. Model directly.
+                _fetchSetElementForcedId = 0x2B;
+                FetchSetElement(_fetchSetElementForcedId); // call 94A4
                 SceneDsJuggle();       // call 93E7: mov [5FF0],[5FEC]
                 Si = 0x1580;           // mov SI,0x1580
                 EsSeg = Ds.W(0x5FF0); // mov ES,[5FF0]
@@ -1473,14 +1507,12 @@ public sealed partial class SceneSystem
         DriverCall97CD(); // jmp near 0x99cd(file) = segment 97CD — tail of SceneHelper099E
     }
 
-    /// <summary>017E:09EB (tailJump2B97) — AX=0x2E; jmp 2B97.</summary>
+    /// <summary>017E:09EB (tailJump2B97) — AX=0x2E; jmp 2B97 (tail).</summary>
     private void TailJump2B97()
     {
         SceneSystem.HotSpot = "TailJump2B97";
-        FetchSetElement(0x2E); // 09EB: mov ax,0x2E — then the target's
-        // `jmp near 2B97` leaves the family; modelled as a seam because 2B97
-        // is unported. FetchSetElement still runs (the jmp follows it).
-        Seam("2B97", 0x2B97);
+        Ax = 0x2E;                              // 09EB: mov ax,0x2E
+        Block2B97(Ax);                            // 09EE: jmp near 2B97 — tail
     }
 
     /// <summary>017E:83C7 — PumpEvent4 (music bridge; already ported in
@@ -1494,6 +1526,10 @@ public sealed partial class SceneSystem
     /// record {period, accumulator 0, callbackId} at DS:0x6033 (max 20).
     /// </summary>
     public Action<ushort, ushort>? SchedulerRegisterHook { get; set; }
+
+    /// <summary>017E:A5CA tail — remove-by-id bridge: SI = routine offset →
+    /// Scheduler.RemoveById. Wired by the driver next to SchedulerRegisterHook.</summary>
+    public Action<ushort>? SchedulerRemoveHook { get; set; }
 
     private void PumpEvent4()
     {
