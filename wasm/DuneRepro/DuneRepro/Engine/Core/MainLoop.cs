@@ -228,6 +228,12 @@ public sealed class MainLoop
         if (_traceCount < 3000) { _traceCount++; Console.Error.WriteLine($"[walk] {_traceCount} [+{TraceClock.Ms}ms] {msg}"); }
     }
 
+    // Walk-exit reasons are the one trace line that must never be capped away.
+    private void ExitTrace(string msg)
+    {
+        Console.Error.WriteLine($"[walk-exit] [+{TraceClock.Ms}ms] {msg}");
+    }
+
     private WalkOutcome WalkScript()
     {
         while (true)
@@ -263,6 +269,7 @@ public sealed class MainLoop
                     if (_timing.PaceWhileMusicBusy(_w0))
                     {
                         _escResets++; // the pacing loop's ActivityCheck (A88D→A989) consumed the key
+                        ExitTrace($"EXIT W0Gate-pace cursor={_scriptCursor}");
                         return WalkOutcome.ExitViaScratchClear;
                     }
 
@@ -301,6 +308,7 @@ public sealed class MainLoop
                     if (_timing.PaceWhileMusicBusy(_w2))
                     {
                         _escResets++; // pacing carry = Esc seen (see 0773 site)
+                        ExitTrace($"EXIT W2Gate-pace cursor={_scriptCursor}");
                         return WalkOutcome.ExitViaScratchClear;
                     }
 
@@ -333,6 +341,7 @@ public sealed class MainLoop
                     if (_timing.ConsumeEsc())
                     {
                         _escResets++; // diagnostics: Esc-driven loop resets (input gate)
+                        ExitTrace($"EXIT EscGate cursor={_scriptCursor}");
                         return WalkOutcome.ExitViaScratchClear;
                     }
 
@@ -341,6 +350,7 @@ public sealed class MainLoop
                     bool dispatchCarry = DispatchHandlerHook?.Invoke(w4) ?? false;
                     if (dispatchCarry)
                     {
+                        ExitTrace($"EXIT W4carry w4=0x{w4:X4} cursor={_scriptCursor}");
                         return WalkOutcome.ExitViaScratchClear;
                     }
 
@@ -364,6 +374,7 @@ public sealed class MainLoop
                     if (_timing.PaceWhileMusicIdle(_w5))
                     {
                         _escResets++; // pacing carry = Esc seen (see 0773 site)
+                        ExitTrace($"EXIT W5Gate-idle cursor={_scriptCursor} w5=0x{_w5:X4}");
                         return WalkOutcome.ExitViaScratchClear;
                     }
 

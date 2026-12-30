@@ -17,7 +17,14 @@
 //                        -> RleDecoder.Dispatch0D99 (12BC/0D21/0BC7/0C52)
 //   0x4424 -> 1CFC:0118  ScratchClear              -> 1CFC:16DE -> Blitter.ScratchClear
 //   0x442C -> 1CFC:011E  FillScratchBufferWithColor -> 1CFC:1662 -> BlockOps.FillPatternBuffer
-//   0x443C -> 1CFC:012A  CopyStridedRowsCall        -> 1CFC:1817 -> BlockOps.CopyStridedRows
+//   0x4428 -> 1CFC:011B  FillPatternBuffer (AX=0)   -> 1CFC:1660 -> BlockOps.FillPatternBuffer
+//                        (the native is `xor AX,AX` falling into 1662's body —
+//                        same descriptor contract, fill word always 0)
+//   0x4430/0x4438/0x4440 -> 1CFC:0121/0127/012D  CopyFullFrame (rep movs
+//                        ES:[0]<-DS:[0], CX=0x7D00 words = one 64000-byte
+//                        Mode-13h frame) -> 1CFC:1807
+//   0x443C/0x4434/0x4444 -> 1CFC:012A/0124/0130  CopyStridedRowsCall
+//                        -> 1CFC:1817 -> BlockOps.CopyStridedRows
 //   0x449C -> 1CFC:0172  CopyRowToDisplayCall       -> 1CFC:0A06 -> Blitter.CopyRowToDisplay
 //   0x4454 -> 1CFC:013C  EmptyStub (no-op)
 //   0x4490 -> 1CFC:0169  DecodeRleLineThunk         -> 1CFC:0D21 -> RleDecoder.Rle0CF7
@@ -75,12 +82,29 @@ public sealed class VideoFarBridge
 
     private readonly SceneSystem _scenes;
     private readonly byte[] _source;
+    /// <summary>The RLE decoder's DS-relative source view: HeapManager's memory
+    /// read through the live staged set-block segment ([5FD9]), i.e. the DS the
+    /// target actually holds at the far 4418/4490 decoder entries (the 9594
+    /// `lds si,[5FD7]` loads DS=[5FD9]; restored to SS=0xD48 only after the
+    /// decoder returns). The compressed .SQZ streams live in the heap, so the
+    /// decoder's `source[x &amp; 0xFFFF]` reads must resolve through THIS view —
+    /// not the base-0 engine globals window <c>_source</c> (which is the correct
+    /// convention only for the 442C FillPatternBuffer path, where DS is still
+    /// 0xD48 at the call).</summary>
+    private readonly MemSource _rleSource;
     /// <summary>The heap-family image (real-segment addressed). The 440C/449C
     /// blitters read their source through the CALLER's ES (1CFC:09A8 does
     /// `push ES; pop DS`), i.e. the set-block segment EsSeg — whose bytes live
     /// in HeapManager's memory, not the Ds globals window. EsLinear() indexes
     /// THIS array.</summary>
     private readonly byte[] _heapSource;
+    /// <summary>The pixel-RLE decoder's ES:[DI] write window. The engine stages
+    /// ES to the A/B frame-buffer windows (segments 0x30D4 / 0x2134 — oracle-
+    /// verified: decoded rows land in HeapManager's Raw image at those segments)
+    /// before calling the 1CFC decoder, and the presenter later stages ES=0xA000
+    /// for the framebuffer plane. EsStore resolves each store against the live
+    /// ES exactly like the 8086's segment:offset math.</summary>
+    private readonly EsStore _esStore;
 
     /// <summary>
     /// Linear 20-bit address of an offset into the caller's ES segment — the
@@ -104,13 +128,22 @@ public sealed class VideoFarBridge
         _scenes = scenes;
         _source = scenes.Ds.Image; // DS:SI window (base 0): Image[off] == B(off)
         _heapSource = scenes.Heap.Mem.Raw; // real-segment-addressed heap image for EsLinear()
+        _esStore = new EsStore(scenes.Heap.Mem.Raw, Screen, () => scenes.EsSeg);
+        _rleSource = new MemSource(scenes.Heap.Mem.Raw, () => scenes.Ds.W(0x5FD9));
         scenes.RegisterFarHandler(0x440C, OnCompareAndCopyRow);
         scenes.RegisterFarHandler(0x449C, OnCopyRowToDisplay);
         scenes.RegisterFarHandler(0x4418, OnRleDispatch0D99);
+        scenes.RegisterFarHandler(0x441C, OnRle11DE);
         scenes.RegisterFarHandler(0x4424, OnScratchClear);
         scenes.RegisterFarHandler(0x4454, OnEmptyStub);
         scenes.RegisterFarHandler(0x442C, OnFillPatternBuffer);
+        scenes.RegisterFarHandler(0x4428, OnFillPatternBufferZero);
+        scenes.RegisterFarHandler(0x4430, OnCopyFullFrame);
+        scenes.RegisterFarHandler(0x4438, OnCopyFullFrame);
+        scenes.RegisterFarHandler(0x4440, OnCopyFullFrame);
         scenes.RegisterFarHandler(0x443C, OnCopyStridedRows);
+        scenes.RegisterFarHandler(0x4434, OnCopyStridedRows);
+        scenes.RegisterFarHandler(0x4444, OnCopyStridedRows);
         scenes.RegisterFarHandler(0x4490, OnRle0CF7);
         scenes.RegisterFarHandler(0x4484, OnScanRunsAndOutputDac);
         scenes.RegisterFarHandler(0x44A0, OnContrastBlend);
@@ -130,6 +163,11 @@ public sealed class VideoFarBridge
     /// <summary>DIAG (corruption hunt): first N dispatches' source provenance.</summary>
     public static readonly List<string> RleSrcDiag = new();
     private static int _diagN;
+    // Per-dispatch source-class counters (every dispatch, unbounded): which memory
+    // convention the RLE source window actually reads. zero = all-8-zero bytes
+    // (stopgap-empty page), asset = head matches a decoded/raw asset, other = real
+    // data that matches no asset head.
+    public static long WinZero, WinAsset, WinOther, HeapZero, HeapAsset, HeapOther;
 
     private void OnRleDispatch0D99()
     {
@@ -141,8 +179,32 @@ public sealed class VideoFarBridge
             return; // degenerate row count from the empty stopgap scene page
         }
         DiagRleSource(_scenes.Si);
-        RleDecoder.Dispatch0D99(Screen, Globals, _source, _scenes.Si, _scenes.Di,
+        DuneRepro.Engine.Runtime.EsStore.Who = "D99";
+        RleDecoder.Dispatch0D99(_esStore, Globals, _rleSource, _scenes.Si, _scenes.Di,
             _scenes.Bx, _scenes.Cx, _scenes.Dx);
+        DuneRepro.Engine.Runtime.EsStore.Who = "?";
+    }
+
+    // 0x441C → 1CFC:11DE (far veneer 0112): DI-sign-split slot setter + clip
+    // wrapper. Live 11DE branches on DI sign (jns → 11E5 raw-store path; negative
+    // → 1101 masked &0x1FFF path); ClipWrap118B delegates internally, so one
+    // registration covers both. Frame words SS:[BP+0/2/4/6] (BP=0x5E53, set by the
+    // Dispatch966D chain) were observed ALL ZERO in 10 oracle samples across two
+    // scene states, so the clip checks always bail right after the two slot stores
+    // (Wr0193 + Word12BD, whose live address is [1312] — every 1CFC reference to
+    // it is patched in lockstep, so the single CsGlobals field is faithful). Frame
+    // words are passed as literal zeros; if the oracle ever shows nonzero frame
+    // words here the model needs a real stack window. No CX=0 guard: with zero
+    // frames ClipWrap118B bails identically to the target for any CX (including 0),
+    // and a guard would skip the two slot stores the target always performs.
+    private void OnRle11DE()
+    {
+        DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "OnRle11DE";
+        HandlerCalls++;
+        DuneRepro.Engine.Runtime.EsStore.Who = "11DE";
+        RleDecoder.ClipWrap118B(_esStore, Globals, _rleSource, _scenes.Si, _scenes.Di,
+            _scenes.Bx, _scenes.Cx, _scenes.Dx, 0, 0, 0, 0);
+        DuneRepro.Engine.Runtime.EsStore.Who = "?";
     }
 
     // Where does the RLE source window actually point? Classify the 8 bytes at
@@ -155,12 +217,16 @@ public sealed class VideoFarBridge
         _diagN++;
         int s = si & 0xFFFF;
         byte[] n8 = new byte[8];
-        for (int i = 0; i < 8; i++) n8[i] = _source[(s + i) & 0xFFFF];
-        string win = Classify(n8, "win");
+        // ACTUAL decoder convention: MemSource reads through the staged block
+        // segment [5FD9] (the lds SI,[5FD7] DS-swap), i.e. Raw[[5FD9]<<4 + s].
+        for (int i = 0; i < 8; i++) n8[i] = _rleSource[(s + i) & 0xFFFF];
+        string win = Classify(n8, $"win ds={_scenes.Ds.W(0x5FD9):X4}");
         int hbase = (_scenes.Heap.DsSegment << 4) & 0xFFFFF;
         byte[] h8 = new byte[8];
         for (int i = 0; i < 8; i++) h8[i] = _heapSource[(hbase + s + i) & 0xFFFFF];
         string heap = Classify(h8, $"heap ds={_scenes.Heap.DsSegment:X4}");
+        CountClass(n8, true);
+        CountClass(h8, false);
         RleSrcDiag.Add($"si={s:X4} di={_scenes.Di:X4} cx={_scenes.Cx:X4} {win} | {heap}");
     }
 
@@ -170,6 +236,25 @@ public sealed class VideoFarBridge
         foreach (byte b in n8) if (b >= 32 && b < 127) pr++;
         string asset = AssetHeadIndex(n8);
         return $"{where} pr={pr}/8 asset={asset}";
+    }
+
+    private static void CountClass(byte[] n8, bool isWin)
+    {
+        bool allZero = true;
+        foreach (byte b in n8) if (b != 0) { allZero = false; break; }
+        if (allZero)
+        {
+            if (isWin) WinZero++; else HeapZero++;
+            return;
+        }
+        if (AssetHeadIndex(n8) != "-")
+        {
+            if (isWin) WinAsset++; else HeapAsset++;
+        }
+        else
+        {
+            if (isWin) WinOther++; else HeapOther++;
+        }
     }
 
     private static Dictionary<string, string>? _headMap;
@@ -272,12 +357,52 @@ public sealed class VideoFarBridge
         BlockOps.FillPatternBuffer(Screen, Globals, _source, _scenes.Si, _scenes.Ax);
     }
 
-    // 0x443C -> 1CFC:176A — copy BX/DX-anchored strided rows into the screen.
+    // 0x4428 -> 1CFC:011B -> 1CFC:1660 — FillPatternBuffer with the fill word
+    // forced to 0 (the native is `xor AX,AX` falling into 1662's body).
+    private void OnFillPatternBufferZero()
+    {
+        DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "OnFillPatternBufferZero";
+        HandlerCalls++;
+        BlockOps.FillPatternBuffer(Screen, Globals, _source, _scenes.Si, 0);
+    }
+
+    // 0x4430/0x4438/0x4440 -> full-frame copy: `rep movs ES:[0] <- DS:[0]`,
+    // CX=0x7D00 words (64000 bytes = one Mode 13h frame). The target's blitter
+    // copies between whatever windows the caller staged in DS/ES — it never
+    // picks fixed addresses — so route each window exactly like the target's
+    // memory map: segment 0xA000 is the visible framebuffer; every other
+    // segment resolves inside the 1MB heap image (linear = segment*16 + offset,
+    // 20-bit wrapped). Callers: 9776 (ES=[5FF4] dest, DS=[5FF0] src — heap→heap)
+    // and 9826 (ES=[5FEE]=0xA000 dest, DS=[5FEC] src — the heap→FB present).
+    private void OnCopyFullFrame()
+    {
+        DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "OnCopyFullFrame";
+        HandlerCalls++;
+        int srcSeg = _scenes.Heap.DsSegment; // the DS the caller staged (push ds / mov ds,[5Fxx])
+        int dstSeg = _scenes.EsSeg;          // the ES the caller staged (mov es,[5Fxx])
+        byte[] srcArr = srcSeg == 0xA000 ? Screen.Segment : _heapSource;
+        byte[] dstArr = dstSeg == 0xA000 ? Screen.Segment : _heapSource;
+        int srcBase = srcSeg == 0xA000 ? 0 : (srcSeg << 4);
+        int dstBase = dstSeg == 0xA000 ? 0 : (dstSeg << 4);
+        bool toFb = dstArr == Screen.Segment;
+        for (int i = 0; i < 0xFA00; i++)
+        {
+            dstArr[(dstBase + i) & 0xFFFFF] = srcArr[(srcBase + i) & 0xFFFFF];
+            if (toFb) VgaScreen.RecordFbWrite("FullFrame", srcArr[(srcBase + i) & 0xFFFFF]);
+        }
+        // DIAG: track the present source window (srcSeg, first 8 source bytes) so
+        // heap forensics can correlate the 512-periodic corruption with its window.
+        LastPresentSrc = $"src={srcSeg:X4} dst={dstSeg:X4} n={srcArr.Length} first8={Convert.ToHexString(srcArr, srcBase, Math.Min(8, srcArr.Length - srcBase))}";
+        PresentCalls++;
+    }
+
+    // 0x443C -> 1CFC:012A — copy BX/DX-anchored strided rows into the screen.
     private void OnCopyStridedRows()
     {
         DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "OnCopyStridedRows";
         HandlerCalls++;
-        BlockOps.CopyStridedRows(Screen, Globals, _source, _scenes.Bx, _scenes.Dx, _scenes.Ax, _scenes.Bp);
+        BlockOps.CopyStridedRows(Screen, Globals, _scenes.Heap.Mem,
+            _scenes.Heap.DsSegment, _scenes.EsSeg, _scenes.Bx, _scenes.Dx, _scenes.Ax, _scenes.Bp);
     }
 
     // 0x4490 -> 1CFC:0D21 — 4bpp nibble unpacker (RLE row decoder).
@@ -286,12 +411,18 @@ public sealed class VideoFarBridge
         DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "OnRle0CF7";
         HandlerCalls++;
         LastRle0CF7Args = $"si={_scenes.Si:X4} ax={_scenes.Ax:X4} di={_scenes.Di:X4} bx={_scenes.Bx:X4} cx={_scenes.Cx:X4} dx={_scenes.Dx:X4} bp={_scenes.Bp:X4} cf3={Globals.Word0CF3:X4}";
-        RleDecoder.Rle0CF7(Screen, Globals, _source, _scenes.Si, _scenes.Ax, _scenes.Di,
+        DuneRepro.Engine.Runtime.EsStore.Who = "0CF7";
+        RleDecoder.Rle0CF7(_esStore, Globals, _rleSource, _scenes.Si, _scenes.Ax, _scenes.Di,
             _scenes.Bx, _scenes.Cx, _scenes.Dx, _scenes.Bp);
+        DuneRepro.Engine.Runtime.EsStore.Who = "?";
     }
 
     /// <summary>Args of the most recent Rle0CF7 entry (stall diagnosis).</summary>
     public static string LastRle0CF7Args = "";
+
+    /// <summary>DIAG: the most recent OnCopyFullFrame present's source window.</summary>
+    public static string LastPresentSrc = "";
+    public static long PresentCalls;
 
     /// <summary>Framebuffer telemetry for the walk gate: non-zero byte count,
     /// first/last non-zero offset, and an FNV-1a hash over the 64000-byte

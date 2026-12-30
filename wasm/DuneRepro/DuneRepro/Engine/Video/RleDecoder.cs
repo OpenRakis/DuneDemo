@@ -21,14 +21,17 @@
 //   * Patchable bytes/words (modrm selector bytes, imm fields, loop rel8
 //     bytes) are read/written at execution time through the CsGlobals slots,
 //     exactly like the target's self-modification.
-//   * DS:[SI] reads index the full 64K source image; ES:[DI] stores index
-//     VgaScreen.Framebuffer directly; CS slot accesses are CsGlobals fields.
+//   * DS:[SI] reads index the full 64K source image; ES:[DI] stores route
+//     through EsStore (the engine stages ES: 0xA000 -> VGA plane, any other
+//     segment -> the 1 MB heap window at (ES<<4)+off); CS slot accesses are
+//     CsGlobals fields.
 //   * LODS/STOS/REP STOSW respect the 8086 DF flag (CsGlobals.DirectionFlag).
 // ============================================================================
 
 namespace DuneRepro.Engine.Video;
 
 using System;
+using DuneRepro.Engine.Runtime;
 
 public static partial class RleDecoder
 {
@@ -93,7 +96,7 @@ public static partial class RleDecoder
 
     /// <summary>LODSB: AL = DS:[SI]; SI steps by DF?-1:+1 (16-bit wrap).
     /// Touches no flags.</summary>
-    static int Lodsb(CsGlobals g, byte[] source, ref int si)
+    static int Lodsb(CsGlobals g, MemSource source, ref int si)
     {
         int v = source[si & 0xFFFF];
         si = (si + (g.DirectionFlag ? -1 : 1)) & 0xFFFF;
@@ -101,7 +104,7 @@ public static partial class RleDecoder
     }
 
     /// <summary>LODSW: AX = DS:[SI] (little endian); SI steps by DF?-2:+2.</summary>
-    static int Lodsw(CsGlobals g, byte[] source, ref int si)
+    static int Lodsw(CsGlobals g, MemSource source, ref int si)
     {
         int s = si & 0xFFFF;
         int v = source[s] | (source[(s + 1) & 0xFFFF] << 8);
@@ -109,30 +112,42 @@ public static partial class RleDecoder
         return v;
     }
 
+    public static long FbStosbWrites, FbRepStoswWrites, FbDirectWrites, FbStosbOr, FbStosbNonZero;
+
+    // DIAG: histogram of stosb target pages (di>>8), 256 buckets of 256 bytes.
+    // Answers "where do the decoder's ES:[DI] writes actually land?" — if the
+    // visible framebuffer pages (0x00-0xF9) stay empty while 0xFA-0xFF absorb
+    // everything, the writes are mis-routed to the video-tail scratch region.
+    public static readonly long[] StosbDiPageHist = new long[256];
+
     /// <summary>STOSB: ES:[DI] = AL; DI steps by DF?-1:+1. No flags.</summary>
-    static void Stosb(VgaScreen screen, CsGlobals g, ref int di, int al)
+    static void Stosb(EsStore esStore, CsGlobals g, ref int di, int al)
     {
-        screen.Framebuffer[di & 0xFFFF] = (byte)al;
+        FbStosbWrites++;
+        FbStosbOr |= (uint)al;
+        if (al != 0) FbStosbNonZero++;
+        StosbDiPageHist[(di >> 8) & 0xFF]++;
+        esStore.Store(di & 0xFFFF, al);
         di = (di + (g.DirectionFlag ? -1 : 1)) & 0xFFFF;
     }
 
     /// <summary>REP STOSW: CX iterations storing AX at ES:[DI], DI steps by
     /// DF?-2:+2 each iteration; CX ends at 0. No flags.</summary>
-    static void RepStosw(VgaScreen screen, CsGlobals g, ref int di, int ax, ref int cx)
+    static void RepStosw(EsStore esStore, CsGlobals g, ref int di, int ax, ref int cx)
     {
         int step = g.DirectionFlag ? -2 : 2;
         int lo = ax & 0xFF, hi = (ax >> 8) & 0xFF;
         for (int n = cx; n != 0; n = (n - 1) & 0xFFFF)
         {
-            screen.Framebuffer[di & 0xFFFF] = (byte)lo;
-            screen.Framebuffer[(di + 1) & 0xFFFF] = (byte)hi;
+            esStore.Store(di & 0xFFFF, lo);
+            esStore.Store((di + 1) & 0xFFFF, hi);
             di = (di + step) & 0xFFFF;
         }
         cx = 0;
     }
 
     /// <summary>XLAT: AL = DS:[BX+AL]. Touches no flags.</summary>
-    static int Xlat(byte[] source, int bx, int al) => source[(bx + al) & 0xFFFF];
+    static int Xlat(MemSource source, int bx, int al) => source[(bx + al) & 0xFFFF];
 
     // ====================================================================
     // 1CFC:0BBC — RLE nibble decoder #1 (positive/negative token streams).
@@ -144,7 +159,7 @@ public static partial class RleDecoder
     // only AX-with-AH read). Incoming DX supplies DL (nibble mask) / DH
     // (background colour); incoming BP is consumed by the prologue.
     // ====================================================================
-    public static void Rle0BBC(VgaScreen screen, CsGlobals g, byte[] source,
+    public static void Rle0BBC(EsStore esStore, CsGlobals g, MemSource source,
         int si, int di, int bx, int cx, int dx, int bp, int entry)
     {
         int ax = 0;
@@ -192,7 +207,7 @@ public static partial class RleDecoder
             if (zf) goto L_0BF7;                            // 0BD8  je 0BF7 (low nibble zero)
             a2 = Add8(a2, Dh(dx));
             ax = SetAl(ax, a2);                                 // 0BDA  add AL,DH
-            Stosb(screen, g, ref di, a2);                // 0BDC  stos ES:[DI],AL
+            Stosb(esStore, g, ref di, a2);                // 0BDC  stos ES:[DI],AL
             int h = Shr8(Ah(ax), 4);
             ax = SetAh(ax, h);                                 // 0BDD  shr AH,4
             zf = h == 0;
@@ -201,7 +216,7 @@ public static partial class RleDecoder
             ax = SetAl(ax, Ah(ax));                                 // 0BE2  mov AL,AH
             a2 = Add8(Al(ax), Dh(dx));
             ax = SetAl(ax, a2);                                 // 0BE4  add AL,DH
-            Stosb(screen, g, ref di, a2);                // 0BE6  stos ES:[DI],AL
+            Stosb(esStore, g, ref di, a2);                // 0BE6  stos ES:[DI],AL
             cx = (cx - 1) & 0xFFFF;                        // 0BE7  loop 0BD3 (no flags)
             if (cx != 0) goto L_0BD3;
 
@@ -252,7 +267,7 @@ public static partial class RleDecoder
             zf = oah == 0;                                     // 0C18  or AH,AH (flags only)
             if (zf) goto L_0C41;                            // 0C1A  je 0C41 (AH was 0)
             ax = SetAh(ax, Add8(Ah(ax), Dh(dx)));        // 0C1C  add AH,DH
-            RepStosw(screen, g, ref di, ax, ref cx);       // 0C1E  rep stosw ES:[DI],AX
+            RepStosw(esStore, g, ref di, ax, ref cx);       // 0C1E  rep stosw ES:[DI],AX
             // funnel @0C20
         L_0C20:
             cf = false; zf = bp == 0;                      // 0C20  or BP,BP
@@ -279,7 +294,7 @@ public static partial class RleDecoder
             // self-loop @0C37: fill CX pixels, DI advances forward
         L_0C37:
             di = Inc16(di);                                       // 0C37  inc DI
-            Stosb(screen, g, ref di, a2);                // 0C38  stos ES:[DI],AL
+            Stosb(esStore, g, ref di, a2);                // 0C38  stos ES:[DI],AL
             cx = (cx - 1) & 0xFFFF;                        // 0C39  loop 0C37 (no flags)
             if (cx != 0) goto L_0C37;
             cf = false; zf = bp == 0;                      // 0C3B  or BP,BP
@@ -288,7 +303,7 @@ public static partial class RleDecoder
 
             // neg skip @0C41: AH was 0
         L_0C41:
-            Stosb(screen, g, ref di, Al(ax));                // 0C41  stos ES:[DI],AL
+            Stosb(esStore, g, ref di, Al(ax));                // 0C41  stos ES:[DI],AL
             di = Inc16(di);                                       // 0C42  inc DI
             cx = (cx - 1) & 0xFFFF;                        // 0C43  loop 0C41 (no flags)
             if (cx != 0) goto L_0C41;
@@ -303,7 +318,7 @@ public static partial class RleDecoder
     // Token fetch is `mov AL,[DS:SI]; inc SI` (NOT lods) — DF-independent.
     // Incoming CX/AX unobservable, same argument as Rle0BBC.
     // ====================================================================
-    public static void Rle0C47(VgaScreen screen, CsGlobals g, byte[] source,
+    public static void Rle0C47(EsStore esStore, CsGlobals g, MemSource source,
         int si, int di, int bx, int cx, int dx, int bp, int entry)
     {
         int ax = 0;
@@ -353,7 +368,7 @@ public static partial class RleDecoder
             if (zf) goto L_0C8C;                            // 0C67  je 0C8C (low nibble zero)
             a2 = Add8(a2, Dh(dx));
             ax = SetAl(ax, a2);                                 // 0C69  add AL,DH
-            Stosb(screen, g, ref di, a2);                // 0C6B  stos ES:[DI],AL
+            Stosb(esStore, g, ref di, a2);                // 0C6B  stos ES:[DI],AL
             int h = Shr8(Ah(ax), 1);
             ax = SetAh(ax, h);                                 // 0C6C  shr AH,1
         L_0C6E:
@@ -368,7 +383,7 @@ public static partial class RleDecoder
             ax = SetAl(ax, Ah(ax));                                 // 0C76  mov AL,AH
             a2 = Add8(Al(ax), Dh(dx));
             ax = SetAl(ax, a2);                                 // 0C78  add AL,DH
-            Stosb(screen, g, ref di, a2);                // 0C7A  stos ES:[DI],AL
+            Stosb(esStore, g, ref di, a2);                // 0C7A  stos ES:[DI],AL
             cx = (cx - 1) & 0xFFFF;                        // 0C7B  loop 0C60 (no flags)
             if (cx != 0) goto L_0C60;
 
@@ -416,7 +431,7 @@ public static partial class RleDecoder
         L_0CA5:
             di = Dec16(di);                                       // 0CA5  dec DI
             zf = di == 0;
-            Stosb(screen, g, ref di, a2);                // 0CA6  stos ES:[DI],AL
+            Stosb(esStore, g, ref di, a2);                // 0CA6  stos ES:[DI],AL
             cx = (cx - 1) & 0xFFFF;                        // 0CA7  loop 0CA5 (no flags)
             if (cx != 0) goto L_0CA5;
             cf = false; zf = bp == 0;                      // 0CA9  or BP,BP
@@ -425,7 +440,7 @@ public static partial class RleDecoder
 
             // neg skip @0CB0: AH was 0 — forward stos, backward DI
         L_0CB0:
-            Stosb(screen, g, ref di, Al(ax));                // 0CB0  stos ES:[DI],AL
+            Stosb(esStore, g, ref di, Al(ax));                // 0CB0  stos ES:[DI],AL
             di = Dec16(di);                                       // 0CB1  dec DI
             cx = (cx - 1) & 0xFFFF;                        // 0CB2  loop 0CB0 (no flags)
             if (cx != 0) goto L_0CB0;
@@ -478,7 +493,7 @@ public static partial class RleDecoder
                 int lo = ax & 0x00FF, hi = (ax >> 8) & 0x00FF;
                 ax = (lo << 8) | hi;
             }
-            RepStosw(screen, g, ref di, ax, ref cx);       // 0CEE  rep stosw ES:[DI],AX
+            RepStosw(esStore, g, ref di, ax, ref cx);       // 0CEE  rep stosw ES:[DI],AX
             di = Inc16(di);                                       // 0CF0  inc DI
             goto L_0CB4;                             // 0CF1  jmp 0CB4 (funnel)
         }
@@ -517,7 +532,7 @@ public static partial class RleDecoder
     //   * push CX @0D57 / pop CX @0D7B — the row counter survives the pixel
     //     loop's CX=[0CF3] overwrite.
     // ====================================================================
-    public static void Rle0CF7(VgaScreen screen, CsGlobals g, byte[] source,
+    public static void Rle0CF7(EsStore esStore, CsGlobals g, MemSource source,
         int si, int ax, int di, int bx, int cx, int dx, int bp)
     {
         bool cf = false, zf = false;
@@ -601,7 +616,7 @@ public static partial class RleDecoder
         {
             int v = Add8(Al(ax), Ah(ax));         // 0D74  add AL,AH
             ax = SetAl(ax, v);
-            Stosb(screen, g, ref di, v);              // 0D76  stos ES:[DI],AL
+            Stosb(esStore, g, ref di, v);              // 0D76  stos ES:[DI],AL
         }
         dx = Add16(dx, bp);                                    // 0D77  add DX,BP
         cx = (cx - 1) & 0xFFFF;                            // 0D79  loop 0D66 (no flags)
@@ -641,7 +656,7 @@ public static partial class RleDecoder
     // family with backwards row advance); DI>=0 selects the positive path
     // (12BC family, or 0CF7 when DI bits 13-14 are set).
     // ====================================================================
-    public static void Dispatch0D99(VgaScreen screen, CsGlobals g, byte[] source,
+    public static void Dispatch0D99(EsStore esStore, CsGlobals g, MemSource source,
         int si, int di, int bx, int cx, int dx)
     {
         bool sf = (di & 0x8000) != 0;              // 0D99  or DI,DI (logic clears CF too)
@@ -652,7 +667,7 @@ public static partial class RleDecoder
         int bp = 0x0100;                                // 0D9F  mov BP,0x0100
         bool zf = (ax & 0x6000) == 0;       // 0DA2  test AX,0x6000 (flags only)
         if (zf) goto L_0DAA;                            // 0DA5  je 0DAA
-        Rle0CF7(screen, g, source, si, ax, di, bx, cx, dx, bp); // 0DA7  jmp near 0CF7
+        Rle0CF7(esStore, g, source, si, ax, di, bx, cx, dx, bp); // 0DA7  jmp near 0CF7
         return;                                                       // (0CF7 ret far -> 0D99's caller)
 
     L_0DAA:
@@ -664,7 +679,7 @@ public static partial class RleDecoder
         dx = SetDh(dx, Ch(cx));                             // 0DBA  mov DH,CH
         cx &= 0x00FF;                                          // 0DBC  xor CH,CH
         dx = SetDl(dx, 0x0F);                                   // 0DBE  mov DL,0x0F
-        Rle12BC(screen, g, source, si, di, cx, dx);   // 0DC0  jmp near 12BC
+        Rle12BC(esStore, g, source, si, di, cx, dx);   // 0DC0  jmp near 12BC
         return;
 
         // --- negative path @0DC3 ---
@@ -691,7 +706,7 @@ public static partial class RleDecoder
         g.Byte0BC4 = 0xEF;                            // 0DF2  mov byte CS:[0BC4],0xEF (patch -> sub DI)
         di = DiDance(di, bx);                             // 0DF8-0E08  DI += (BL-1)*320
     L_0E0A:
-        Rle0BBC(screen, g, source, si, di, bx, cx, dx, bp, 0x0BC7); // 0E0A  jmp near 0BC7
+        Rle0BBC(esStore, g, source, si, di, bx, cx, dx, bp, 0x0BC7); // 0E0A  jmp near 0BC7
         return;
 
     L_0E0D:
@@ -704,7 +719,7 @@ public static partial class RleDecoder
         di = Add16(di, g.Word0CF3); // 0E2F  add DI,word CS:[0CF3]
         di = Dec16(di);                                      // 0E34  dec DI
         g.DirectionFlag = true;                        // 0E35  std
-        Rle0C47(screen, g, source, si, di, bx, cx, dx, bp, 0x0C52); // 0E36  jmp near 0C52
+        Rle0C47(esStore, g, source, si, di, bx, cx, dx, bp, 0x0C52); // 0E36  jmp near 0C52
         return;
     }
 
@@ -718,7 +733,7 @@ public static partial class RleDecoder
     // savedCf local suffices; the only flag read after a popf is CF (the jae
     // right after each popf).
     // ====================================================================
-    public static void Rle0E3F(VgaScreen screen, CsGlobals g, byte[] source,
+    public static void Rle0E3F(EsStore esStore, CsGlobals g, MemSource source,
         int si, int di, int bx, int cx, int dx)
     {
         bool cf = false, zf = false, sf = false;
@@ -799,7 +814,8 @@ public static partial class RleDecoder
             {
                 int v = Add8(Al(ax), Dh(dx));           // 0E94 add AL,DH
                 ax = SetAl(ax, v);
-                screen.Framebuffer[di & 0xFFFF] = (byte)v;    // 0E96 mov byte ES:[DI],AL
+                FbDirectWrites++;
+                esStore.Store(di & 0xFFFF, v);    // 0E96 mov byte ES:[DI],AL
             }
         L_0E99:
             di = Inc16(di);                                      // 0E99 inc DI
@@ -849,7 +865,7 @@ public static partial class RleDecoder
             {
                 int v = Add8(Al(ax), Dh(dx));           // 0EC4 add AL,DH
                 ax = SetAl(ax, v);
-                Stosb(screen, g, ref di, v);              // 0EC6 stos ES:[DI],AL
+                Stosb(esStore, g, ref di, v);              // 0EC6 stos ES:[DI],AL
             }
             ax = SetAh(ax, Shr8(Ah(ax), 1));              // 0EC7 shr AH,1
         L_0EC9:
@@ -860,7 +876,7 @@ public static partial class RleDecoder
             {
                 int v = Add8(Al(ax), Dh(dx));           // 0ED0 add AL,DH
                 ax = SetAl(ax, v);
-                Stosb(screen, g, ref di, v);              // 0ED2 stos ES:[DI],AL
+                Stosb(esStore, g, ref di, v);              // 0ED2 stos ES:[DI],AL
             }
             cx = (cx - 1) & 0xFFFF;                            // 0ED3 loop 0EBD
             if (cx != 0) goto L_0EBD;
@@ -924,7 +940,7 @@ public static partial class RleDecoder
             zf = Ah(ax) == 0;                                    // 0F17 or AH,AH — AH is always 0 here
             if (zf) goto L_0F35;                            // 0F19 je 0F35
             ax = SetAh(ax, Add8(Ah(ax), Dh(dx)));  // 0F1B add AH,DH (dead: AH==0 always -> zf)
-            RepStosw(screen, g, ref di, ax, ref cx);  // 0F1D rep stosw
+            RepStosw(esStore, g, ref di, ax, ref cx);  // 0F1D rep stosw
             // funnel @0F1F
         L_0F1F:
             sf = (bp & 0x8000) != 0;              // 0F1F or BP,BP
@@ -945,13 +961,13 @@ public static partial class RleDecoder
             }
         L_0F2F:
             di = Inc16(di);                                      // 0F2F inc DI
-            Stosb(screen, g, ref di, Al(ax));              // 0F30 stos ES:[DI],AL
+            Stosb(esStore, g, ref di, Al(ax));              // 0F30 stos ES:[DI],AL
             cx = (cx - 1) & 0xFFFF;                            // 0F31 loop 0F2F
             if (cx != 0) goto L_0F2F;
             goto L_0F1F;                                              // 0F33 jmp 0F1F
             // neg skip @0F35
         L_0F35:
-            Stosb(screen, g, ref di, Al(ax));              // 0F35 stos ES:[DI],AL
+            Stosb(esStore, g, ref di, Al(ax));              // 0F35 stos ES:[DI],AL
             di = Inc16(di);                                      // 0F36 inc DI
             cx = (cx - 1) & 0xFFFF;                            // 0F37 loop 0F35
             if (cx != 0) goto L_0F35;
@@ -973,7 +989,7 @@ public static partial class RleDecoder
     // sites (0F76/0F91/0FF5/1056) each consume exactly one push. Flag depth
     // stays <= 1 — one savedCf local.
     // ====================================================================
-    public static void Rle0F3B(VgaScreen screen, CsGlobals g, byte[] source,
+    public static void Rle0F3B(EsStore esStore, CsGlobals g, MemSource source,
         int si, int di, int bx, int cx, int dx)
     {
         bool cf = false, zf = false, sf = false;
@@ -1060,7 +1076,8 @@ public static partial class RleDecoder
             {
                 int v = Add8(Al(ax), Dh(dx));           // 0F9C add AL,DH
                 ax = SetAl(ax, v);
-                screen.Framebuffer[di & 0xFFFF] = (byte)v;    // 0F9E mov byte ES:[DI],AL
+                FbDirectWrites++;
+                esStore.Store(di & 0xFFFF, v);    // 0F9E mov byte ES:[DI],AL
             }
         L_0FA1:
             di = Inc16(di);                                      // 0FA1 inc DI
@@ -1116,7 +1133,7 @@ public static partial class RleDecoder
             {
                 int v = Add8(Al(ax), Dh(dx));           // 0FD5 add AL,DH
                 ax = SetAl(ax, v);
-                Stosb(screen, g, ref di, v);              // 0FD7 stos ES:[DI],AL
+                Stosb(esStore, g, ref di, v);              // 0FD7 stos ES:[DI],AL
             }
             ax = SetAh(ax, Shr8(Ah(ax), 1));              // 0FD8 shr AH,1
         L_0FDA:
@@ -1127,7 +1144,7 @@ public static partial class RleDecoder
             {
                 int v = Add8(Al(ax), Dh(dx));           // 0FE1 add AL,DH
                 ax = SetAl(ax, v);
-                Stosb(screen, g, ref di, v);              // 0FE3 stos ES:[DI],AL
+                Stosb(esStore, g, ref di, v);              // 0FE3 stos ES:[DI],AL
             }
             cx = (cx - 1) & 0xFFFF;                            // 0FE4 loop 0FCE
             if (cx != 0) goto L_0FCE;
@@ -1191,7 +1208,7 @@ public static partial class RleDecoder
             zf = Ah(ax) == 0;                                    // 1027 or AH,AH — AH is always 0 here
             if (zf) goto L_1041;                            // 1029 je 1041
             ax = SetAh(ax, Add8(Ah(ax), Dh(dx)));  // 102B add AH,DH (dead: AH==0 always -> zf)
-            RepStosw(screen, g, ref di, ax, ref cx);  // 102D rep stosw
+            RepStosw(esStore, g, ref di, ax, ref cx);  // 102D rep stosw
             goto L_1045;                                            // 102F jmp 1045
             // neg skip @1031
         L_1031:
@@ -1207,13 +1224,13 @@ public static partial class RleDecoder
             }
         L_103B:
             di = Inc16(di);                                      // 103B inc DI
-            Stosb(screen, g, ref di, Al(ax));              // 103C stos ES:[DI],AL
+            Stosb(esStore, g, ref di, Al(ax));              // 103C stos ES:[DI],AL
             cx = (cx - 1) & 0xFFFF;                            // 103D loop 103B
             if (cx != 0) goto L_103B;
             goto L_1045;                                            // 103F jmp 1045
             // neg skip @1041
         L_1041:
-            Stosb(screen, g, ref di, Al(ax));              // 1041 stos ES:[DI],AL
+            Stosb(esStore, g, ref di, Al(ax));              // 1041 stos ES:[DI],AL
             di = Inc16(di);                                      // 1042 inc DI
             cx = (cx - 1) & 0xFFFF;                            // 1043 loop 1041
             if (cx != 0) goto L_1041;
@@ -1240,7 +1257,8 @@ public static partial class RleDecoder
             {
                 int v = Add8(Al(ax), Dh(dx));           // 1060 add AL,DH
                 ax = SetAl(ax, v);
-                screen.Framebuffer[di & 0xFFFF] = (byte)v;    // 1062 mov byte ES:[DI],AL
+                FbDirectWrites++;
+                esStore.Store(di & 0xFFFF, v);    // 1062 mov byte ES:[DI],AL
             }
         L_1065:
             di = Inc16(di);                                      // 1065 inc DI
@@ -1361,7 +1379,7 @@ public static partial class RleDecoder
     // clip rectangles, then tails into 0BC7 / 0E3F / 0F3B with the slot
     // state set. frame0/2/4/6 = SS:[BP+0/2/4/6] at the INCOMING BP.
     // ====================================================================
-    public static void ClipWrap10AF(VgaScreen screen, CsGlobals g, byte[] source,
+    public static void ClipWrap10AF(EsStore esStore, CsGlobals g, MemSource source,
         int si, int di, int bx, int cx, int dx,
         int frame0, int frame2, int frame4, int frame6)
     {
@@ -1440,7 +1458,7 @@ public static partial class RleDecoder
         di = Blitter.ScreenOffsetFromCoords(bx, dx, g.Word0198); // 1120 E876FA         call 0B99 -> DI
         bx = cx;                                              // 1123 8BD9           mov BX,CX
         dx = g.Word0192;                               // 1125 2E8B169201     mov DX,word CS:[0192]
-        Rle0BBC(screen, g, source, si, di, bx, cx, dx, bp, 0x0BC7); // 112A E99AFA jmp near 0BC7
+        Rle0BBC(esStore, g, source, si, di, bx, cx, dx, bp, 0x0BC7); // 112A E99AFA jmp near 0BC7
         return;
         // ret far @112D
     L_112D:
@@ -1459,7 +1477,7 @@ public static partial class RleDecoder
         dx = g.Word0192;                               // 1149 2E8B169201     mov DX,word CS:[0192]
         bx = cx;                                              // 114E 8BD9           mov BX,CX
         cx = 0;                                              // 1150 33C9           xor CX,CX
-        Rle0E3F(screen, g, source, si, di, bx, cx, dx); // 1152 E9EAFC         jmp near 0E3F
+        Rle0E3F(esStore, g, source, si, di, bx, cx, dx); // 1152 E9EAFC         jmp near 0E3F
         return;
 
         // clip-tail @1155: 0F3B family
@@ -1484,7 +1502,7 @@ public static partial class RleDecoder
         dx = g.Word0192;                               // 117F 2E8B169201     mov DX,word CS:[0192]
         bx = cx;                                              // 1184 8BD9           mov BX,CX
         cx = 0;                                              // 1186 33C9           xor CX,CX
-        Rle0F3B(screen, g, source, si, di, bx, cx, dx); // 1188 E9B0FD         jmp near 0F3B
+        Rle0F3B(esStore, g, source, si, di, bx, cx, dx); // 1188 E9B0FD         jmp near 0F3B
         return;
     }
 
@@ -1493,7 +1511,7 @@ public static partial class RleDecoder
     // 10AF but tails into 12BC / 11EB / 122F / 125F dispatch blocks.
     // DI < 0 delegates wholesale to ClipWrap10AF (118D js near).
     // ====================================================================
-    public static void ClipWrap118B(VgaScreen screen, CsGlobals g, byte[] source,
+    public static void ClipWrap118B(EsStore esStore, CsGlobals g, MemSource source,
         int si, int di, int bx, int cx, int dx,
         int frame0, int frame2, int frame4, int frame6)
     {
@@ -1502,7 +1520,7 @@ public static partial class RleDecoder
         if ((di & 0x8000) != 0)
         {
             // 118B 0BFF or DI,DI; 118D 0F88 js near 10AF
-            ClipWrap10AF(screen, g, source, si, di, bx, cx, dx, frame0, frame2, frame4, frame6);
+            ClipWrap10AF(esStore, g, source, si, di, bx, cx, dx, frame0, frame2, frame4, frame6);
             return;
         }
 
@@ -1556,7 +1574,7 @@ public static partial class RleDecoder
         g.Word12BD = (ushort)ax;                      // 11DB 2EA3BD12         mov word CS:[12BD],AX
         di = Blitter.ScreenOffsetFromCoords(bx, dx, g.Word0198); // 11DF E8B7F9         call 0B99 -> DI
         dx = g.Word0192;                               // 11E2 2E8B169201     mov DX,word CS:[0192]
-        Rle12BC(screen, g, source, si, di, cx, dx);    // 11E7 E9D200         jmp near 12BC
+        Rle12BC(esStore, g, source, si, di, cx, dx);    // 11E7 E9D200         jmp near 12BC
         return;
         // ret far @11EA
     L_11EA:
@@ -1582,7 +1600,7 @@ public static partial class RleDecoder
         sum = Sub16(sum, 0x1357);                      // 1219 2D5713         sub AX,0x1357
         g.Byte1356 = (byte)Al(sum);                  // 121C 2EA25613         mov byte CS:[1356],AL (row-loop rel8)
         dx = g.Word0192;                               // 1220 2E8B169201     mov DX,word CS:[0192]
-        Rle131FFamily(screen, g, source, si, di, cx, dx, entry); // 1225 FFE5             jmp near BP
+        Rle131FFamily(esStore, g, source, si, di, cx, dx, entry); // 1225 FFE5             jmp near BP
         return;
 
         // dispatch block @122F (13B2 family)
@@ -1604,7 +1622,7 @@ public static partial class RleDecoder
         g.Byte13B4 = (byte)Al(ax);                   // 1250 2EA2B413         mov byte CS:[13B4],AL (patch 13B2 imm8)
         di = Blitter.ScreenOffsetFromCoords(bx, dx, g.Word0198); // 1254 E842F9         call 0B99 -> DI
         dx = g.Word0192;                               // 1257 2E8B169201     mov DX,word CS:[0192]
-        Rle13B2(screen, g, source, si, di, cx, dx, 0x13B5); // 125C E95601         jmp near 13B5
+        Rle13B2(esStore, g, source, si, di, cx, dx, 0x13B5); // 125C E95601         jmp near 13B5
         return;
 
         // dispatch block @125F (1425 family)
@@ -1635,7 +1653,7 @@ public static partial class RleDecoder
         g.Byte146B = (byte)Al(sum);                   // 12A6 2EA26B14         mov byte CS:[146B],AL (row-loop rel8)
         dx = g.Word0192;                               // 12AA 2E8B169201     mov DX,word CS:[0192]
         entry = Add16(entry, 3);                          // 12AF 83C503         add BP,3
-        Rle1425Family(screen, g, source, si, di, cx, dx, entry); // 12B2 FFE5             jmp near BP
+        Rle1425Family(esStore, g, source, si, di, cx, dx, entry); // 12B2 FFE5             jmp near BP
         return;
     }
 
@@ -1656,7 +1674,7 @@ public static partial class RleDecoder
     // ====================================================================
 
     // 1CFC:12BC — 4-nibble-per-word decoder (no clip). BX is scratch (BL).
-    public static void Rle12BC(VgaScreen screen, CsGlobals g, byte[] source,
+    public static void Rle12BC(EsStore esStore, CsGlobals g, MemSource source,
         int si, int di, int cx, int dx)
     {
         int ax = 0, bx = 0, bp = 0, di0 = 0;
@@ -1674,25 +1692,25 @@ public static partial class RleDecoder
             ax = SetAl(ax, And8(Al(ax), Dl(dx)));           // 12C3 22C2           and AL,DL
             if (Al(ax) == 0) goto L_12F2;     // 12C5 742B             je 12F2 (ZF from and)
             ax = SetAl(ax, Add8(Al(ax), Dh(dx))); // 12C7 02C6           add AL,DH
-            Stosb(screen, g, ref di, Al(ax)); // 12C9 AA             stos ES:[DI],AL
+            Stosb(esStore, g, ref di, Al(ax)); // 12C9 AA             stos ES:[DI],AL
             bx = SetBl(bx, Shr8(Bl(bx), 4));  // 12CA C0EB04         shr BL,4
             if (Bl(bx) == 0) goto L_12FC;     // 12CD 742D             je 12FC (ZF from shr)
             ax = SetAl(ax, Bl(bx));                        // 12CF 8AC3           mov AL,BL
         L_12D1:
             ax = SetAl(ax, Add8(Al(ax), Dh(dx))); // 12D1 02C6           add AL,DH
-            Stosb(screen, g, ref di, Al(ax)); // 12D3 AA             stos ES:[DI],AL
+            Stosb(esStore, g, ref di, Al(ax)); // 12D3 AA             stos ES:[DI],AL
             ax = SetAl(ax, Ah(ax));                        // 12D4 8AC4           mov AL,AH
         L_12D6:
             ax = SetAl(ax, And8(Al(ax), Dl(dx)));           // 12D6 22C2           and AL,DL
             if (Al(ax) == 0) goto L_1311;     // 12D8 7437             je 1311
             ax = SetAl(ax, Add8(Al(ax), Dh(dx))); // 12DA 02C6           add AL,DH
-            Stosb(screen, g, ref di, Al(ax)); // 12DC AA             stos ES:[DI],AL
+            Stosb(esStore, g, ref di, Al(ax)); // 12DC AA             stos ES:[DI],AL
             ax = SetAh(ax, Shr8(Ah(ax), 4));  // 12DD C0EC04         shr AH,4
         L_12E0:
             if (Ah(ax) == 0) goto L_1319;     // 12E0 7437             je 1319 (ZF from shr)
             ax = SetAl(ax, Ah(ax));                        // 12E2 8AC4           mov AL,AH
             ax = SetAl(ax, Add8(Al(ax), Dh(dx))); // 12E4 02C6           add AL,DH
-            Stosb(screen, g, ref di, Al(ax)); // 12E6 AA             stos ES:[DI],AL
+            Stosb(esStore, g, ref di, Al(ax)); // 12E6 AA             stos ES:[DI],AL
             bp = Dec16(bp);                              // 12E7 4D             dec BP
             if (bp != 0) goto L_12C0;           // 12E8 75D6             jne 12C0 (ZF from dec)
 
@@ -1737,7 +1755,7 @@ public static partial class RleDecoder
     // 1CFC:131F family — dynamic row loop over prelogues {131F,1384,1395,13A1}.
     // Each prelogue's imm8 (add SI,imm8) / imm16 (mov BP,imm16) live in the
     // patched CS slot pair (see Patch131F); read them at run time from g.
-    public static void Rle131FFamily(VgaScreen screen, CsGlobals g, byte[] source,
+    public static void Rle131FFamily(EsStore esStore, CsGlobals g, MemSource source,
         int si, int di, int cx, int dx, int entry)
     {
         int ax = 0, bx = 0, bp = 0, di0 = 0;
@@ -1766,26 +1784,26 @@ public static partial class RleDecoder
             ax = SetAl(ax, And8(Al(ax), Dl(dx)));           // 1329 22C2           and AL,DL
             if (Al(ax) == 0) goto L_1358;      // 132B 742B             je 1358
             ax = SetAl(ax, Add8(Al(ax), Dh(dx))); // 132D 02C6           add AL,DH
-            Stosb(screen, g, ref di, Al(ax)); // 132F AA             stos ES:[DI],AL
+            Stosb(esStore, g, ref di, Al(ax)); // 132F AA             stos ES:[DI],AL
             bx = SetBl(bx, Shr8(Bl(bx), 4));  // 1330 C0EB04         shr BL,4
             if (Bl(bx) == 0) goto L_1362;      // 1333 742D             je 1362
             ax = SetAl(ax, Bl(bx));                        // 1335 8AC3           mov AL,BL
         L_1337:
             ax = SetAl(ax, Add8(Al(ax), Dh(dx))); // 1337 02C6           add AL,DH
-            Stosb(screen, g, ref di, Al(ax)); // 1339 AA             stos ES:[DI],AL
+            Stosb(esStore, g, ref di, Al(ax)); // 1339 AA             stos ES:[DI],AL
             ax = SetAl(ax, Ah(ax));                        // 133A 8AC4           mov AL,AH
         L_133C:
             ax = SetAl(ax, And8(Al(ax), Dl(dx)));           // 133C 22C2           and AL,DL
             if (Al(ax) == 0) goto L_1376;      // 133E 7436             je 1376
             ax = SetAl(ax, Add8(Al(ax), Dh(dx))); // 1340 02C6           add AL,DH
-            Stosb(screen, g, ref di, Al(ax)); // 1342 AA             stos ES:[DI],AL
+            Stosb(esStore, g, ref di, Al(ax)); // 1342 AA             stos ES:[DI],AL
             ax = SetAh(ax, Shr8(Ah(ax), 4));  // 1343 C0EC04         shr AH,4
         L_1346:
             if (Ah(ax) == 0) goto L_137E;      // 1346 7436             je 137E
             ax = SetAl(ax, Ah(ax));                        // 1348 8AC4           mov AL,AH
         L_134A:
             ax = SetAl(ax, Add8(Al(ax), Dh(dx))); // 134A 02C6           add AL,DH
-            Stosb(screen, g, ref di, Al(ax)); // 134C AA             stos ES:[DI],AL
+            Stosb(esStore, g, ref di, Al(ax)); // 134C AA             stos ES:[DI],AL
             bp = Dec16(bp);                              // 134D 4D             dec BP
             if (bp != 0) goto L_1326_BODY;     // 134E 75D6             jne 1326
 
@@ -1863,7 +1881,7 @@ public static partial class RleDecoder
     // +0 prologue 13B2 (rows 2+ advance SI by imm8 @[13B4]); per-pixel clip
     // cmp DI,BP after every stos. Entry 13B5 = +3 (dispatch 122F did its own
     // advance... it did NOT — 122F enters at 13B5, so row 1 keeps SI).
-    public static void Rle13B2(VgaScreen screen, CsGlobals g, byte[] source,
+    public static void Rle13B2(EsStore esStore, CsGlobals g, MemSource source,
         int si, int di, int cx, int dx, int entry)
     {
         int ax = 0, bx = 0, bp = 0, di0 = 0;
@@ -1886,28 +1904,28 @@ public static partial class RleDecoder
             ax = SetAl(ax, And8(Al(ax), Dl(dx)));           // 13BE 22C2           and AL,DL
             if (Al(ax) == 0) goto L_13FA;      // 13C0 7438             je 13FA
             ax = SetAl(ax, Add8(Al(ax), Dh(dx))); // 13C2 02C6           add AL,DH
-            Stosb(screen, g, ref di, Al(ax)); // 13C4 AA             stos ES:[DI],AL
+            Stosb(esStore, g, ref di, Al(ax)); // 13C4 AA             stos ES:[DI],AL
             if (Uge(di, bp)) goto L_13F2;      // 13C5 3BFD cmp DI,BP; 13C7 jae 13F2 (clip reached)
             bx = SetBl(bx, Shr8(Bl(bx), 4));  // 13C9 C0EB04         shr BL,4
             if (Bl(bx) == 0) goto L_1408;      // 13CC 743A             je 1408
             ax = SetAl(ax, Bl(bx));                        // 13CE 8AC3           mov AL,BL
         L_13D0:
             ax = SetAl(ax, Add8(Al(ax), Dh(dx))); // 13D0 02C6           add AL,DH
-            Stosb(screen, g, ref di, Al(ax)); // 13D2 AA             stos ES:[DI],AL
+            Stosb(esStore, g, ref di, Al(ax)); // 13D2 AA             stos ES:[DI],AL
             if (Uge(di, bp)) goto L_13F2;      // 13D5 731B             jae 13F2
             ax = SetAl(ax, Ah(ax));                        // 13D7 8AC4           mov AL,AH
         L_13D9:
             ax = SetAl(ax, And8(Al(ax), Dl(dx)));           // 13D9 22C2           and AL,DL
             if (Al(ax) == 0) goto L_1418;      // 13DB 743B             je 1418
             ax = SetAl(ax, Add8(Al(ax), Dh(dx))); // 13DD 02C6           add AL,DH
-            Stosb(screen, g, ref di, Al(ax)); // 13DF AA             stos ES:[DI],AL
+            Stosb(esStore, g, ref di, Al(ax)); // 13DF AA             stos ES:[DI],AL
             if (Uge(di, bp)) goto L_13F2;      // 13E2 730E             jae 13F2
             ax = SetAh(ax, Shr8(Ah(ax), 4));  // 13E4 C0EC04         shr AH,4
         L_13E7:
             if (Ah(ax) == 0) goto L_1422;      // 13E7 7439             je 1422 (je HERE; jne in 13B2's 1420 — REAL)
             ax = SetAl(ax, Ah(ax));                        // 13E9 8AC4           mov AL,AH
             ax = SetAl(ax, Add8(Al(ax), Dh(dx))); // 13EB 02C6           add AL,DH
-            Stosb(screen, g, ref di, Al(ax)); // 13ED AA             stos ES:[DI],AL
+            Stosb(esStore, g, ref di, Al(ax)); // 13ED AA             stos ES:[DI],AL
         L_13EE:
             if (Uge(di, bp)) goto L_13F2;      // 13EE 3BFD cmp DI,BP; 13F0 jb 13BB
             goto L_13BB;                        // (di < bp -> next word)
@@ -1955,7 +1973,7 @@ public static partial class RleDecoder
     // rel8 byte @[146B] patched by the 125F dispatch so rows re-enter one of
     // four prelogues {1425,1498,14AB,14B9} (each a +0/+3 pair; the +3 entry
     // skips the prelogue's add SI).
-    public static void Rle1425Family(VgaScreen screen, CsGlobals g, byte[] source,
+    public static void Rle1425Family(EsStore esStore, CsGlobals g, MemSource source,
         int si, int di, int cx, int dx, int entry)
     {
         int ax = 0, bx = 0, bp = 0, di0 = 0;
@@ -1990,21 +2008,21 @@ public static partial class RleDecoder
             ax = SetAl(ax, And8(Al(ax), Dl(dx)));           // 1431 22C2           and AL,DL
             if (Al(ax) == 0) goto L_146D;      // 1433 7438             je 146D
             ax = SetAl(ax, Add8(Al(ax), Dh(dx))); // 1435 02C6           add AL,DH
-            Stosb(screen, g, ref di, Al(ax)); // 1437 AA             stos ES:[DI],AL
+            Stosb(esStore, g, ref di, Al(ax)); // 1437 AA             stos ES:[DI],AL
             if (Uge(di, bp)) goto L_1465;      // 1438 3BFD cmp DI,BP; 143A jae 1465
             bx = SetBl(bx, Shr8(Bl(bx), 4));  // 143C C0EB04         shr BL,4
             if (Bl(bx) == 0) goto L_147B;      // 143F 743A             je 147B
             ax = SetAl(ax, Bl(bx));                        // 1441 8AC3           mov AL,BL
         L_1443:
             ax = SetAl(ax, Add8(Al(ax), Dh(dx))); // 1443 02C6           add AL,DH
-            Stosb(screen, g, ref di, Al(ax)); // 1445 AA             stos ES:[DI],AL
+            Stosb(esStore, g, ref di, Al(ax)); // 1445 AA             stos ES:[DI],AL
             if (Uge(di, bp)) goto L_1465;      // 1446 3BFD cmp DI,BP; 1448 jae 1465
             ax = SetAl(ax, Ah(ax));                        // 144A 8AC4           mov AL,AH
         L_144C:
             ax = SetAl(ax, And8(Al(ax), Dl(dx)));           // 144C 22C2           and AL,DL
             if (Al(ax) == 0) goto L_148B;      // 144E 743B             je 148B
             ax = SetAl(ax, Add8(Al(ax), Dh(dx))); // 1450 02C6           add AL,DH
-            Stosb(screen, g, ref di, Al(ax)); // 1452 AA             stos ES:[DI],AL
+            Stosb(esStore, g, ref di, Al(ax)); // 1452 AA             stos ES:[DI],AL
             if (Uge(di, bp)) goto L_1465;      // 1453 3BFD cmp DI,BP; 1455 jae 1465
             ax = SetAh(ax, Shr8(Ah(ax), 4));  // 1457 C0EC04         shr AH,4
         L_145A:
@@ -2012,7 +2030,7 @@ public static partial class RleDecoder
             ax = SetAl(ax, Ah(ax));                        // 145C 8AC4           mov AL,AH
         L_145E:
             ax = SetAl(ax, Add8(Al(ax), Dh(dx))); // 145E 02C6           add AL,DH
-            Stosb(screen, g, ref di, Al(ax)); // 1460 AA             stos ES:[DI],AL
+            Stosb(esStore, g, ref di, Al(ax)); // 1460 AA             stos ES:[DI],AL
         L_1461:
             if (Uge(di, bp)) goto L_1465;      // 1461 3BFD cmp DI,BP; 1463 jb 142E
             goto L_142E_BODY;                    // (di < bp -> next word)

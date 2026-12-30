@@ -96,7 +96,7 @@ public sealed class HeapManager
     public RealMem Mem => _mem;
 
     /// <summary>Modelled DS segment value (engine window = 0x0D48).</summary>
-    public ushort DsSegment => _ds;
+    public ushort DsSegment { get => _ds; set => _ds = value; }
 
     /// <summary>Modelled ES segment value (heap segment; set by the caller context).</summary>
     public ushort EsSegment { get => _es; set => _es = value; }
@@ -409,6 +409,9 @@ public sealed class HeapManager
     public void LoadResourceEntry(ushort id)
     {
         LoadResourceEntryCalls++;
+        // exp-2 sequence channel: every BA15 call with the live 42A7 directory
+        // entry it will index (0 = the silent size==0 skip path).
+        SceneSystem.Hi($"load id=0x{id:X2} tableEntry=0x{DsW((ushort)((id << 1) + 0x42A7)):X4}");
         DsW(0x54BD, id);                       // BA15: mov [54BD],si
         _si = (ushort)(id << 1);                 // BA19: shl si,1
         _si = DsW((ushort)((id << 1) + 0x42A7)); // BA1B: mov si,[si+42A7] (16-bit offset wrap)

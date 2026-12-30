@@ -469,7 +469,7 @@ public sealed partial class SceneSystem
         Bp = 0x54BF;                            // 9466: mov BP,0x54BF
         FarCall(0x4470);                            // 9469: call far SS:[4470] — unregistered → auto-seam
         // 946E: pop DS — invisible
-        Seam("9826", 0x9826);            // 946F: call 0x9826 — unported
+        DriverCall9826();                      // 946F: call 0x9826 — heap-window→FB full-frame present
         FarCall(0x4484);                            // 9472: call far [4484] — registered → ScanRunsAndOutputDac
         Ds.B(0x60AF, 0);                  // 9476: mov byte [60AF],0
     }
@@ -525,13 +525,19 @@ public sealed partial class SceneSystem
     // 017E:9776 / 9796 / 7B9E — the driver-call family
     // ------------------------------------------------------------------
 
-    /// <summary>017E:9776..9785 — ES=[5FF4]; call far [4430]. Unregistered → auto-seam.</summary>
+    /// <summary>017E:9776..9785 — push DS; ES=[5FF4]; DS=[5FF0]; call far
+    /// [4430] → 1CFC:1807 full-frame `rep movs` (64000 bytes); pop DS. The
+    /// staged DS/ES windows select the copy source/destination exactly as the
+    /// target's blitter sees them (ES=[5FF4] dest, DS=[5FF0] source).</summary>
     public void DriverCall9776()
     {
         SceneSystem.HotSpot = "DriverCall9776";
         CountFamily("9776");
-        EsSeg = Ds.W(0x5FF4); // 9776-9777: push DS; mov ES,[5FF4] — DS swap invisible
-        FarCall(0x4430);            // 977F: call far SS:[4430] → 1CFC:0121 — unregistered → auto-seam
+        EsSeg = Ds.W(0x5FF4); // 9777: mov ES,[5FF4] — destination window
+        ushort savedDs = Heap.DsSegment;
+        Heap.DsSegment = Ds.W(0x5FF0); // 977B: mov DS,[5FF0] — source window
+        FarCall(0x4430);            // 977F: call far SS:[4430] → full-frame copy
+        Heap.DsSegment = savedDs; // 9784: pop DS
     }
 
     /// <summary>017E:9796..97A1 — SI=0x1440; ES=[5FF0]; call far [4428]. Unregistered → auto-seam.</summary>
@@ -560,7 +566,7 @@ public sealed partial class SceneSystem
         if (Ds.W(0x53DC) != 0)             // 7BAF: cmp word [53DC],0
         {
             Si = 0x33DB;                        // 7BB6: mov SI,0x33DB
-            Seam("97D0", 0x97D0);      // 7BB9: call 0x97D0 — unported
+            RecordCopy97D0();           // 7BB9: call 0x97D0 — record body, SI=0x33DB
         }
         Si = Ds.W(0x5407);                  // 7BBC: mov SI,[5407]
         if (Si != 0)                              // 7BC0: or SI,SI; je skip
@@ -569,6 +575,6 @@ public sealed partial class SceneSystem
             Seam("7E0B", 0x7E0B);      // 7BCA: call 0x7E0B — unported
         }
         DriverCall9439();                            // 7BCD: call 0x9439
-        Seam("9836", 0x9836);       // 7BD0: jmp 0x9836 — unported (tail)
+        DriverCall9836();            // 7BD0: jmp 0x9836 — tail of RefreshSceneContent7B9E
     }
 }

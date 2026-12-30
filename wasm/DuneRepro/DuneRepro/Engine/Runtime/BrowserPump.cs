@@ -29,6 +29,7 @@ using System.Diagnostics;
 using System.Linq;
 using Avalonia.Threading;
 using DuneRepro.Engine.Audio;
+using DuneRepro.Engine.Video;
 using Spice86.Core.Emulator.Devices.Sound;
 
 namespace DuneRepro.Engine.Runtime;
@@ -51,6 +52,7 @@ public sealed class BrowserPump : IDisposable
     private long _ticks;
     private double _lastTickMs;
     private long _framesEmitted;
+    private int _lastDumpSec = -1;
     private Engine.Video.FramePresenter? _presenter;
 
     // Palette-mapped RGB24 (320x200x3) of the current framebuffer, reusing the
@@ -122,25 +124,69 @@ public sealed class BrowserPump : IDisposable
                     $"load={_runtime.Heap.LoadResourceEntryCalls} size0={_runtime.Heap.LoadSizeZeroCalls} rleDisp={_runtime.Heap.RleDispatchCalls} " +
                     $"open={_runtime.Heap.Int21OpenCalls} openOK={_runtime.Heap.Int21OpenSuccesses} " +
                     $"videoHandler={_runtime.Video.HandlerCalls} rleSwallow={_runtime.Video.RleDispatchGuardSwallows} " +
+                    $"fbwHist=[{FbWriterHist()}] esHeap=[{EsHeapHistTop()}] present={Engine.Video.VideoFarBridge.PresentCalls} psrc=[{Engine.Video.VideoFarBridge.LastPresentSrc}] p512=[{HeapP512(_runtime.Heap.Mem.Raw)}] " +
                     $"cmp={Engine.Video.Blitter.CompareCalls}/{Engine.Video.Blitter.CompareMismatches} " +
                     $"scanRuns={Engine.Video.Blitter.ScanRunsRunWrites} dac={Engine.Video.Blitter.DacCalls}/{Engine.Video.Blitter.DacNonZero} fb={_runtime.Video.FramebufferStats().NonZero} " +
+                    $"fbw=[stosb={Engine.Video.RleDecoder.FbStosbWrites} stosbOr={Engine.Video.RleDecoder.FbStosbOr:X8} stosbNZ={Engine.Video.RleDecoder.FbStosbNonZero} repstosw={Engine.Video.RleDecoder.FbRepStoswWrites} direct={Engine.Video.RleDecoder.FbDirectWrites} plot={Engine.Video.Blitter.FbPlotPixelWrites} w16={Engine.Video.Blitter.FbWord16Writes} w32={Engine.Video.Blitter.FbDword32Writes}] " +
+                    $"dihist=[{DiPageHistTop()}] " +
+                    $"mixBlocks={_mixerBlocksLastCall} " +
                     $"pal={_runtime.Video.Screen.Palette.Count(b => b != 0)} underruns={_mixer.AudioUnderruns} " +
-                    $"heapNZ={_runtime.Heap.Mem.Raw.Count(b => b != 0)} scan=[{SceneSystem.LastScanDiag}] openReq={string.Join(",", DuneRepro.Engine.Resources.AssetStore.OpenRawRequests.Select(kv => kv.Key + ":" + kv.Value))} " +
+                    $"heapNZ={_runtime.Heap.Mem.Raw.Count(b => b != 0)} heapHist=[{HeapBlockHist(_runtime.Heap.Mem.Raw)}] scan=[{SceneSystem.LastScanDiag}] openReq={string.Join(",", DuneRepro.Engine.Resources.AssetStore.OpenRawRequests.Select(kv => kv.Key + ":" + kv.Value))} " +
+                    $"ds5FD7={scenes.Ds.W(0x5FD7):X4} ds5FD9={scenes.Ds.W(0x5FD9):X4} heapEs={_runtime.Heap.EsSegment:X4} " +
+                    $"clears={Engine.Video.Blitter.ScratchClearCalls} srcls=[wZ/wA/wO={Engine.Video.VideoFarBridge.WinZero}/{Engine.Video.VideoFarBridge.WinAsset}/{Engine.Video.VideoFarBridge.WinOther} hZ/hA/hO={Engine.Video.VideoFarBridge.HeapZero}/{Engine.Video.VideoFarBridge.HeapAsset}/{Engine.Video.VideoFarBridge.HeapOther}] " +
+                    $"rleSrc=[{string.Join(" | ", Engine.Video.VideoFarBridge.RleSrcDiag.Take(12))}] " +
                     $"heapTrace=[{string.Join(" | ", _runtime.Heap.HeapTrace.Take(_runtime.Heap.HeapTrace.Count))}] " +
                     $"far={FarTelemetry(scenes)}");
+            _mixerBlocksLastCall = 0;
+            }
+
+            // TEMP FB profiler: per-row non-zero count + max-x of the engine FB.
+            if (_ticks % 32 == 0 && _ticks <= 20000)
+            {
+                var fb = _runtime.Video.Screen.Framebuffer;
+                var sb = new System.Text.StringBuilder(2048);
+                for (int y = 0; y < 200; y++)
+                {
+                    int cnt = 0, mx = -1;
+                    int row = y * 320;
+                    for (int x = 0; x < 320; x++)
+                    {
+                        if (fb[row + x] != 0) { cnt++; mx = x; }
+                    }
+                    sb.Append(y).Append(':').Append(cnt).Append(':').Append(mx).Append(';');
+                }
+                Console.Error.WriteLine($"[fbprof] t={_ticks} clock={Engine.Core.TraceClock.Ms} {sb}");
+            }
+
+            // TEMP full-FB index dump every emulated-clock second (reliable ring-buffer
+            // channel): 16 lines of 8000 hex chars = 64000 FB bytes, for an exact diff
+            // vs the oracle ground-truth FB. Captures the fill oscillation over time.
+            {
+                int sec = (int)(Engine.Core.TraceClock.Ms / 1000);
+                if (sec != _lastDumpSec)
+                {
+                    _lastDumpSec = sec;
+                    var fb = _runtime.Video.Screen.Framebuffer;
+                    var pal = _runtime.Video.Screen.Palette;
+                    var hex = Convert.ToHexString(fb, 0, VgaScreen.FramebufferSize);
+                    for (int part = 0; part < 16; part++)
+                        Console.Error.WriteLine($"[fbdump] clock={Engine.Core.TraceClock.Ms} sec={sec} part={part}/16 {hex.Substring(part * 8000, 8000)}");
+                    var phex = Convert.ToHexString(pal, 0, pal.Length);
+                    Console.Error.WriteLine($"[fbpal] clock={Engine.Core.TraceClock.Ms} sec={sec} len={pal.Length} {phex}");
+                }
             }
 
             // 0. Frame export for the headless capture loop. Headless Chrome in
             //    this environment never composites the Avalonia canvas (the DOM
             //    canvas stays blank in every launch mode), so the vdiff timeline
             //    is fed from the engine framebuffer itself instead of screenshots:
-            //    every 375 ticks (~3 s) the palette-mapped Mode 13h screen is
-            //    emitted as one base64 RGB24 line. Capped so a long-running page
-            //    does not grow the console without bound.
-            if (_ticks % 375 == 1 && _framesEmitted < 2000)
+            //    every pump tick the palette-mapped Mode 13h screen is emitted as
+            //    one base64 RGB24 line. Capped so a long-running page does not
+            //    grow the console without bound.
+            if (_framesEmitted < 2000)
             {
                 _framesEmitted++;
-                Console.Error.WriteLine($"[frame] t={(int)(_watch.Elapsed.TotalMilliseconds / 1000)} {Convert.ToBase64String(Rgb24())}");
+                Console.Error.WriteLine($"[frame] t={(int)_watch.Elapsed.TotalMilliseconds} {Convert.ToBase64String(Rgb24())}");
             }
 
             // 1. INT 8 heartbeat: emit every due tick (burst-capped accumulator;
@@ -179,6 +225,102 @@ public sealed class BrowserPump : IDisposable
         }
     }
 
+    // DIAG: top stosb DI pages by write count — reveals where the RLE decoder's
+    // ES:[DI] writes land (visible FB pages 0x00-0xF9 vs tail scratch 0xFA-0xFF).
+    // DIAG: per-writer FB write value histograms — attributes every FB byte
+    // stored through VgaScreen.RecordFbWrite to its producer and value.
+    private static string FbWriterHist()
+    {
+        var sb = new System.Text.StringBuilder();
+        foreach (var kv in VgaScreen.FbValHist)
+        {
+            long total = 0;
+            foreach (var c in kv.Value) total += c;
+            var top = kv.Value.Select((c, v) => (v, c)).Where(t => t.c > 0)
+                .OrderByDescending(t => t.c).Take(6)
+                .Select(t => $"{t.v:X2}:{t.c}");
+            sb.Append(kv.Key).Append('=').Append(total).Append(" [").Append(string.Join(",", top)).Append("] ");
+        }
+        return sb.ToString();
+    }
+
+    // DIAG: maximal runs inside the 1 MB heap image where raw[i]==raw[i+512]
+    // (linear-address runs), rendered as base:linear-range pairs. Reveals which
+    // heap windows carry the 512-periodic corruption.
+    private static string HeapP512(byte[] raw)
+    {
+        if (raw == null || raw.Length < 1024) return "-";
+        const int P = 512;
+        int runStart = -1; int runEnd = -1; // inclusive linear range of periodic bytes
+        var runs = new System.Collections.Generic.List<(int, int)>();
+        for (int i = 0; i + P < raw.Length; i++)
+        {
+            bool per = raw[i] == raw[i + P];
+            if (per && runStart < 0) runStart = i;
+            else if (!per && runStart >= 0) { runs.Add((runStart, i)); runStart = -1; }
+        }
+        if (runStart >= 0) runs.Add((runStart, raw.Length - 1));
+        if (runs.Count == 0) return "none";
+        var sb = new System.Text.StringBuilder();
+        int shown = 0;
+        foreach (var (a, b) in runs)
+        {
+            long len = b - a + 1;
+            if (len >= 1024) { if (shown++ < 8) sb.Append($"{a:X6}+{len:X6} "); }
+        }
+        if (shown == 0) sb.Append($"only-short runs={runs.Count}");
+        else sb.Append($"runs={runs.Count}");
+        return sb.ToString();
+    }
+
+    // DIAG: per-(writer, ES-segment) heap store histogram — who fills which window.
+    private static string EsHeapHistTop()
+    {
+        var sb = new System.Text.StringBuilder();
+        foreach (var kv in Engine.Runtime.EsStore.EsHeapHist)
+        {
+            long total = 0;
+            foreach (var c in kv.Value) total += c;
+            var top = kv.Value.Select((c, v) => (v, c)).Where(t => t.c > 0)
+                .OrderByDescending(t => t.c).Take(4)
+                .Select(t => $"{t.v:X2}:{t.c}");
+            sb.Append(kv.Key).Append('=').Append(total).Append(" [").Append(string.Join(",", top)).Append("] ");
+        }
+        return sb.ToString();
+    }
+
+    private static string DiPageHistTop()
+    {
+        var hist = Engine.Video.RleDecoder.StosbDiPageHist;
+        var idx = new int[hist.Length];
+        for (int i = 0; i < idx.Length; i++) idx[i] = i;
+        Array.Sort(idx, (a, b) => hist[b].CompareTo(hist[a]));
+        var parts = new System.Collections.Generic.List<string>();
+        for (int i = 0; i < 8 && idx[i] < hist.Length; i++)
+        {
+            if (hist[idx[i]] == 0) break;
+            parts.Add($"{idx[i]:X2}:{hist[idx[i]]}");
+        }
+        return string.Join(",", parts);
+    }
+
+    /// <summary>DIAG: nonzero-byte count per 64 KiB block of the 1 MiB heap
+    /// image, as "blockIndex:count" for blocks with content. Shows WHERE the
+    /// loaded resources actually live vs the staged block segment [5FD9].</summary>
+    private static string HeapBlockHist(byte[] raw)
+    {
+        var parts = new System.Collections.Generic.List<string>();
+        int blocks = raw.Length >> 16;
+        for (int b = 0; b < blocks; b++)
+        {
+            long nz = 0;
+            int start = b << 16, end = start + 0x10000;
+            for (int i = start; i < end; i++) if (raw[i] != 0) nz++;
+            if (nz != 0) parts.Add($"{b:X2}:{nz}");
+        }
+        return string.Join(",", parts);
+    }
+
     private static string FarTelemetry(SceneSystem scenes)
     {
         var parts = new System.Collections.Generic.List<string>();
@@ -208,11 +350,36 @@ public sealed class BrowserPump : IDisposable
         _lastMixerPumpMs = nowMs;
         int blocks = (int)(dueFrames / _mixer.Blocksize);
         _mixerPumpRemainder = dueFrames - blocks * _mixer.Blocksize;
+        // Burst cap (same semantics DemoClock applies to INT 8 ticks): the
+        // single-threaded browser host renders mixer blocks SYNCHRONOUSLY on
+        // the UI thread. Without a cap this is a runaway feedback loop — a
+        // slower tick asks for more blocks next tick (blocks = elapsed *
+        // rate), and when the per-block cost exceeds one block per tick of
+        // wall time (0.094 blocks/ms * cost > 1) every hiccup compounds
+        // exponentially until the page freezes. Capping the per-tick block
+        // count breaks the loop: excess elapsed time is dropped, exactly the
+        // "dropped IRQs on an overloaded machine" semantics the desktop
+        // mixer thread exhibits when the CPU cannot keep up.
+        if (blocks > _maxBlocksPerTick)
+        {
+            blocks = _maxBlocksPerTick;
+            _mixerPumpRemainder = 0;
+        }
+
+        _mixerBlocksLastCall += blocks;
         for (int i = 0; i < blocks; i++)
         {
             _mixer.PumpMixer();
         }
     }
+
+    // Hard cap on mixer blocks rendered per PumpMixerToWallClock call (runaway
+    // feedback-loop breaker; see the burst-cap comment in that method). 64
+    // blocks = 32768 frames = ~683 ms of audio at 48 kHz — far above the
+    // ~0.8 blocks an 8 ms timer tick asks for, yet bounded so a throttled or
+    // saturated page cannot snowball.
+    private const int _maxBlocksPerTick = 64;
+    private long _mixerBlocksLastCall;
 
     private double _mixerPumpRemainder;
 

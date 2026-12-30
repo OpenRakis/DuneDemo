@@ -164,6 +164,10 @@ public sealed class DemoRuntime : IDisposable
         Loop.Handler9439Hook = () => Scenes.DriverCall9439();
         Loop.ScenePumpHandler = _ => Scenes.ScenePump9418();
         Scenes.ScenePumpRescheduleHook = () => Scheduler.RescheduleScenePumpCallback(Loop.ScenePumpHandler);
+        // 017E:A590 — every wheel registration site (086D→0x0896, 0A22/0B37→0x09F1,
+        // 0C21→0x0C4F, 0CF2→0x0D5A) appends {period=BP, id=SI}; firing dispatches the
+        // target's callback body (ported cases run; unported ids seam+count).
+        Scenes.SchedulerRegisterHook = (id, period) => Scheduler.Add(period, id, _ => Scenes.DispatchSceneHandler(id));
         // MainLoop 07AC `call 93E7` (scene-DS juggle) and 07CD ScratchClear
         // (`mov ES,[5FEE]; call far [4424]`) now run through the scene model.
         Loop.SceneDsSwapHook = Scenes.SceneDsJuggle;

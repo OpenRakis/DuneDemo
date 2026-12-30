@@ -297,6 +297,7 @@ public sealed partial class SceneSystem
 
         ushort old = Ds.W(0x3E0C);      // 94AA: xchg word [3E0C],bx — BX←old, [3E0C]←id; AX stays =id
         Ds.W(0x3E0C, id);
+        Hi($"fetch id={id:X4} old={old:X4}"); // exp-2: element swap sequence
         Ax = id;                        // 94AE: cmp ax,bx / 94B0: je ret (AX never mutated by 94A7)
         if (Ax == old)
         {
@@ -565,7 +566,9 @@ public sealed partial class SceneSystem
         Si = Ds.W(0x5FD7);                     // 9598: lds si,[5FD7] (DS:=[5FD9])
         Bp = (ushort)(Ax & 0x1FF);            // 959C: mov bp,ax; and bp,0x1FF
         Bp = (ushort)(Bp << 1);               // 95A2: shl bp,1
-        Si = (ushort)((Si + BlockPage.W((Si + Bp) & 0xFFFF)) & 0xFFFF); // 95A4: add si,word ds:[bp+si] (DS=[5FD9])
+        ushort blockBase = Si;                  // exp-2: staged block base ([5FD7])
+        ushort ent = BlockPage.W((Si + Bp) & 0xFFFF); // 95A4: word ds:[bp+si] = table entry for this id
+        Si = (ushort)((Si + ent) & 0xFFFF);   // 95A4: add si,word ds:[bp+si] (DS=[5FD9])
 
         Cx = Ax;                                  // 95A7: mov cx,ax
         Ax = BlockPageLodsw();                      // 95AA: lodsw (RLE header word 0)
@@ -574,7 +577,7 @@ public sealed partial class SceneSystem
         Di = Ax;                                     // 95B0: mov di,ax
         Ax = BlockPageLodsw();                      // 95B2: lodsw (RLE header word 1)
         Cx = Ax;                                     // 95B3: mov cx,ax
-        Dbg($"9594 hdr si={Si:X4} cx={Cx:X4} di={Di:X4} es={EsSeg:X4}");
+        Hi($"hdr id={(Bp >> 1):X3} si={Si:X4} cx={Cx:X4} di={Di:X4} es={EsSeg:X4} base={blockBase:X4} ent={ent:X4}");
         if (FlagByte957F != 0)                 // 95B5: cmp byte cs:[957F],0; je; mov ch,[957F]
         {
             Cx = (ushort)((Cx & 0x00FF) | (FlagByte957F << 8));
@@ -764,6 +767,15 @@ public sealed partial class SceneSystem
     {
         if (_dbgTrace++ < 2000) Console.Error.WriteLine($"[dbg] {_dbgTrace} [+{Engine.Core.TraceClock.Ms}ms] {msg}");
     }
+
+    // exp-2 sequence channel: high-cap trace for the dispatch/fetch/load
+    // sequence comparison against the oracle. Distinct from Dbg's 2000-line
+    // budget so a long capture is never truncated by unrelated traces.
+    private static int _hiTrace;
+    internal static void Hi(string msg)
+    {
+        if (_hiTrace++ < 200000) Console.Error.WriteLine($"[hi] {_hiTrace} [+{Engine.Core.TraceClock.Ms}ms] {msg}");
+    }
     public void Dispatch93F9(ushort w1)
     {
         SceneSystem.HotSpot = "Dispatch93F9";
@@ -853,7 +865,7 @@ public sealed partial class SceneSystem
                 FarCall(0x44A4);
                 Si = 0x896;
                 Bp = 0xC;
-                Seam("A590", 0xA590); // call A590 — countdown callback register
+                SchedulerRegisterHook?.Invoke(Si, Bp); // call A590 — countdown callback register
                 Ds.B(0x51E1, 0x1E);
                 Dx = 0;
                 Bx = 0x32;
@@ -958,7 +970,7 @@ public sealed partial class SceneSystem
             case 0x0A22:
                 Si = 0x09F1; // 0A22: mov si,0x09F1
                 Bp = 0x000D; // mov bp,0x000D
-                Seam("A590", 0xA590); // call A590 (scheduler register) — unported
+                SchedulerRegisterHook?.Invoke(Si, Bp); // call A590 — register 0x09F1 (period 0x0D)
                 Carry = false;          // clc; ret
                 break;
 
@@ -1114,7 +1126,7 @@ public sealed partial class SceneSystem
             case 0x0B37:
                 Si = 0x09F1;
                 Bp = 0x0010;
-                Seam("A590", 0xA590);
+                SchedulerRegisterHook?.Invoke(Si, Bp); // call A590 — register 0x09F1 (period 0x10)
                 Carry = false;
                 break;
 
@@ -1172,7 +1184,9 @@ public sealed partial class SceneSystem
                     Dispatch9665();
                     Ax = 6;              // mov AX,6
                     Dispatch9665();
-                    Seam("9836", 0x9836); // push DX; call 9836; pop DX
+                    ushort savedDx9836 = Dx; // 00DAF: push DX — the target preserves DX across 9836
+                    DriverCall9836();         // 00DB0: call 0x9a36(file) = segment 9836
+                    Dx = savedDx9836;         // 00DB3: pop DX
                     Dx = (ushort)(Dx + 0x20); // add DX,0x20
                     if ((short)Dx > 0)
                     {
@@ -1222,10 +1236,10 @@ public sealed partial class SceneSystem
                 Ds.W(0x0002, Dx);          // mov word [2],DX
                 Ds.W(0x0004, Bx);          // mov word [4],BX
                 SceneChangeState3_0BFE(); // call 0BFE
-                Seam("9836", 0x9836);     // call 9836 — unported
+                DriverCall9836(); // 00E41: call 0x9a36(file) = segment 9836
                 Bp = 0x10;                 // mov BP,0x10
                 Si = 0x0C4F;               // mov SI,0x0C4F
-                Seam("A590", 0xA590);     // call A590
+                SchedulerRegisterHook?.Invoke(Si, Bp); // call A590 — register 0x0C4F (period 0x10)
                 Carry = false;              // clc; ret
                 break;
 
@@ -1261,7 +1275,7 @@ public sealed partial class SceneSystem
                 }
                 Si = 0x0D5A;           // mov SI,0x0D5A
                 Bp = 3;                // mov BP,3
-                Seam("A590", 0xA590); // call A590
+                SchedulerRegisterHook?.Invoke(Si, Bp); // call A590 — register 0x0D5A (period 3)
                 DriverCall9776();
                 break;
 
@@ -1289,7 +1303,7 @@ public sealed partial class SceneSystem
                 FetchSetElement(0x27); // mov AX,0x27; call 94A7
                 WalkWordListToDriver(); // call 9580
                 DriverCall9439();
-                Seam("9836", 0x9836); // jmp 9836
+                DriverCall9836(); // 7BD0: jmp 0x9836 — tail of RefreshSceneContent7B9E
                 break;
 
             // 017E:405A (W4) — AX=0x37; call 94A7; loop: BP=0x4075; AX=0x21;
@@ -1456,7 +1470,7 @@ public sealed partial class SceneSystem
         Dx = 0;                    // 09AF: xor dx,dx
         Bx = 0x38;              // 09B1: mov bx,0x38
         DispatchWordListPair();     // call 9594
-        Seam("97CD", 0x97CD); // jmp near 97CD(file->segment 97CD) — unported
+        DriverCall97CD(); // jmp near 0x99cd(file) = segment 97CD — tail of SceneHelper099E
     }
 
     /// <summary>017E:09EB (tailJump2B97) — AX=0x2E; jmp 2B97.</summary>
@@ -1473,6 +1487,13 @@ public sealed partial class SceneSystem
     /// MusicControl). Wired by the driver via this hook so the W1 084F path
     /// stays inside the scene system.</summary>
     public Action? PumpEvent4Hook { get; set; }
+
+    /// <summary>
+    /// 017E:A590 (scheduler wheel append) — wired by the driver as
+    /// (callbackId=SI, period=BP) → Scheduler.Add. The target appends a wheel
+    /// record {period, accumulator 0, callbackId} at DS:0x6033 (max 20).
+    /// </summary>
+    public Action<ushort, ushort>? SchedulerRegisterHook { get; set; }
 
     private void PumpEvent4()
     {
@@ -1592,8 +1613,190 @@ public sealed partial class SceneSystem
             return; // jbe 97CC (ret) — AX <= BX
         }
         EsSeg = Ds.W(0x5FEC); // mov ES,[5FEC]
-        // push DS; mov DS,[5FF4]; call far SS:[443C]; pop DS — the model's
-        // DS page never leaves, so the juggle is a no-op.
+        // push DS; mov DS,[5FF4]; call far SS:[443C]; pop DS — the model's DS
+        // register now tracks the original's juggle (oracle: DS=[5FF4] at the
+        // 1CFC:1817 rep movs), so the blitter reads the juggle-handle window.
+        ushort savedDs = Heap.DsSegment;
+        Heap.DsSegment = Ds.W(0x5FF4);
         FarCall(0x443C);
+        Heap.DsSegment = savedDs; // pop DS
+    }
+
+    // ------------------------------------------------------------------
+    // 017E:97CD/97D0, 9826, 9836/9849, A720, 0x146D — the record-copy and
+    // frame-present family. The target reuses one record body through several
+    // entry points (97A2/97A7/97AA, 97CD→97D0, 9836/9846→9849): each entry
+    // presets SI to a 4-word parameter record in the DS window (DX=[SI],
+    // BX=[SI+2], BP=[SI+4], AX=[SI+6]); the guards require BP>DX and AX>BX
+    // (unsigned — the SUB sets the flags the JBE tests); then a far blitter
+    // copy moves the rows. ES is never restored by these bodies (the target
+    // only pops DS), so EsSeg keeps the staged value after the call.
+    // ------------------------------------------------------------------
+
+    /// <summary>017E:97CD..97CF — SI=0x1440, then falls into the 97D0 body.
+    /// Reached from SceneHelper099E's tail jmp; the 97D0 entry itself is
+    /// reached from RefreshSceneContent7B9E with SI=0x33DB.</summary>
+    private void DriverCall97CD()
+    {
+        SceneSystem.HotSpot = "DriverCall97CD";
+        Si = 0x1440; // 97CD: mov SI,0x1440
+        RecordCopy97D0(); // 97CD: falls into the 97D0 body
+    }
+
+    /// <summary>017E:97D0..97F2 — record body with caller-set SI: DX=[SI],
+    /// BX=[SI+2], BP=[SI+4], AX=[SI+6]; guards BP&gt;DX and AX&gt;BX (unsigned);
+    /// then ES=[5FF4] (A-buffer destination), DS=[5FEC] (heap-window source),
+    /// call far SS:[4434] → 1CFC:0124 → 1CFC:1817 strided copy; pop DS.
+    /// Heap-window→A-buffer strided (the 97A2 family runs the opposite
+    /// direction through [443C]).</summary>
+    private void RecordCopy97D0()
+    {
+        SceneSystem.HotSpot = "RecordCopy97D0";
+        Dx = Ds.W(Si); // 97D0: mov DX,[SI]
+        Bx = Ds.W((Si + 2) & 0xFFFF); // 97D2: mov BX,[SI+2]
+        Bp = Ds.W((Si + 4) & 0xFFFF); // 97D5: mov BP,[SI+4]
+        Ax = Ds.W((Si + 6) & 0xFFFF); // 97D8: mov AX,[SI+6]
+        ushort bpOrig = Bp;
+        Bp = (ushort)(bpOrig - Dx); // 97DB: sub BP,DX
+        if (bpOrig <= Dx)
+        {
+            return; // 97DD: jbe ret — BP <= DX unsigned
+        }
+        ushort axOrig = Ax;
+        Ax = (ushort)(axOrig - Bx); // 97DF: sub AX,BX
+        if (axOrig <= Bx)
+        {
+            return; // 97E1: jbe ret — AX <= BX
+        }
+        EsSeg = Ds.W(0x5FF4); // 97E3: mov ES,[5FF4] — A-buffer destination
+        ushort savedDs = Heap.DsSegment;
+        Heap.DsSegment = Ds.W(0x5FEC); // 97E8: mov DS,[5FEC] — heap-window source
+        FarCall(0x4434); // 97EC: call far SS:[4434] → strided copy
+        Heap.DsSegment = savedDs; // 97F1: pop DS
+    }
+
+    /// <summary>017E:9826..9835 — push DS; ES=[5FEE] (0xA000 framebuffer
+    /// destination); DS=[5FEC] (0x30D4 heap-window source); call far SS:[4440]
+    /// → 1CFC:0127 → 1CFC:1807 full-frame copy (`rep movs`, 64000 bytes,
+    /// offset 0 both sides); pop DS. This is the per-frame heap→FB present
+    /// (oracle-confirmed: the sampler sees ES=A000/DS=30D4 at 1CFC:1807).</summary>
+    private void DriverCall9826()
+    {
+        SceneSystem.HotSpot = "DriverCall9826";
+        EsSeg = Ds.W(0x5FEE); // 9827: mov ES,[5FEE] — FB destination
+        ushort savedDs = Heap.DsSegment;
+        Heap.DsSegment = Ds.W(0x5FEC); // 982B: mov DS,[5FEC] — heap-window source
+        FarCall(0x4440); // 982F: call far SS:[4440] → full-frame copy
+        Heap.DsSegment = savedDs; // 9834: pop DS
+    }
+
+    /// <summary>017E:9836..9845 — cluster head: if word[6001] &lt; 0x98 then
+    /// call A720 (countdown rate limiter for far [4414]); SI=0x1440; fall into
+    /// the 9849 record body. (The 9846 entry — SI=0x5E53 — is an alternate
+    /// entry the repro flow never reaches; the jmp-near-9849 sites that preset
+    /// SI live in unported regions.)</summary>
+    private void DriverCall9836()
+    {
+        SceneSystem.HotSpot = "DriverCall9836";
+        // 9836: mov AX,[6001]; cmp AX,0x98; jae 9841
+        if (Ds.W(0x6001) < 0x98)
+        {
+            HelperA720(); // 983E: call 0xA720 (segment)
+        }
+        Si = 0x1440; // 9841: mov SI,0x1440
+        RecordStridedCopy9849(); // 9844: jmp 9849 — the record body
+    }
+
+    /// <summary>017E:9849..988E — record body with caller-set SI (same shape
+    /// as 97D0): DX=[SI], BX=[SI+2], BP=[SI+4], AX=[SI+6]; gate: when
+    /// byte[3977]==0 and AX&gt;=0x89, BP&gt;=0x7E, DX&lt;0xC2 the target pushes
+    /// the record, runs helper 0x146D and pops it back (the record survives);
+    /// then guards BP&gt;DX, AX&gt;BX; ES=[5FEE] (FB destination), DS=[5FEC]
+    /// (heap-window source), call far SS:[4444] → 1CFC:0130 → 1CFC:1817
+    /// strided copy; pop DS. Heap-window→FB strided.</summary>
+    private void RecordStridedCopy9849()
+    {
+        SceneSystem.HotSpot = "RecordStridedCopy9849";
+        Dx = Ds.W(Si); // 9849: mov DX,[SI]
+        Bx = Ds.W((Si + 2) & 0xFFFF); // 984B: mov BX,[SI+2]
+        Bp = Ds.W((Si + 4) & 0xFFFF); // 984E: mov BP,[SI+4]
+        Ax = Ds.W((Si + 6) & 0xFFFF); // 9851: mov AX,[SI+6]
+        if (Ds.B(0x3977) == 0 && Ax >= 0x89 && Bp >= 0x7E && Dx < 0xC2)
+        {
+            // 986C-9876: push AX; push BX; push DX; push BP; call 0x146D;
+            // pop BP; pop DX; pop BX; pop AX — the record survives the helper.
+            ushort savedAx = Ax, savedBx = Bx, savedDx = Dx, savedBp = Bp;
+            Helper146D();
+            Ax = savedAx;
+            Bx = savedBx;
+            Dx = savedDx;
+            Bp = savedBp;
+        }
+        ushort bpOrig = Bp;
+        Bp = (ushort)(bpOrig - Dx); // 9877: sub BP,DX
+        if (bpOrig <= Dx)
+        {
+            return; // 9879: jbe ret — BP <= DX unsigned
+        }
+        ushort axOrig = Ax;
+        Ax = (ushort)(axOrig - Bx); // 987B: sub AX,BX
+        if (axOrig <= Bx)
+        {
+            return; // 987D: jbe ret — AX <= BX
+        }
+        EsSeg = Ds.W(0x5FEE); // 9880: mov ES,[5FEE] — FB destination
+        ushort savedDs2 = Heap.DsSegment;
+        Heap.DsSegment = Ds.W(0x5FEC); // 9884: mov DS,[5FEC] — heap-window source
+        FarCall(0x4444); // 9888: call far SS:[4444] → strided copy
+        Heap.DsSegment = savedDs2; // 988D: pop DS
+    }
+
+    /// <summary>Segment 0x146D (file 0x166D) — the "big box" helper the 9849
+    /// gate calls: push word[3E0C]; call 0x94A0 (= FetchSetElement(0): xor
+    /// AX,AX; jmp 0x94A7); DX=0x7E/BX=0x94/AX=0xF; call 0x9594 (word-list
+    /// pair dispatch); AX=0x10+byte[CD]/DX=0x96/BX=0x89; call 0x9594; pop AX;
+    /// jmp 0x94A7 (FetchSetElement with the saved [3E0C]).</summary>
+    private void Helper146D()
+    {
+        SceneSystem.HotSpot = "Helper146D";
+        ushort savedE0C = Ds.W(0x3E0C); // 166D: push word [3E0C]
+        FetchSetElement(0); // 1671: call 0x94A0 = xor AX,AX; jmp 0x94A7
+        Dx = 0x7E; // 1676: mov DX,0x7E
+        Bx = 0x94; // 1679: mov BX,0x94
+        Ax = 0x0F; // 167C: mov AX,0xF
+        DispatchWordListPair(); // 167F: call 0x9594
+        Ax = (ushort)((0x10 + Ds.B(0xCD)) & 0xFF); // 1683: mov AX,0x10; add AL,[CD]
+        Dx = 0x96; // mov DX,0x96
+        Bx = 0x89; // mov BX,0x89
+        DispatchWordListPair(); // call 0x9594
+        Ax = savedE0C; // pop AX
+        FetchSetElement(Ax); // jmp 0x94A7 (tail)
+    }
+
+    /// <summary>Segment 0xA720 (file 0xA920) — countdown rate limiter for
+    /// far [4414]: push AX; AL=byte[600F]; dec byte[600F]; the inc at A72A
+    /// restores the byte only while the decrement result is non-negative, so
+    /// the byte walks down and latches at 0x80 (once negative it never climbs
+    /// back); OR AL,AL / JS skips the far call when the PRE-decrement byte was
+    /// negative. Far [4414] runs only while the old byte is 0x00..0x7F.</summary>
+    private void HelperA720()
+    {
+        SceneSystem.HotSpot = "HelperA720";
+        ushort savedAx = Ax; // A720: push AX
+        byte old = Ds.B(0x600F); // A721: mov AL,[600F]
+        Ds.B(0x600F, (byte)(old - 1)); // A724: dec byte [600F]
+        // A728: JS +4 — the inc restores the byte only when the decrement
+        // result is non-negative; a negative result leaves it decremented.
+        if ((sbyte)(old - 1) >= 0)
+        {
+            Ds.B(0x600F, old); // A72A: inc byte [600F] — restore
+        }
+        // A72E: OR AL,AL; A730: JS skips the far call when the old byte was
+        // negative (>= 0x80).
+        if ((sbyte)old >= 0)
+        {
+            FarCall(0x4414); // A732: call far [4414]
+        }
+        Ax = savedAx; // A736: pop AX
     }
 }

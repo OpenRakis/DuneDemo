@@ -42,4 +42,18 @@ public sealed class VgaScreen
         Palette[index * 3 + 1] = g;
         Palette[index * 3 + 2] = b;
     }
+
+    // ---- FB write provenance (DIAG) ----
+    // Per-writer value histogram: FbValHist[who][value]++ so the uniform-FB
+    // corruption hunt can attribute every stored byte to its producer AND value.
+    public static readonly System.Collections.Generic.Dictionary<string, long[]> FbValHist = new();
+    public static void RecordFbWrite(string who, int value)
+    {
+        lock (FbValHist)
+        {
+            var h = FbValHist.TryGetValue(who, out var x);
+            if (x == null) { x = new long[256]; FbValHist[who] = x; }
+            x[value & 0xFF]++;
+        }
+    }
 }

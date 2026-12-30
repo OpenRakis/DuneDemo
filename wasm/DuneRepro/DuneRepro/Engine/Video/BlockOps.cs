@@ -336,17 +336,28 @@ public static class BlockOps
     // (do-while dec/jne; 0 → 65536 iterations). The per-path rep-movs splittings
     // are byte-count-equivalent to one b-byte copy, so a single loop below.
     // ====================================================================
-    public static void CopyStridedRows(VgaScreen screen, CsGlobals g, byte[] source,
+    // Source and destination are segment-register-routed, exactly as the
+    // original's rep movs ES:[DI],DS:[SI] is: source = DS-window, destination
+    // = ES-window (VGA framebuffer when ES=0xA000, else the ES heap window).
+    public static void CopyStridedRows(VgaScreen screen, CsGlobals g,
+        DuneRepro.Engine.Runtime.RealMem mem, int dsSeg, int esSeg,
         int bx, int dx, int rows, int bytesPerRow)
     {
         int off = Blitter.ScreenOffsetFromCoords(bx, dx, g.Word0198); // 176A call 0B99 → DI
         if (bytesPerRow == 0) return;                    // 1779 je 17A7 → empty ret far
 
+        int srcBase = dsSeg << 4;                         // DS:[SI] base linear
+        int dstBase = esSeg << 4;                          // ES:[DI] base linear
+        bool toScreen = esSeg == 0xA000;
         int rowPtr = off;                              // 177D mov DX,DI (row source/dest pointer)
         do
         {
             for (int k = 0; k < bytesPerRow; k++)        // rep movsd/movsb splittings = b bytes
-                screen.Segment[(rowPtr + k) & 0xFFFF] = source[(rowPtr + k) & 0xFFFF];
+            {
+                byte v = mem.Rd(srcBase + ((rowPtr + k) & 0xFFFF));
+                if (toScreen) screen.Segment[(rowPtr + k) & 0xFFFF] = v;
+                else mem.Wr(dstBase + ((rowPtr + k) & 0xFFFF), v);
+            }
             rowPtr = Add16(rowPtr, 0x140);              // 1789 add DX,0x140
             rows = (rows - 1) & 0xFFFF;                 // 178B dec AX (do-while)
         } while (rows != 0);

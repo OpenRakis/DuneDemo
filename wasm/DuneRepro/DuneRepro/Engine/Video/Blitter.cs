@@ -73,8 +73,12 @@ public static class Blitter
     public static void ScratchClear(VgaScreen screen)
     {
         DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "ScratchClear";
+        ScratchClearCalls++;
         Array.Clear(screen.Framebuffer, 0, 0xFA00);
     }
+
+    /// <summary>DIAG (corruption hunt): count of full-FB clears (per-scene vs per-iteration).</summary>
+    public static long ScratchClearCalls;
 
     /// <summary>1CFC:09E7 ConvertPixelCountToRows — oracle-verified via MCP
     /// (read_memory 1CFC:09E7..0A05): push DX; mov AX,BX; mov DL,3; div DL;
@@ -108,6 +112,7 @@ public static class Blitter
     {
         DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "PlotPixel";
         int di = ScreenOffsetFromCoords(bx, dx, g.Word0198);
+        FbPlotPixelWrites++;
         screen.Framebuffer[di] = value;
     }
 
@@ -434,9 +439,11 @@ public static class Blitter
     /// <summary>Writes a 16-bit little-endian word at a 16-bit framebuffer
     /// offset (the original's Wr16(ES, off, val)). Offsets are used as-is; the
     /// demo keeps them inside the 64000-byte mode-13h framebuffer.</summary>
+    public static long FbWord16Writes, FbDword32Writes, FbPlotPixelWrites;
     private static void WriteWord16(byte[] framebuffer, int offset, int value)
     {
         DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "WriteWord16";
+        FbWord16Writes++;
         framebuffer[offset] = (byte)value;
         framebuffer[offset + 1] = (byte)(value >> 8);
     }
@@ -446,6 +453,7 @@ public static class Blitter
     private static void WriteDword32(byte[] framebuffer, int offset, int value)
     {
         DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "WriteDword32";
+        FbDword32Writes++;
         framebuffer[offset + 0] = (byte)value;
         framebuffer[offset + 1] = (byte)(value >> 8);
         framebuffer[offset + 2] = (byte)(value >> 16);
