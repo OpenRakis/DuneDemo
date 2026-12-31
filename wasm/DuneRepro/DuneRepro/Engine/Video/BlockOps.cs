@@ -22,6 +22,7 @@
 // from DS:[SI] with the 8086 lodsw direction behaviour (see Lodsw below);
 // ES=0xA000 accesses become VgaScreen.Segment indices.
 using System;
+using DuneRepro.Engine.Runtime;
 
 namespace DuneRepro.Engine.Video;
 
@@ -37,6 +38,14 @@ public static class BlockOps
     /// advances SI by ±2 per the emulated direction flag, exactly as the
     /// original's lods instruction does.</summary>
     static int Lodsw(CsGlobals g, byte[] source, ref int si)
+    {
+        int s = si & 0xFFFF;
+        int v = source[s] | (source[(s + 1) & 0xFFFF] << 8);
+        si = (s + (g.DirectionFlag ? -2 : 2)) & 0xFFFF;
+        return v;
+    }
+
+    static int Lodsw(CsGlobals g, MemSource source, ref int si)
     {
         int s = si & 0xFFFF;
         int v = source[s] | (source[(s + 1) & 0xFFFF] << 8);
@@ -221,7 +230,7 @@ public static class BlockOps
     //   15F6 path: CX=BX rows of 1 byte, DI += 0x140 per row (stosb+add).
     // All row loops are do-while (`dec`/`jne`), transcribed as-is.
     // ====================================================================
-    public static void FillPatternBuffer(VgaScreen screen, CsGlobals g, byte[] source,
+    public static void FillPatternBuffer(VgaScreen screen, CsGlobals g, MemSource source,
         int si, int axIn)
     {
         int al = axIn & 0xFF;

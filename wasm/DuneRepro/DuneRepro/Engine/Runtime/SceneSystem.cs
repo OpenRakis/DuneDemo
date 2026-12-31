@@ -22,18 +22,8 @@
 // yet go through Seam(name, address) — the c-re stub philosophy in C#: every
 // unported callee reports its address instead of silently doing nothing.
 //
-// Model deviations (documented, pending later plan checkboxes):
-//   * The set-block page is modelled as one flat DsPage (EsPage); the target
-//     uses real-mode segments (e.g. ES=0x9902 live). Segment *values* stored
-//     in the model (5FD9, table seg words) are opaque handles, not addresses.
-//   * Word-list regions DS:0x14A0..0x157F are seeded with the 0xFFFF sentinel
-//     (empty list) until the scene-data initialization checkbox populates them
-//     from the resource loader. Without the seed, WalkWordListToDriver would
-//     spin forever reading zeros (the target's lists are loader-built).
-//   * BA15/BA32 (heap event interpreter, 42A7-indexed) is a seam; the default
-//     heap behaviour bump-allocates 0x10 bytes per fetch so the state machine
-//     advances (3E0C cycles, table entries become non-zero). The resource
-//     loading checkbox replaces this with the real BA52/BA7B allocator.
+// DS-relative state, the heap, and the ES/DS-swapped windows share one
+// real-mode memory image. Unported callees still report through Seam.
 using System;
 using System.Collections.Generic;
 
@@ -66,10 +56,8 @@ public sealed partial class SceneSystem
     /// <summary>The source heap window selected by the far pointer at [60C7].</summary>
     public readonly DsPage BufferPage;
 
-    /// <summary>The 017E heap/RLE loader family (017E:BA15 .. 017E:BBCE),
-    /// ported in <see cref="HeapManager"/>. Dormant by design: nothing in the
-    /// default wiring calls it yet, so the W1 walk/audio path is unaffected.
-    /// The resource-loading tranche wires real .SQZ/.DAT data through it.</summary>
+    /// <summary>The 017E heap/RLE loader family (017E:BA15 .. 017E:BBCE), ported in
+    /// <see cref="HeapManager"/> and wired to the demo's asset store.</summary>
     public HeapManager Heap { get; }
 
     /// <summary>Live stall probe: last scene/driver entry point the loop thread entered.</summary>
@@ -191,8 +179,10 @@ public sealed partial class SceneSystem
 
     public SceneSystem()
     {
-        Ds = new DsPage();
         Heap = new HeapManager(this);
+        // The engine DS window and loader heap share the target's real-mode
+        // memory; DS-relative reads must observe bytes DOS just loaded at DS:DX.
+        Ds = new DsPage(Heap.Mem, 0x0D48);
         // The EsPage window shares the heap family's RealMem and tracks the
         // live ES register emulation: every ES:off access resolves at
         // (EsSeg<<4)+(off&0xFFFF) with 20-bit wrap, exactly as the 8086 would,
@@ -405,9 +395,7 @@ public sealed partial class SceneSystem
     /// path calls with SI=swapped-out element id. Real BA15 indexes the
     /// 42A7 word table (the same dispatcher music events use), ensures heap
     /// capacity (BA7B) and dispatches (BA32 -> B75D/BD58/B67A -> BDCE).
-    /// Unported: the default models a 0x10-byte bump allocation so the state
-    /// machine advances; the resource-loading checkbox replaces this with the
-    /// real BA52/BA7B allocator + 42A7 dispatch.
+    /// The hookless fallback bumps 0x10 bytes; DemoRuntime wires the real loader.
     /// </summary>
     public Func<ushort, (ushort Offset, ushort Segment)>? HeapAllocateHook { get; set; }
 

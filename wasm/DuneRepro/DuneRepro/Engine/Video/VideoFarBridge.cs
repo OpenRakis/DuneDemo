@@ -67,9 +67,9 @@
 //           mov DI,05B4+BX / 02B4+BX). Both are GPR-neutral at the boundary.
 //
 // Source arrays: the real functions read their data through DS:SI (DS=SS=0xD48
-// on the target). The model's Ds window is base-0, so DsPage.Image is the
-// window itself: Image[offset] == B(offset). Nothing is written back to the
-// register file — the ports model the real functions' clobbers as net no-ops
+// on the target). The model uses a MemSource over shared RealMem so each
+// 16-bit offset resolves through the live DS segment. Nothing is written back
+// to the register file — the ports model the real functions' clobbers as net no-ops
 // (verified empirically: the walk gate stays green with the bridge attached).
 //
 // Deferred (video tranche, later commits):
@@ -95,14 +95,14 @@ public sealed class VideoFarBridge
     public readonly CsGlobals Globals = new();
 
     private readonly SceneSystem _scenes;
-    private readonly byte[] _source;
+    private readonly MemSource _source;
     /// <summary>The RLE decoder's DS-relative source view: HeapManager's memory
     /// read through the live staged set-block segment ([5FD9]), i.e. the DS the
     /// target actually holds at the far 4418/4490 decoder entries (the 9594
     /// `lds si,[5FD7]` loads DS=[5FD9]; restored to SS=0xD48 only after the
     /// decoder returns). The compressed .SQZ streams live in the heap, so the
     /// decoder's `source[x &amp; 0xFFFF]` reads must resolve through THIS view —
-    /// not the base-0 engine globals window <c>_source</c> (which is the correct
+    /// not the engine globals window <c>_source</c> (which is the correct
     /// convention only for the 442C FillPatternBuffer path, where DS is still
     /// 0xD48 at the call).</summary>
     private readonly MemSource _rleSource;
@@ -125,7 +125,7 @@ public sealed class VideoFarBridge
     /// source window for the 440C/449C blitters. The oracle proves these read
     /// through the CALLER's ES (1CFC:09A8 does `push ES; pop DS`), i.e. the
     /// heap set-block segment EsSeg set by the scan driver, NOT the DS globals
-    /// window. _source is the full 1 MiB RealMem image, so
+    /// window. _heapSource is the full 1 MiB RealMem image, so
     /// ((EsSeg &lt;&lt; 4) + off) &amp; 0xFFFFF addresses it exactly as the 8086
     /// segment:offset math would (rep movsb wraps per access).
     /// </summary>
@@ -140,7 +140,7 @@ public sealed class VideoFarBridge
     public VideoFarBridge(SceneSystem scenes)
     {
         _scenes = scenes;
-        _source = scenes.Ds.Image; // DS:SI window (base 0): Image[off] == B(off)
+        _source = new MemSource(scenes.Heap.Mem.Raw, () => scenes.Ds.BaseSegment);
         _heapSource = scenes.Heap.Mem.Raw; // real-segment-addressed heap image for EsLinear()
         _esStore = new EsStore(scenes.Heap.Mem.Raw, Screen, () => scenes.EsSeg);
         _rleSource = new MemSource(scenes.Heap.Mem.Raw, () => scenes.Ds.W(0x5FD9));

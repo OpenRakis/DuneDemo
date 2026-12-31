@@ -4,26 +4,22 @@
 // segment offset = file offset - 0x200). Every instruction below carries its
 // "; SSSS:OOOO" segment offset. The family is transcribed instruction-for-instruction
 // so that, given the same inputs, it exhibits the same register/flag/memory behaviour
-// as the target; the .SQZ payload semantics are validated against the live oracle
-// (port 3777) when the loader tranche wires real data through it.
+// as the target; the .SQZ payload semantics are validated against the live oracle.
 //
-// Addressing model (documented divergence, reconciled by the loader tranche):
+// Addressing model:
 //   * The target runs this family with real-mode segments: DS=SS=0x0D48 (engine
 //     window) and ES = a real segment value (oracle-observed 0x9A22..0x9FB1 for the
 //     heap-top word DS:0x54AE). Segment values are modelled as real numbers and
-//     resolved as linear = (segment << 4) + offset with 20-bit wrap, through this
-//     class's own RealMem (_mem).
+//     resolved as linear = (segment << 4) + offset with 20-bit wrap, through the
+//     shared RealMem (_mem).
 //   * Engine-window globals ([54AC..54BE], the 5E63 set-element table, the 42A7
 //     resource directory, [00CF], [6033]) are DS-relative with DS = 0x0D48 and are
 //     accessed through SceneSystem.Ds (the shared window), so they alias the W1
 //     family's view of the same engine globals — exactly as in the target, where
 //     there is one memory and one register file.
-//   * The W1 family's EsPage window (base 0x0000) is a *separate* convention (set
-//     blocks modelled at linear 0+). Heap-family ES-based accesses (BBCE's DS:SI with
-//     DS=ES=heap segment, CompactHeap's mov es,dx / mov ds,dx juggling) resolve in
-//     _mem at the real segment values. Reconciling EsPage with the real ES segment is
-//     a loader-tranche task (it changes the linear addresses of set-block data and
-//     must be oracle-verified); until then the two conventions coexist.
+//   * The W1 EsPage and BlockPage are live segment views over the same image.
+//     Heap-family ES-based accesses (BBCE's DS:SI with DS=ES=heap segment,
+//     CompactHeap's mov es,dx / mov ds,dx juggling) also use real segment values.
 //
 // Flag model: this family only branch-tests CF, ZF and SF (plus DF for string ops).
 // Each ALU helper computes exactly the flags the 8086 would, so the transcriptions
@@ -37,8 +33,7 @@
 // Seams (c-re stub philosophy): unported callees report (name, address) through
 // SceneSystem.Seam and return normally — the C# call chain mirrors the target's ret
 // chain. B55D (InsertBlockEntry) and B47A (HeapInsertBlock) are hookable; BB58/BB8D
-// file services go through FileOpener / SelectDefaultDriveHook. Nothing in the default
-// wiring calls this family, so the walk gate is unaffected (see SceneSystem header).
+// file services go through FileOpener / SelectDefaultDriveHook.
 
 using System;
 using System.Collections.Generic;
@@ -55,15 +50,14 @@ public sealed class HeapManager
 {
     private readonly SceneSystem _s;
 
-    // ---- modelled 8086 register file for this family (separate machine context) ----
-    // The target has one register file shared by the W1 and heap families; this family
-    // is currently dormant (nothing calls it), so a self-contained register file keeps
-    // the green W1 model untouched. The loader tranche may revisit sharing.
+    // ---- modelled 8086 register file for this family ----
+    // BA15 stages the caller's ES:DI here; its other registers remain local to
+    // this transcription rather than being shared with the scene register file.
     private ushort _ax, _bx, _cx, _dx, _si, _di, _bp;
     private ushort _ds = 0x0D48, _es, _ss = 0x0D48;
     private bool _carry, _zero, _sign, _df;
 
-    // ---- heap-family private memory (real-segment addressed) ----
+    // ---- shared real-mode memory (real-segment addressed) ----
     private readonly RealMem _mem = new();
 
     // ---- DOS file services (BB58 open/read/close, BB8D create/write/close) ----
@@ -84,15 +78,14 @@ public sealed class HeapManager
     /// <summary>BB58/BB8D DOS open/create (int 21 AH=3D/3C). The ASCIIZ filename
     /// lives at DS:DX (BB58) / ES:DI→DS:DX (BB8D). Default null → every open fails
     /// (CF=1), driving BB58's open-retry loop into PickRetryDrive → 024D seam →
-    /// retry-open spin. That spin is the faithful behaviour when opens keep failing;
-    /// it is only reachable once the loader tranche wires real data through it.</summary>
+    /// retry-open spin. That spin is the faithful behaviour when opens keep failing.</summary>
     public Func<string, byte[]?>? FileOpener { get; set; }
 
     /// <summary>int 21 AH=0Eh Select Default Drive (DL). Default: no-op.</summary>
     public Action<byte>? SelectDefaultDriveHook { get; set; }
 
     /// <summary>The heap-family memory image (real-segment addressed). Exposed for
-    /// oracle snapshots and the loader-tranche unification.</summary>
+    /// oracle snapshots and all segment-backed memory views.</summary>
     public RealMem Mem => _mem;
 
     /// <summary>Modelled DS segment value (engine window = 0x0D48).</summary>
@@ -420,6 +413,11 @@ public sealed class HeapManager
     /// <summary>017E:BA15 — load the resource entry for element <paramref name="id"/>.</summary>
     public void LoadResourceEntry(ushort id)
     {
+        // The original shares one register file across the scene and loader
+        // routines. Stage the caller's pointer for BA15's size-zero path,
+        // which deliberately skips EnsureHeapSpace's ES:DI setup.
+        _di = _s.Di;
+        _es = _s.EsSeg;
         LoadResourceEntryCalls++;
         // exp-2 sequence channel: every BA15 call with the live 42A7 directory
         // entry it will index (0 = the silent size==0 skip path).
@@ -780,10 +778,8 @@ public sealed class HeapManager
     // DOS int 21 emulation for the heap family (BB58 / BB8D / BBB9)
     //
     // The target reaches DOS through int 21. Only the six services this family
-    // uses are modelled; anything else raises a seam. These run only when the
-    // loader tranche wires real data through BB58/BB8D — the default null
-    // FileOpener makes every open fail, so the family stays dormant and the
-    // walk gate is unaffected.
+    // uses are modelled; anything else raises a seam. Without a FileOpener,
+    // opens fail and BB58 follows its faithful retry path.
     // ==================================================================
 
     // int 21 dispatch on AH. Sets _ax (return value) and _carry (CF) as DOS would.
@@ -806,11 +802,8 @@ public sealed class HeapManager
 
     // AH=3D — open file for reading; ASCIIZ name at DS:DX. CF=1 on failure.
     //
-    // The name string lives in the engine's DS globals, which the model keeps in
-    // the SceneSystem Ds window (base 0, window offset == target DS offset). The
-    // raw _ds<<4 addressing used by the string-op family below targets this
-    // class's heap RealMem — a different memory (see the header note about the
-    // separate-convention windows). Resolve the name through the window instead.
+    // Resolve the name through the segment-backed engine DS window. This also
+    // preserves the target's 16-bit offset wrap for the ASCIIZ scan.
     private void Int21Open()
     {
         Int21OpenCalls++;
@@ -894,8 +887,7 @@ public sealed class HeapManager
         return sb.ToString();
     }
 
-    // Read a NUL-terminated ASCIIZ name from the engine's DS window (base 0),
-    // where the window offset equals the target's DS offset. 16-bit wrap at the
+    // Read a NUL-terminated ASCIIZ name from the engine's DS window. 16-bit wrap at the
     // window edge; the resource-directory names never approach offset 0xFFFF.
     private string ReadAsciizEngine(int off)
     {
@@ -1002,9 +994,8 @@ public sealed class HeapManager
     // Opens the resource file (int 21 AH=3D, ASCIIZ at DS:DX), retrying through
     // PickRetryDrive (BBAE) while the open fails; on success reads CX bytes into
     // ES:DI (DS swapped to ES for the read), closes the handle, and re-enters the
-    // whole function when the read fails (CF=1). NOTE: with the default null
-    // FileOpener every open fails, so this spins faithfully (open → BBAE → retry);
-    // it is only reachable once the loader tranche wires real data through it.
+    // whole function when the read fails (CF=1). With a null FileOpener every
+    // open fails, so this spins faithfully (open → BBAE → retry).
     // ==================================================================
 
     /// <summary>017E:BB58 — open/read/close a resource file with drive retry.</summary>
