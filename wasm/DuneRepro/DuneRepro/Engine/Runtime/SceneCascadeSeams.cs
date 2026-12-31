@@ -729,9 +729,12 @@ public sealed partial class SceneSystem
             Ds.W((Di + 2) & 0xFFFF, Dx);
             BhByte = Ds.B(0x51F2);
             Ds.W((Di + 4) & 0xFFFF, Bx);
-            BhByte = 0;                                 // 5289: xor bh,bh
+            BhByte = 0;                                 // 017E:5289 xor BH,BH
             SeamFn52A2();
-            Seam("96A5", 0x96A5);
+            ushort savedSi = Si, savedDi = Di;
+            Dispatch96A5();                             // 017E:5290 call 017E:96A5
+            Di = savedDi;                              // 017E:5293 pop DI
+            Si = savedSi;                              // 017E:5294 pop SI
             Di = (ushort)(Di + 6);
             Si = (ushort)(Si + 0x1D);
         }

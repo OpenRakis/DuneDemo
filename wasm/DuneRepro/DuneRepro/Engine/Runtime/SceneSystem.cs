@@ -277,6 +277,17 @@ public sealed partial class SceneSystem
         Ds.W(0x5FF0, 0x30D4);
         Ds.W(0x5FF4, 0x2134);
 
+        // The managed runtime starts at the 017E:0749 main loop, after the
+        // target's 017E:B1FF setup path has initialized these scene globals.
+        // Values are from the first 017E:0749 entry on a clean --Debug oracle
+        // run (port 3778); the omitted words in this range are zero there.
+        Ds.W(0x5FFF, 0x00ED);
+        Ds.W(0x6001, 0x00AB);
+        Ds.W(0x6005, 0x013F);
+        Ds.W(0x6009, 0x00C7);
+        Ds.B(0x600F, 0xFF);
+        Ds.W(0x6011, 0x3DAC);
+
         // T1 script-stream image seed: the target's EXE loader copies the
         // DS:0xE97C..0xFFFF tail (the choreography script bytes) into DS at
         // load time, exactly like the 0x0000.. image above. Seeding it here
@@ -1485,20 +1496,76 @@ public sealed partial class SceneSystem
         ProjectionMath0915();
     }
 
-    /// <summary>017E:0915 — projectionMath head (ported through the first
-    /// register shuffles; the tail past `add dx,0x130` is unported and seamed).</summary>
+    /// <summary>017E:0915 — projection layout, three half-draws, then 017E:9836.</summary>
     private void ProjectionMath0915()
     {
         SceneSystem.HotSpot = "ProjectionMath0915";
-        FetchSetElement(0x2C); // 0915: mov ax,0x2C; call 94A7
-        ProjectionCopy509A(); // call 529A(file) = segment 509A — ported (SceneCursor.cs)
-        SceneDsJuggle();        // call 93E7 (095E7 file -> segment 93E7)
-        // 0913/0915 tail: push cx; call 9796; pop ax; push ax; mul al;
-        // shr ax,1; mov dx,ax; neg dx; push dx; xor bx,bx; xor ax,ax;
-        // call 9665; mov ax,1; add dx,0x130; ... (rest unported).
-        DriverCall9796();
-        Dispatch9665();
-        Seam("projection-tail", 0x0915);
+        CountFamily("0915");
+        FetchSetElement(0x2C); // 017E:0915 mov AX,0x2C; call 017E:94A7
+        ProjectionCopy509A(); // 017E:091B call 017E:509A
+        SceneDsJuggle();      // 017E:091E call 017E:93E7
+
+        // Locals model the target's push/pop slots; this runtime has no SP register.
+        ushort savedCx = Cx;              // 017E:0921 push CX
+        DriverCall9796();                 // 017E:0922 call 017E:9796
+        Ax = savedCx;                     // 017E:0925 pop AX
+        ushort savedAx = Ax;              // 017E:0926 push AX
+        byte al = (byte)Ax;
+        Ax = (ushort)(al * al);           // 017E:0927 mul AL
+        Ax = (ushort)(Ax >> 1);           // 017E:0929 shr AX,1
+        Dx = (ushort)(0 - Ax);            // 017E:092B mov DX,AX; 017E:092D neg DX
+        ushort savedDx = Dx;              // 017E:092F push DX
+        Bx = 0;                           // 017E:0930 xor BX,BX
+        Ax = 0;                           // 017E:0932 xor AX,AX
+        Dispatch9665();                   // 017E:0934 call 017E:9665
+        Ax = 1;                           // 017E:0937 mov AX,1
+        Dx = (ushort)(Dx + 0x0130);       // 017E:093A add DX,0x130
+        Dispatch9665();                   // 017E:093E call 017E:9665
+        Ax = 2;                           // 017E:0941 mov AX,2
+        Dx = (ushort)(Dx + 0x0130);       // 017E:0944 add DX,0x130
+        Dispatch966D();                   // 017E:0948 call 017E:966D
+
+        Dx = savedDx;                     // 017E:094B pop DX
+        ushort firstDxStackWord = Dx;     // 017E:094C push DX
+        Dx = (ushort)(Dx << 1);           // 017E:094D shl DX,1
+        ushort secondDxStackWord = Dx;    // 017E:094F push DX
+        Dx = (ushort)(Dx << 1);           // 017E:0950 shl DX,1
+        Dx = (ushort)(Dx + 0x0045);       // 017E:0952 add DX,0x45
+        Ax = 0x0024;                      // 017E:0955 mov AX,0x24
+        Bx = 0x004E;                      // 017E:0958 mov BX,0x4E
+        Dispatch96A5();                   // 017E:095B call 017E:96A5
+
+        Dx = secondDxStackWord;           // 017E:095E pop DX
+        Cx = firstDxStackWord;            // 017E:095F pop CX
+        Ax = savedAx;                     // 017E:0960 pop AX
+        ushort branchAx = Ax;             // 017E:0961 push AX
+        ushort branchCx = Cx;             // 017E:0963 push CX
+        Dx = (ushort)(Dx + 0x03E2);       // 017E:0963 add DX,0x3E2
+        if (Ax <= 0x0014)                 // 017E:0967 cmp AX,0x14; ja 017E:096A -> 017E:0976
+        {
+            Dx = Ax;                      // 017E:096C mov DX,AX
+            Dx = (ushort)(Dx << 1);       // 017E:096E shl DX,1
+            Dx = (ushort)(Dx << 1);       // 017E:0970 shl DX,1
+            Dx = (ushort)(Dx + 0x00F2);   // 017E:0972 add DX,0xF2
+        }
+        Ax = (ushort)(Ax >> 1);           // 017E:0976 shr AX,1
+        Ax = (ushort)(Ax >> 1);           // 017E:0978 shr AX,1
+        Ax = (ushort)(Ax + 0x0025);       // 017E:097A add AX,0x25
+        Bx = 0x0067;                      // 017E:097D mov BX,0x67
+        Dispatch96A5();                   // 017E:0980 call 017E:96A5
+
+        Dx = branchCx;                    // 017E:0983 pop DX
+        Ax = branchAx;                    // 017E:0984 pop AX
+        Dx = (ushort)(0 - Dx);            // 017E:0985 neg DX
+        for (int i = 0; i < 4; i++)       // 017E:0987..098D shr DX,1 x4
+        {
+            Dx = (ushort)(Dx >> 1);
+        }
+        Dx = (ushort)(Dx + 0x0080);       // 017E:098F add DX,0x80
+        Ax = (ushort)((Ax & 0xFF00) | (byte)(Ax + 3)); // 017E:0993 add AL,3
+        Bx = 0x004F;                      // 017E:0995 mov BX,0x4F
+        Dispatch96A5();                   // 017E:0998 call 017E:96A5
+        DriverCall9836();                 // 017E:099B jmp 017E:9836
     }
 
     /// <summary>017E:099E — [DS:0CF]=2; call 2AA3; AX=0x2D; call 94A7;
@@ -1746,21 +1813,21 @@ public sealed partial class SceneSystem
         Heap.DsSegment = savedDs; // 9834: pop DS
     }
 
-    /// <summary>017E:9836..9845 — cluster head: if word[6001] &lt; 0x98 then
-    /// call A720 (countdown rate limiter for far [4414]); SI=0x1440; fall into
-    /// the 9849 record body. (The 9846 entry — SI=0x5E53 — is an alternate
-    /// entry the repro flow never reaches; the jmp-near-9849 sites that preset
-    /// SI live in unported regions.)</summary>
+    /// <summary>017E:9836..9845 — cluster head: if word[DS:6001] &lt; 0x98 then
+    /// call 017E:A720 (rate limiter for far [SS:4414]); set SI=0x1440 at
+    /// 017E:9841; fall into the 017E:9849 record body. (017E:9846 — SI=0x5E53 —
+    /// is an alternate entry the repro flow never reaches; the near-jump sites
+    /// to 017E:9849 that preset SI live in unported regions.)</summary>
     private void DriverCall9836()
     {
         SceneSystem.HotSpot = "DriverCall9836";
-        // 9836: mov AX,[6001]; cmp AX,0x98; jae 9841
+        // 017E:9836 mov AX,[6001]; cmp AX,0x98; jae 017E:9841
         if (Ds.W(0x6001) < 0x98)
         {
-            HelperA720(); // 983E: call 0xA720 (segment)
+            HelperA720(); // 017E:983E call 017E:A720
         }
-        Si = 0x1440; // 9841: mov SI,0x1440
-        RecordStridedCopy9849(); // 9844: jmp 9849 — the record body
+        Si = 0x1440; // 017E:9841 mov SI,0x1440
+        RecordStridedCopy9849(); // 017E:9844 jmp 017E:9849
     }
 
     /// <summary>017E:9849..988E — record body with caller-set SI (same shape
@@ -1829,30 +1896,30 @@ public sealed partial class SceneSystem
         FetchSetElement(Ax); // jmp 0x94A7 (tail)
     }
 
-    /// <summary>Segment 0xA720 (file 0xA920) — countdown rate limiter for
-    /// far [4414]: push AX; AL=byte[600F]; dec byte[600F]; the inc at A72A
+    /// <summary>017E:A720 — countdown rate limiter for far [SS:4414]:
+    /// push AX; AL=byte[DS:600F]; dec byte[DS:600F]; the inc at 017E:A72A
     /// restores the byte only while the decrement result is non-negative, so
     /// the byte walks down and latches at 0x80 (once negative it never climbs
     /// back); OR AL,AL / JS skips the far call when the PRE-decrement byte was
-    /// negative. Far [4414] runs only while the old byte is 0x00..0x7F.</summary>
+    /// negative. Far [SS:4414] runs only while the old byte is 0x00..0x7F.</summary>
     private void HelperA720()
     {
         SceneSystem.HotSpot = "HelperA720";
-        ushort savedAx = Ax; // A720: push AX
-        byte old = Ds.B(0x600F); // A721: mov AL,[600F]
-        Ds.B(0x600F, (byte)(old - 1)); // A724: dec byte [600F]
-        // A728: JS +4 — the inc restores the byte only when the decrement
+        ushort savedAx = Ax; // 017E:A720 push AX
+        byte old = Ds.B(0x600F); // 017E:A721 mov AL,[DS:600F]
+        Ds.B(0x600F, (byte)(old - 1)); // 017E:A724 dec byte [DS:600F]
+        // 017E:A728 JS +4 — the inc restores the byte only when the decrement
         // result is non-negative; a negative result leaves it decremented.
         if ((sbyte)(old - 1) >= 0)
         {
-            Ds.B(0x600F, old); // A72A: inc byte [600F] — restore
+            Ds.B(0x600F, old); // 017E:A72A inc byte [DS:600F] — restore
         }
-        // A72E: OR AL,AL; A730: JS skips the far call when the old byte was
+        // 017E:A72E OR AL,AL; 017E:A730 JS skips the far call when the old byte was
         // negative (>= 0x80).
         if ((sbyte)old >= 0)
         {
-            FarCall(0x4414); // A732: call far [4414]
+            FarCall(0x4414); // 017E:A732 call far [SS:4414]
         }
-        Ax = savedAx; // A736: pop AX
+        Ax = savedAx; // 017E:A736 pop AX
     }
 }

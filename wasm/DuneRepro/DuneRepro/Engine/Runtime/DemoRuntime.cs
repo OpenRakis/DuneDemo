@@ -249,8 +249,8 @@ public sealed class DemoRuntime : IDisposable
         {
             // Cooperative chunking (plan step 3): grant the walk a wall-clock
             // slice per RunIteration call. Exhausting it makes the pacing gates
-            // throw WalkYieldException, unwinding to here; the walk resumes on
-            // the next call from its saved phase (WalkScript / pacing loops).
+            // or a completed scene/script dispatch throw WalkYieldException;
+            // the walk resumes on the next call from its saved phase.
             _walkSliceDeadline = Stopwatch.GetTimestamp() + (long)(Stopwatch.Frequency * budget.TotalMilliseconds / 1000.0);
             try
             {
@@ -342,9 +342,9 @@ public sealed class DemoRuntime : IDisposable
             //
             // Cooperative chunking (plan step 3 starvation fix): when the wall
             // slice granted to this RunIteration call (see PumpLoop) is
-            // exhausted, throw WalkYieldException — the walk's phase state and
-            // the pacing loops' spin positions are saved, the UI thread is
-            // released to render, and the next pump tick resumes mid-gate.
+            // exhausted, request a yield. MainLoop defers it until an active
+            // scene/script dispatch has completed, preventing that dispatch
+            // from being replayed with an advanced script cursor.
             _ = ++_browserClockWaits;
             while (Chain.EngineClockLow == observed)
             {
@@ -352,7 +352,7 @@ public sealed class DemoRuntime : IDisposable
                 BrowserWaitHook?.Invoke();
                 if (Stopwatch.GetTimestamp() - _walkSliceDeadline > 0)
                 {
-                    throw new WalkYieldException(); // yield to the host UI thread
+                    Loop.RequestWalkYield();
                 }
             }
             return;

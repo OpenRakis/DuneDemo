@@ -508,20 +508,59 @@ public sealed partial class SceneSystem
     private void Dispatch966D()
     {
         SceneSystem.HotSpot = "Dispatch966D";
-        EsSeg = Ds.W(0x5FF0);                 // 966D: mov ES,[5FF0]
-        Si = Ds.W(0x5FD7);                    // 9671: lds SI,[5FD7] — the DS swap is invisible
-        Bp = (ushort)(Ax << 1);               // 9675-9677: mov BP,AX; shl BP,1 — no mask
-        Si = (ushort)((Si + Ds.W((ushort)((Bp + Si) & 0xFFFF))) & 0xFFFF); // 9679: add SI,[BP+SI]
-        Ax = Ds.W(Si);                            // 967C: lodsw AX,[SI]
-        Si = (ushort)((Si + 2) & 0xFFFF);
-        Di = Ax;                             // 967D: mov DI,AX
-        Ax = Ds.W(Si);                            // 967F: lodsw AX,[SI]
-        Si = (ushort)((Si + 2) & 0xFFFF);
-        Ax = (ushort)(Ax & 0xFF);          // 9680: xor AH,AH
-        Cx = Ax;                             // 9682: mov CX,AX
-        Bp = 0x5E53;                           // 9684: mov BP,0x5E53
-        FarCall(0x441C);                            // 9687: call far SS:[441C] — unregistered → auto-seam
-        // 968C: mov AX,SS; mov DS,AX — DS swap invisible in the model (decision (j))
+        EsSeg = Ds.W(0x5FF0);                 // 017E:966D mov ES,[5FF0]
+        LoadSetElementPointer();              // 017E:9671 lds SI,[5FD7]
+        Ax = BlockPage.W(Si);                 // 017E:967C lodsw
+        Si = (ushort)(Si + 2);
+        Di = Ax;                              // 017E:967D mov DI,AX
+        Ax = BlockPage.W(Si);                 // 017E:967F lodsw
+        Si = (ushort)(Si + 2);
+        Ax = (ushort)(Ax & 0xFF);             // 017E:9680 xor AH,AH
+        Cx = Ax;                              // 017E:9682 mov CX,AX
+        Bp = 0x5E53;                          // 017E:9684 mov BP,0x5E53
+        FarCall(0x441C);                      // 017E:9687 call far SS:[441C] -> 1CFC:0112
+        RestoreDataSegmentFromStack();        // 017E:968C mov AX,SS; mov DS,AX
+    }
+
+    /// <summary>
+    /// 017E:96A5 — element half-draw: resolve the block descriptor, subtract
+    /// half-width/height from DX/BX, then call the registered RLE blitter.
+    /// </summary>
+    private void Dispatch96A5()
+    {
+        SceneSystem.HotSpot = "Dispatch96A5";
+        CountFamily("96A5");
+        EsSeg = Ds.W(0x5FF0);                 // 017E:96A5 mov ES,[5FF0]
+        LoadSetElementPointer();              // 017E:96A9 lds SI,[5FD7]
+        Ax = BlockPage.W(Si);                 // 017E:96B4 lodsw
+        Si = (ushort)(Si + 2);
+        Di = Ax;                              // 017E:96B5 mov DI,AX
+        Ax = (ushort)(Ax & 0x0FFF);           // 017E:96B7 and AH,0x0F
+        Ax = (ushort)(Ax >> 1);               // 017E:96B9 shr AX,1
+        Dx = (ushort)(Dx - Ax);               // 017E:96BB sub DX,AX
+        Ax = BlockPage.W(Si);                 // 017E:96BD lodsw
+        Si = (ushort)(Si + 2);
+        Ax = (ushort)(Ax & 0xFF);             // 017E:96BE xor AH,AH
+        Cx = Ax;                              // 017E:96C0 mov CX,AX
+        Ax = (ushort)(Ax >> 1);               // 017E:96C2 shr AX,1
+        Bx = (ushort)(Bx - Ax);               // 017E:96C4 sub BX,AX
+        Bp = 0x5E53;                          // 017E:96C6 mov BP,0x5E53
+        FarCall(0x441C);                      // 017E:96C9 call far SS:[441C] -> 1CFC:0112
+        RestoreDataSegmentFromStack();        // 017E:96CE mov AX,SS; mov DS,AX
+    }
+
+    private void LoadSetElementPointer()
+    {
+        Heap.DsSegment = Ds.W(0x5FD9);        // lds SI,[5FD7] loads this segment
+        Si = Ds.W(0x5FD7);
+        Bp = (ushort)(Ax << 1);               // mov BP,AX; shl BP,1 — no mask
+        Si = (ushort)((Si + BlockPage.W((ushort)(Bp + Si))) & 0xFFFF); // add SI,[BP+SI]
+    }
+
+    private void RestoreDataSegmentFromStack()
+    {
+        Ax = (ushort)Ds.BaseSegment;          // mov AX,SS
+        Heap.DsSegment = Ax;                  // mov DS,AX
     }
 
     // ------------------------------------------------------------------
