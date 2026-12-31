@@ -283,7 +283,7 @@ public sealed partial class SceneSystem
         if (Ax != 0)                       // 7E00: or ax,ax / je 7E0A
         {
             Si = 0x7D37;                // 7E04: mov si,0x7d37
-            Seam("A5CA", 0xA5CA);           // 7E07: jmp A5CA - scheduler removal scan (batch B)
+            SchedulerRemoveScenePump();      // 7E07: jmp A5CA — ported as Scheduler.RemoveById
         }
         // else: 7E0A - bare ret.
     }
@@ -440,9 +440,9 @@ public sealed partial class SceneSystem
         Ds.W(0x5405, Si);                // 7D5E: mov [5405],si
         if (Ds.W(0x5E53) == 0x13F) return; // 7D62..7D68: cmp word [5e53],0x13f / je 7F76(file) - ret
         Si = 0x5E53;                     // 7D6A: mov si,0x5e53
-        Seam("A6E2", 0xA6E2);             // 7D6D: call A8E2(file) -> segment A6E2 - scrollbox driver (unported)
+        ScrollboxDriverA6E2();              // 7D6D: call A8E2(file) -> segment A6E2 - scrollbox driver
         RecordStridedCopy9849();           // 7D70: call 9A49(file) -> segment 9849 - record body
-        Seam("A6D5", 0xA6D5);             // 7D73: jmp A8D5(file) -> segment A6D5 - scrollbox tail (unported)
+        ScrollboxTailA6D5();                // 7D73: jmp A8D5(file) -> segment A6D5 - scrollbox tail
         // ---- Block7D77 (file 7F77) ----
       Block7D77:
         if ((short)Ds.W(0x540D) < 0)     // 7D77..7D7C: cmp word [540d],0 / js 7F95(file) - WORD signed

@@ -333,7 +333,7 @@ public sealed partial class SceneSystem
     {
         SceneSystem.HotSpot = "RingThunk4177";
         Si = 0x146A;                                     // mov si,0x146a
-        Seam("A6E2", 0xA6E2);                          // call a6e2 — unported
+        ScrollboxDriverA6E2();                          // call a6e2 — scrollbox driver
         RecordStridedCopy9849();                        // call 9849
         RingDrain41E5();
     }

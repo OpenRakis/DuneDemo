@@ -44,6 +44,16 @@
 //                        Scratch->Display copy runs via MainLoop hook instead]
 //   0x44AC -> 1CFC:017E  -> 1CFC:209D (music-player veneer)
 //                        [SEAMED — caller 4F15]
+//   0x4410 -> 1CFC:0109  Scroll-window clamp       -> 1CFC:156F
+//                        [SEAMED this tranche — impl resolved via live MCP
+//                        oracle; needs the ES=0xA000 video-page memory model
+//                        first. Called by ScrollFamily.GuardedDispatchA738
+//                        with SI = scroll descriptor (DS:[3C12]).]
+//   0x4414 -> 1CFC:010C  Strided FB row blit      -> 1CFC:1627
+//                        [SEAMED this tranche — impl fully decoded: copies
+//                        CS:[0181] dest, CS:[0183] bytes/row, CS:[0185]
+//                        rows out of the A000:FA00 framebuffer with a 0x140
+//                        row stride. Called by HelperA720's rate limiter.]
 //
 // Register contracts (what the real function reads out of the register file;
 // the native ports take value args, so the bridge snapshots them per call):
