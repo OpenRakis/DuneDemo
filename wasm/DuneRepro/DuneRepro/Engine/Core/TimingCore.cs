@@ -313,6 +313,34 @@ public sealed class TimingCore
         return false; // 017E:A92B: clc; ret
     }
 
+    /// <summary>
+    /// 017E:A8D6 — WaitForInputActivity: the set-manager tail reached from the
+    /// 08AC/08E8 call sites. The target inlines A983 (clear last-key slot) at
+    /// entry, runs the same idle pacing loop (017E:A8F2) as
+    /// <see cref="PaceWhileMusicIdle"/>, and exits via A90D (which also
+    /// clears the slot and runs the A214 activity hook). The final
+    /// 017E:A91D `cmp byte [552C],1; cmc; ret` makes CF = Esc-seen, exactly
+    /// like <see cref="PaceWhileMusicIdle"/>.
+    ///
+    /// The AE77/AE8A trampolines (split save/restore around the pacing body)
+    /// are net-transparent for the register file and need no model state.
+    /// </summary>
+    public bool WaitForInputActivity(ushort waitSeed)
+    {
+        IdlePacingLoop(waitSeed);
+        return _escSeen == 1; // 017E:A91D: cmp byte [552C],1; cmc; ret
+    }
+
+    /// <summary>
+    /// DS:0x552B — the last-key scancode slot. AFA0's loop head tests it
+    /// (`cmp byte [552B],0`) every iteration; a non-zero slot means a key
+    /// arrived and the tail clears it (017E:A983) and returns CF=0.
+    /// </summary>
+    public byte LastKeySlot => _keyboard.LastKeyScancode;
+
+    /// <summary>017E:A983 — `mov byte [552B],0; ret` (clear last-key slot).</summary>
+    public void ClearLastKeySlot() => _keyboard.ClearLastKeyScancode();
+
     // ---- the two pacing loops ------------------------------------------------
 
     /// <summary>

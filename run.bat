@@ -6,4 +6,5 @@ rem the loader rejects anything outside it ("Cannot start ...: outside of the C:
 rem dunedemo\DUNEDEM.EXE is byte-identical to build\DUNEDEM.EXE (SHA256 5ACF35EC...), so
 rem pointing -e at the C:-folder copy loses nothing.
 cd /d "%~dp0"
-dotnet Spice86\Spice86.dll -e "%~dp0dunedemo\DUNEDEM.EXE" -a "FRA VGA ADL EMS 386" -c "%~dp0dunedemo"
+rem No-EMS config per owner directive: DUNE.BAT's "EMS 386" tokens are not used.
+dotnet Spice86\Spice86.dll -e "%~dp0dunedemo\DUNEDEM.EXE" -a "FRA VGA ADL" -c "%~dp0dunedemo"

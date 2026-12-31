@@ -914,7 +914,7 @@ public sealed partial class SceneSystem
             // 017E:08BE — call 9C83; AX=0x112; BX=0xAA; DX=0xDC; CX=8;
             // call 099E; jmp 0913 (projectionEntry).
             case 0x08BE:
-                Seam("9C83", 0x9C83);
+                SceneSetup9C83();
                 Ax = 0x112;
                 Bx = 0xAA;
                 Dx = 0xDC;
@@ -1032,7 +1032,7 @@ public sealed partial class SceneSystem
             case 0x0A59:
                 DriverCall9439();
                 Ds.B(0x5FFC, 6);          // mov byte [5FFC],6
-                Seam("9B88", 0x9B88);     // call 9B88 — unported
+                StringDrawDispatcher9B88(); // call 9B88 — ported (SetManagerTails.cs)
                 Carry = false;             // clc; ret
                 break;
 
@@ -1189,7 +1189,7 @@ public sealed partial class SceneSystem
                 WalkWordListToDriver(); // call 9580
                 ProjectionCopy509A();
                 Si = 0x154C;            // mov SI,0x154C
-                Seam("9691", 0x9691); // call 9691 — unported
+                WordListIterate9691(); // call 9691 — ported (SetManagerTails.cs)
                 DriverCall9776();
                 Ax = (ushort)((Ax & 0xFF00) | 0x0A); // mov AL,0x0A
                 Dx = 0x3A;
@@ -1293,10 +1293,10 @@ public sealed partial class SceneSystem
                 Si = 0x1580;           // mov SI,0x1580
                 EsSeg = Ds.W(0x5FF0); // mov ES,[5FF0]
                 Ax = 2;                // mov AX,2
-                Seam("96D4", 0x96D4); // call 96D4 — unported
+                BoxBlitDriver96D4(); // call 96D4 — ported (SetManagerTails.cs)
                 Si = 0x1588;           // mov SI,0x1588
                 Ax = 3;                // mov AX,3
-                Seam("96D4", 0x96D4);
+                BoxBlitDriver96D4(); // call 96D4 — ported (SetManagerTails.cs)
                 Si = 0x1590;           // mov SI,0x1590
                 WalkWordListToDriver(); // call 9580
                 ProjectionCopy5092(); // call 5092 — ported (SceneCursor.cs)
@@ -1350,7 +1350,7 @@ public sealed partial class SceneSystem
                 {
                     Bp = 0x4075;      // 4060: mov BP,0x4075
                     Ax = 0x21;        // mov AX,0x21
-                    Seam("AFA0", 0xAFA0); // call AFA0
+                    TickWaitAFA0(); // call AFA0 — ported (SetManagerTails.cs)
                     Ds.B(0x54A7, (byte)(Ds.B(0x54A7) + 1)); // inc byte [54A7]
                     if (Ds.B(0x54A7) >= 0x2C)
                     {
@@ -1406,8 +1406,7 @@ public sealed partial class SceneSystem
         for (int spins = 0; ; spins++)
         {
             Ax = 0xC;                       // 08AC: mov ax,0xC
-            Seam("AAD6", 0xAAD6);          // call AAD6 — CF modelled false
-            Carry = false;
+            Carry = Timing.WaitForInputActivity(Ax); // call AAD6 — CF = Esc-seen
             if (Carry)
             {
                 return; // 08B2: jb -> ret (key available)
@@ -1438,8 +1437,7 @@ public sealed partial class SceneSystem
             // 08DC: call AFA0; 08DF: pop cx; 08E0: jb 0B12 (ret)
             Bp = 0x915;
             Ax = 0x10;
-            Seam("AFA0", 0xAFA0); // call B1A0(file) = segment AFA0 — unported
-            Carry = false;         // default: no CF -> loop continues
+            TickWaitAFA0(); // call B1A0(file) = segment AFA0 — ported (SetManagerTails.cs)
             if (Carry)
             {
                 return; // 08E0: jb -> ret
@@ -1451,8 +1449,7 @@ public sealed partial class SceneSystem
             }
         }
         Ax = 0x10;                   // 08E8: mov ax,0x10
-        Seam("AAD6", 0xAAD6);     // call AAD6; 08EE: jb -> ret
-        Carry = false;
+        Carry = Timing.WaitForInputActivity(Ax); // call AAD6; 08EE: jb -> ret
         if (Carry)
         {
             return;
@@ -1463,7 +1460,7 @@ public sealed partial class SceneSystem
         Bx = 0x4F;                   // 08FB: mov bx,0x4F
         while (true)
         {
-            Seam("9BDC", 0x9BDC); // call 9DDC(file) = segment 9BDC — unported
+            CharCellRenderer9BDC(); // call 9DDC(file) = segment 9BDC — ported (SetManagerTails.cs)
             Bp++;                     // 0903: inc bp
             if (Bp < 7)            // 0904: cmp bp,7; jb 08FE
             {
@@ -1472,7 +1469,7 @@ public sealed partial class SceneSystem
             break;
         }
         Ds.B(0x5FFC, 1);             // 0909: mov byte [5FFC],1
-        Seam("9BDC", 0x9BDC); // call 9DDC
+        CharCellRenderer9BDC(); // call 9DDC — ported (SetManagerTails.cs)
         Carry = false;             // 0911: clc
     }
 
@@ -1588,7 +1585,7 @@ public sealed partial class SceneSystem
     private void CameraRefresh0AB6()
     {
         SceneSystem.HotSpot = "CameraRefresh0AB6";
-        Seam("04E3", 0x04E3); // call 04E3 — unported
+        SceneSetup04E3(); // call 04E3 — ported (SetManagerTails.cs)
         ProcessSceneChange29F9();
         DriverCall9776();
     }

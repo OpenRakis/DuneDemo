@@ -4,7 +4,7 @@ Reverse-engineering workspace for the original *Dune* demo (1992, made by Cryo �
 not Dune II itself). Goal: a bit-for-bit exact
 replica of the target `DUNEDEM.EXE` (SHA256 `5acf35ec9ca478783f7e3a8278140082cb2060d83473dba2b3810ea922e50293`, 66,404 bytes), reproduced from hand-annotated NASM sources.
 
-## The three reconstructions
+## The four reconstructions
 
 1. **`asm-re\` — the deliverable.** Hand-annotated NASM sources that assemble, in
    `asm-re\order.txt` order, to a byte-identical copy of the target. `build.bat` proves it.
@@ -14,18 +14,27 @@ replica of the target `DUNEDEM.EXE` (SHA256 `5acf35ec9ca478783f7e3a8278140082cb2
    call tree and report what remains unported.
 3. **`docs\re\` — documentation.** Plain-language entry per function (392/392 documented,
    machine-checked). Start at `docs\re\INDEX.md`.
+4. **`wasm\DuneRepro\` — the active working tree: faithful managed port.** A C# re-implementation
+   of the demo engine: flat 1 MB real-mode 8086 state (`Engine\Virtual8086\Machine16.cs`), VGA
+   blitter, OPL music, scene/script logic. Ported routines transcribe the Spice86 CFG-generated
+   override bodies operation-for-operation and cite their target address; unported regions have no
+   code (never guess). Solution `wasm\DuneRepro\DuneRepro.slnx` = `DuneRepro` (Avalonia desktop,
+   net11.0) + `DuneRepro.Browser` (WebAssembly) + `DuneRepro.Audio`. Engine subsystems live under
+   `wasm\DuneRepro\DuneRepro\Engine\{Core,Runtime,Video,Audio,Music,Resources}`.
 
 ## Commands
 
 | Task | Command |
 |---|---|
 | Assemble + verify ASM reconstruction | `build.bat` (needs `nasm` on PATH). Success = prints `BYTE-EXACT MATCH`. **Every asm-re change must keep this green — it is the test suite.** |
-| Run the reconstructed demo | `run.bat` (Spice86 via `dotnet Spice86\Spice86.dll -e build\DUNEDEM.EXE -a "FRA VGA ADL EMS 386" -c dunedemo`) |
+| Run the reconstructed demo | `run.bat` (Spice86 via `dotnet Spice86\Spice86.dll -e build\DUNEDEM.EXE -a "FRA VGA ADL" -c dunedemo`) |
 | Build C reconstruction | `dosbox -exit -conf c-re\t.conf` (OWCC 16-bit cannot run on 64-bit Windows directly; output `bldout\DUNEDEM.EXE`) |
 | Run C reconstruction | `dosbox -exit -conf c-re\run.conf` |
 | Verify doc coverage | `python tools\verify_re_docs.py` (exit 0 = no gaps) |
 | Rebuild inventory / glossary | `python tools\build_re_inventory.py` → `tools\re_inventory.db`; `python tools\build_glossary.py` → `docs\re\GLOSSARY.md` |
 | Regenerate ASM from binary | `python tools\nasmgen.py` → raw `zone_NN.asm` tiles → `python tools\semanticize.py` + `tools\annotations\zone_NN.py` → maintained semantic sources |
+| Build the DuneRepro port | `dotnet build wasm\DuneRepro\DuneRepro.slnx` |
+| Start the oracle | `python wasm\tools\capture\restart_oracle_py.py` — kills old oracle/Chrome, launches Spice86 on the target with `--McpHttpPort 3778` (no EMS/XMS tokens), waits for `/health`, resumes via MCP |
 
 There is no test framework and no lint config; the byte-exact check in `build.bat` and
 `tools\verify_re_docs.py` are the only automated gates. The generated
@@ -73,3 +82,19 @@ not found) — the generator comes from a newer Spice86 master than the publishe
 - The demo is non-interactive: Esc resets the demo loop, Ctrl-C exits.
 - `docs\re\_namemap-*.csv` and `docs\re\GLOSSARY.md` are generated — edit the sources
   (`tools\annotations\`, the override files), never the generated tables.
+- **Oracle workflow:** the "oracle" is Spice86 running the target exe with its MCP HTTP server
+  enabled — the live ground truth for the DuneRepro port. Talk to it with the existing clients
+  (`wasm\tools\mcpcompare\mcpcall.py`, `wasm\tools\capture\mcpcli.py`/`resume_oracle.py`);
+  canary trace files (`m-canary.txt`, `oracle-canary.txt`) feed the trace-diff scripts in
+  `wasm\tools\capture\` and `wasm\tools\mcpcompare\`. MCP port varies by launch script (3777 in
+  older clients, 3778 in `restart_oracle_py.py`) — read the launcher, don't hardcode.
+- **No EMS/XMS (owner directive):** the DuneRepro engine must not emulate or even implement
+  XMS or EMS; never launch the demo or oracle with `EMS 386`;
+  the option-word table in `OptionFlags.cs` deliberately omits the EMS/XMS keywords.
+  The target's own EMS-manager code stays byte-exact in `asm-re\` and documented in
+  `docs\re\` — only usage and EMS/XMS-specific tooling are removed.
+- **Python-first analysis:** use python (not PowerShell) for all analysis/probing
+  (`python -X utf8`). Before writing a new script, scan `wasm\tools\` for an existing
+  one to reuse or extend (`mcpcompare\mcpcall.py` = MCP client on port 3777,
+  `capture\restart_oracle_py.py` / `resume_oracle.py` = oracle lifecycle,
+  `capture\visprobe.mjs` = wasm page probe, `kill_chrome.py`).

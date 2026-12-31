@@ -92,12 +92,14 @@ public sealed class DemoRuntime : IDisposable
     /// <param name="oplPortWrite">Injected OPL port-write sink; when null the
     /// runtime creates its own real-backend <see cref="OplSinkAdapter"/>.</param>
     /// <param name="options">Initial option word (DS:0x3EBF). Default: the
-    /// original DUNE.BAT command line ("FRA VGA ADL EMS 386") parsed through
-    /// the faithful 017E:B0A5 model — oracle-verified live value 0x4103.</param>
+    /// no-EMS config ("FRA VGA ADL" — DUNE.BAT's line minus "EMS 386", per
+    /// owner directive) parsed through the faithful 017E:B0A5 model. The
+    /// original DUNE.BAT line ("FRA VGA ADL EMS 386") yields 0x4103; the
+    /// no-EMS default yields 0x0100 (ADL only — VGA/FRA add no bits).</param>
     public DemoRuntime(Action<int, int>? oplPortWrite = null, DemoOptions? options = null)
     {
         OwnedSink = oplPortWrite is null ? new OplSinkAdapter(realBackend: true) : null;
-        ushort optionsWord = options.HasValue ? (ushort)options.Value : OptionFlags.ParseCommandLine("FRA VGA ADL EMS 386"u8);
+        ushort optionsWord = options.HasValue ? (ushort)options.Value : OptionFlags.ParseCommandLine("FRA VGA ADL"u8);
 
         // The target has ONE DS page: the engine and the 209E player share a
         // single PitTimerChain (DS:0x5FE3 music status, 0x3EC0 options) and a
@@ -113,6 +115,7 @@ public sealed class DemoRuntime : IDisposable
         Loop = new MainLoop(Chain, Timing, Scheduler, Music.Control, ScriptStoreData.Words);
         Scenes = new SceneSystem();
         Scenes.Random = Random;
+        Scenes.Timing = Timing;
         Video = new VideoFarBridge(Scenes);
         // Scene-data seam (resource-loading tranche, plan line 136): the loader
         // family's int 21 AH=3D opens (BB58/BB8D -> HeapManager.Int21Open) are

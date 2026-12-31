@@ -181,7 +181,7 @@ public sealed partial class SceneSystem
             EsSeg = Ds.W(0x53F0);                    // 4026: les di,[53ee] — ES←W[53F0], DI←W[53EE]
             Di = Ds.W(0x53EE);
             Si = 0x40;                                       // 402A: mov si,0x40 — FAITHFULLY OVERWRITTEN below
-            Seam("BA15", 0xBA15);                   // 402D: call ba15 — unported
+            Heap.LoadResourceEntry(Si);               // 402D: call ba15 — ported (HeapManager.cs)
         }
         Ax = 0x2D;                                          // 4030: mov ax,0x2d
         RingSlot9559();                                       // 4033: call 9559 — clobbers EsSeg←W[5FD9] AND Si

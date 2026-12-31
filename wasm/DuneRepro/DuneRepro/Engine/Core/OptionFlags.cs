@@ -62,10 +62,6 @@ public enum DemoOptions : ushort
     Em4 = 0x0800,
     /// <summary>NOS keyword — no sound effects.</summary>
     NoSoundEffects = 0x1000,
-    /// <summary>XMS keyword — extended/expanded memory manager (pad-nonzero).</summary>
-    Xms = 0x2000,
-    /// <summary>EMS keyword — expanded memory.</summary>
-    Ems = 0x4000,
     /// <summary>HIM keyword — use HIMEM-style upper memory.</summary>
     Himem = 0x8000,
 }
@@ -75,11 +71,13 @@ public enum DemoOptions : ushort
 /// </summary>
 public static class OptionFlags
 {
-    // Keyword table at CS:0xB02D — 15 entries × 8 bytes {c1,c2,c3,optlo,
-    // opthi,pad×3}, read verbatim from the target image. JOY and XMS carry
-    // non-zero pad bytes (01 FE A7 / 01 35 B4); every other entry's pad is
-    // zero. Table order is irrelevant (no duplicate keys) but is kept in
-    // image order.
+    // Keyword table at CS:0xB02D — the target image carries 15 entries × 8
+    // bytes {c1,c2,c3,optlo,opthi,pad×3}; this model keeps 13 of them: the
+    // EMS (0x4000) and XMS (0x2000) entries are deliberately dropped per
+    // the owner's no-EMS/no-XMS directive (nothing consumes those bits; the
+    // demo is never launched with them). JOY carries a non-zero pad byte
+    // (01 FE A7); every other entry's pad is zero. Table order is
+    // irrelevant (no duplicate keys) but is kept in image order.
     private static readonly (byte C1, byte C2, byte C3, ushort Option)[] Keywords =
     [
         ((byte)'V', (byte)'G', (byte)'A', 0x0000), // VGA
@@ -93,8 +91,6 @@ public static class OptionFlags
         ((byte)'D', (byte)'E', (byte)'M', 0x0040), // DEM
         ((byte)'A', (byte)'D', (byte)'L', 0x0100), // ADL
         ((byte)'N', (byte)'O', (byte)'S', 0x1000), // NOS
-        ((byte)'X', (byte)'M', (byte)'S', 0x2000), // XMS
-        ((byte)'E', (byte)'M', (byte)'S', 0x4000), // EMS
         ((byte)'E', (byte)'M', (byte)'4', 0x0800), // EM4
         ((byte)'H', (byte)'I', (byte)'M', 0x8000), // HIM
     ];
