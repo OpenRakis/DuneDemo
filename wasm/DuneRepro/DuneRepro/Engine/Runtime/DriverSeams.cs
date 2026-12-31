@@ -40,7 +40,7 @@ public sealed partial class SceneSystem
         CountFamily("29F9");
         SchedulerRemove4465();       // 29F9: call 0x4465 — ported (SceneCascade.cs)
         Ds.W(0x5377, 0);                   // 29FC: mov word [5377],0
-        Seam("509A", 0x509A);       // 2A02: call 0x509A — unported
+        ProjectionCopy509A();       // 2A02: call 0x509A — ported (SceneCursor.cs)
         DriverCall9796();                    // 2A05: call 0x9796
         Ax = 0xFFFF;                           // 2A08: mov AX,0xFFFF
         if (Ds.B(0x0006) != 0xFF)       // 2A0B: cmp byte [6],AL; 2A0F: je 0x2A19
@@ -564,8 +564,8 @@ public sealed partial class SceneSystem
         CountFamily("7B9E");
         SetFlag11D3_4232();          // 7B9E: call 0x4232 — ported (SceneCascade.cs)
         if (Ds.W(0x53E2) == 0xFFFF) return; // 7BA1-7BA7: cmp AX,0xFFFF; je 0x7BD3 (bare ret)
-        Seam("76FB", 0x76FB);       // 7BA9: call 0x76FB — unported
-        Seam("7CB9", 0x7CB9);       // 7BAC: call 0x7CB9 — unported
+        CursorScoreUpdate76FB();       // 7BA9: call 0x76FB — ported (SceneCursor.cs)
+        CursorRefresh7CB9();       // 7BAC: call 0x7CB9 — ported (SceneCursor.cs)
         if (Ds.W(0x53DC) != 0)             // 7BAF: cmp word [53DC],0
         {
             Si = 0x33DB;                        // 7BB6: mov SI,0x33DB
@@ -575,7 +575,7 @@ public sealed partial class SceneSystem
         if (Si != 0)                              // 7BC0: or SI,SI; je skip
         {
             Ds.W(0x504A, 0);                  // 7BC4: mov word [504A],0
-            Seam("7E0B", 0x7E0B);      // 7BCA: call 0x7E0B — unported
+            ScoreEntry7E0B();      // 7BCA: call 0x7E0B — ported (SceneCursor.cs)
         }
         DriverCall9439();                            // 7BCD: call 0x9439
         DriverCall9836();            // 7BD0: jmp 0x9836 — tail of RefreshSceneContent7B9E

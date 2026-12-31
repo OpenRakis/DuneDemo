@@ -1187,7 +1187,7 @@ public sealed partial class SceneSystem
                 FarCall(0x442C);        // call far SS:[442C] (1CFC:010F area)
                 Si = 0x153E;            // mov SI,0x153E
                 WalkWordListToDriver(); // call 9580
-                Seam("509A", 0x509A);
+                ProjectionCopy509A();
                 Si = 0x154C;            // mov SI,0x154C
                 Seam("9691", 0x9691); // call 9691 — unported
                 DriverCall9776();
@@ -1204,7 +1204,7 @@ public sealed partial class SceneSystem
             case 0x0B8C:
                 FetchSetElement(0x30);
                 DriverCall9776();
-                Seam("509A", 0x509A);
+                ProjectionCopy509A();
                 Dx = 0xFFA0; // mov DX,0xFFA0 (-96 signed)
                 while (true)
                 {
@@ -1299,7 +1299,7 @@ public sealed partial class SceneSystem
                 Seam("96D4", 0x96D4);
                 Si = 0x1590;           // mov SI,0x1590
                 WalkWordListToDriver(); // call 9580
-                Seam("5092", 0x5092); // call 5092 — unported
+                ProjectionCopy5092(); // call 5092 — ported (SceneCursor.cs)
                 Di = 0x547F;           // mov DI,0x547F
                 Ax = 0;                // xor AX,AX (AL=0 for stosb)
                 // push DS; pop ES — ES=DS here, so the stosb below writes the
@@ -1324,7 +1324,7 @@ public sealed partial class SceneSystem
             // DX=0; BX=0x32; BP=3; call far SS:[4498]; pop DS; call 97A2;
             // SI=0x3A8C; AX=0x27; call 94A7; call 9580; call 9439; jmp 9836.
             case 0x13C4:
-                Seam("7C9B", 0x7C9B); // call 7C9B — unported
+                Teardown7C9B(); // call 7C9B — ported (SceneCursor.cs)
                 ProcessSceneChange29F9();
                 EsSeg = Ds.W(0x5FF4); // mov ES,[5FF4]
                 // push DS; mov DS,[5FF0] ... pop DS — the model's DS page never
@@ -1483,7 +1483,7 @@ public sealed partial class SceneSystem
     {
         SceneSystem.HotSpot = "ProjectionMath0915";
         FetchSetElement(0x2C); // 0915: mov ax,0x2C; call 94A7
-        Seam("509A", 0x509A); // call 529A(file) = segment 509A — unported
+        ProjectionCopy509A(); // call 529A(file) = segment 509A — ported (SceneCursor.cs)
         SceneDsJuggle();        // call 93E7 (095E7 file -> segment 93E7)
         // 0913/0915 tail: push cx; call 9796; pop ax; push ax; mul al;
         // shr ax,1; mov dx,ax; neg dx; push dx; xor bx,bx; xor ax,ax;
@@ -1564,8 +1564,9 @@ public sealed partial class SceneSystem
     private void AddScoreAndScroll0A2D()
     {
         SceneSystem.HotSpot = "AddScoreAndScroll0A2D";
-        Ds.W(0x53E2, (ushort)(Ax & 0x00FF)); // xor AH,AH — zero-extended AL
-        Seam("76FB", 0x76FB);                 // call 76FB — unported
+        Ax &= 0x00FF;                            // 0A2D: xor ah,ah — AX = zero-extended AL at the call
+        Ds.W(0x53E2, Ax);                          // mov [53e2],ax
+        CursorScoreUpdate76FB();                      // call 76FB — ported (SceneCursor.cs)
         Ds.B(0x53CA, 0x1E);                    // mov byte [53CA],0x1E
         Ax = Dx;                               // pop AX — AX ← caller's DX
         if (Ds.W(0x33E9) < Dx)                  // cmp [DI],AX; jae ret
