@@ -439,20 +439,20 @@ public sealed partial class SceneSystem
     /// <summary>
     /// 017E:52AF..52C8 — char-class depth: counts how many of the
     /// thresholds {0x20,0x21,0x28,0x30} the class byte at [Si+8] is
-    /// >= . The target counts with `inc ax` on the caller's Ax (the only
-    /// caller, 20D3, zeroes Ax first), so the entry Ax is architecturally
-    /// zero.
+    /// >= . The target counts with `inc ax` on the caller's Ax, so the
+    /// entry value is part of the function's result.
     /// </summary>
     private ushort CharClassDepth52AF()
     {
         SceneSystem.HotSpot = "CharClassDepth52AF";
         CountFamily("52AF");
         byte cl = Ds.B((Si + 8) & 0xFFFF); // 054AF: mov cl,[si+8]
-        ushort ax = 0;
+        ushort ax = Ax;
         foreach (ushort threshold in new ushort[] { 0x20, 0x21, 0x28, 0x30 })
         {
             if (cl >= threshold) ax++; // jb skips the inc per threshold
         }
-        return ax;
+        Ax = ax;
+        return Ax;
     }
 }

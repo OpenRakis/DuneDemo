@@ -105,7 +105,7 @@ public sealed partial class SceneSystem
     private void ScenePumpDispatch3F8B()
     {
         SceneSystem.HotSpot = "ScenePumpDispatch3F8B";
-        Seam("5092", 0x5092);                  // 3F8B: call 5092 — unported
+        ProjectionCopy5092();                 // 3F8B: jmp 5092
         Ds.B(0x537B, 0);                   // 3F8E: mov byte [537b],0
         Cx = (ushort)((Cx & 0xFF00) | 1);  // 3F93: mov cl,1 — ONCE, before the loop
         while (true)
@@ -143,11 +143,11 @@ public sealed partial class SceneSystem
             {
                 ushort savedFlag = Ds.B(0x537B); // 3FD7..3FDA: mov al,[537b] / push ax
                 Ds.B(0x537B, 0);                   // 3FDB: mov byte [537b],0
-                Seam("2C75", 0x2C75);               // 3FE0: call 2c75 — unported
+                Port2C75();                         // 3FE0: call 2c75
                 Ds.B(0x537B, (byte)savedFlag);  // 3FE3..3FE4: pop ax / mov [537b],al
             }
             DriverCall9836();                               // 3FE7: call 9836
-            if (Ds.B(0x51E1) != 0) Seam("2B41", 0x2B41); // 3FEA..3FF1: cmp byte [51e1],0 / jz / call 2b41
+            if (Ds.B(0x51E1) != 0) Port2B41();       // 3FEA..3FF1: cmp byte [51e1],0 / jz / call 2b41
             Cx = cxCSaved;                                   // 3FF4: pop cx
             Bx = clockAtHead;                                  // 3FF5: pop bx
             Ds.B(0x537B, (byte)(Ds.B(0x537B) + 1)); // 3FF6: add [537b],cl — CL=1 always
@@ -280,10 +280,10 @@ public sealed partial class SceneSystem
     {
         SceneSystem.HotSpot = "RingInit411E";
         Ds.W(0x52F1, 0);                            // 411E-ish: W[52F1]=0
-        Seam("503F", 0x503F);                          // call 503f — unported
+        Port503F();                                     // call 503f
         Si = 0x145A;                                     // mov si,0x145a
         Di = 0x51EA;                                     // mov di,0x51ea
-        Seam("508B", 0x508B);                          // call 508b — unported
+        CopyWordsSameWindow508B();                     // call 508b
         Ds.W(0x51F4, 0x4136);                  // 4130-ish: W[51F4]=entry offset
         Entry4136();                                   // falls through into 4136
     }
@@ -293,17 +293,16 @@ public sealed partial class SceneSystem
     {
         SceneSystem.HotSpot = "Entry4136";
         SceneDsJuggle();                                          // call 93e7
-        Seam("505B", 0x505B);                          // call 505b — unported
-        Seam("5085", 0x5085);                          // call 5085 — unported
+        Port505B();                                     // call 505b
+        Port5085();                                     // call 5085
         Ds.B(0x51F2, 1);                             // mov byte [51f2],1
-        Seam("8AA6", 0x8AA6);                          // call 8aa6 — unported
+        Port8AA6();                                     // call 8aa6
         FetchSetElement(0);                                     // call 94a7 (Ax=0 implicit)
-        Seam("5247", 0x5247);                          // call 5247 — unported
+        Port5247();                                     // call 5247
         Si = Ds.W(0x11CE);                            // mov si,[11ce]
         if (Si != 0)
         {
-            Seam("5625", 0x5625);                          // call 5625 — unported
-            Carry = false; // DEVIATION: unported 5625 may leave Carry set
+            Carry = Check5625();                       // call 5625
             Bx = (ushort)(Bx - 1);                   // dec bx
             Dx = (ushort)(Dx - 1);                   // dec dx
             Ax = 0x2E;                                          // mov ax,0x2e
@@ -385,8 +384,7 @@ public sealed partial class SceneSystem
         Si = (ushort)(Si + 2);
         AhByte = (byte)(AhByte - 1);           // dec ah — the ring counter lives in AH
         if (((sbyte)AhByte) >= 0) return;      // counter still non-negative — done
-        Seam("5632", 0x5632);                          // call 5632 — unported
-        Carry = false; // DEVIATION: unported 5632 may leave Carry set
+        Carry = Check5632();                           // call 5632
         Bx = (ushort)(Bx - 1);
         Dx = (ushort)(Dx - 1);
         FetchSetElement(0);
@@ -414,8 +412,7 @@ public sealed partial class SceneSystem
             if (((sbyte)AhByte) < 0)
             {
                 ushort savedSi = Si;
-                Seam("5632", 0x5632);                  // call 5632 — unported
-                Carry = false; // DEVIATION: unported 5632 may leave Carry set
+                Carry = Check5632();                   // call 5632
                 Bx = (ushort)(Bx - 1);
                 Dx = (ushort)(Dx - 1);
                 Ax = 0x2F;
@@ -451,7 +448,7 @@ public sealed partial class SceneSystem
     {
         SceneSystem.HotSpot = "Thunk422C";
         SetFlag11D3_4232();
-        Seam("21D0", 0x21D0);
+        Port21D0();
     }
 
     /// <summary>017E:4232 — B[11D3]=1 (wired from DriverSeams 7B9E site).</summary>
@@ -488,7 +485,7 @@ public sealed partial class SceneSystem
         if (!Carry) return;                        // jnc — done when the shifted-out bit was 0
         Ds.B(0x11D1, 1);
         AlByte = AhByte;                                // mov al,ah
-        Seam("4A79", 0x4A79);
+        Port4A79();
     }
 
     /// <summary>017E:4253 — full blit cascade (port-unwired).</summary>
@@ -510,7 +507,7 @@ public sealed partial class SceneSystem
         Blit4530();
         PlacementSweep4733();
         FetchSetElement(0x39);
-        Seam("449E", 0x449E);
+        Port449E();
         Blit4540();
     }
 
@@ -539,11 +536,11 @@ public sealed partial class SceneSystem
         if ((Ds.W(0x5311) & 0xF) == 0)
         {
             Cx = 1;
-            Seam("1254", 0x1254);
+            Port1254();
         }
         Seed321E();
         Accum4B66();
-        Seam("3263", 0x3263);
+        Port3263();
         Ds.W(0x0002, Dx);
         Ds.W(0x0004, Bx);
     }
@@ -611,7 +608,7 @@ public sealed partial class SceneSystem
         Bx = 0x29;
         Bp = 0;
         Cx = 0;
-        Seam("43F7", 0x43F7);
+        Port43F7();
         Si = 0x4326;
         Bp = 0x10;
         SchedulerRegisterHook?.Invoke(Si, Bp);
@@ -665,9 +662,9 @@ public sealed partial class SceneSystem
         SceneSystem.HotSpot = "PlacementSetup45A9";
         Ax = (ushort)(Ds.W(0x0004) ^ Dx);          // 45A9..45AC: mov ax,[4] / xor ax,dx
         Ds.W(0x1FB9, Ax);                            // 45AE: mov [1fb9],ax
-        Seam("8904", 0x8904);                          // 45B1: call 8904 — unported
+        Port8904();                                     // 45B1: call 8904
         ushort savedAx = Ax;                        // 45B4: push ax
-        Seam("48AB", 0x48AB);                          // 45B5: call 48ab — unported
+        Port48AB();                                     // 45B5: call 48ab
         Bp = 0;                                                 // 45B8: xor bp,bp
         Ax = savedAx;                                    // 45BA: pop ax
         if ((AlByte & 0x40) != 0)                  // 45BB..45BD: test al,0x40 / jz 45ec
@@ -682,7 +679,7 @@ public sealed partial class SceneSystem
                 Ax = (ushort)(Ax << 1);                   // 45D6: shl ax,1
                 Ds.W(0x1FC6, Ax);                         // 45D8: mov [1fc6],ax
                 Ax = 0;                                                // 45DB: xor ax,ax
-                Seam("52AF", 0x52AF);                          // 45DD: call 52af — unported
+                CharClassDepth52AF();                   // 45DD: call 52af
                 Bx = 0x2009;                                    // 45E0: mov bx,0x2009
                 AlByte = Ds.B(0x2009);           // 45E3: xlatb — AL=DS:[BX+AL]; AL=0 ⇒ EA=0x2009; BX unmodified
                 Bp = Ax;                                                // 45E4: mov bp,ax
@@ -720,9 +717,9 @@ public sealed partial class SceneSystem
         SceneSystem.HotSpot = "PatternRow461E";
         Ax = (ushort)(Bx ^ Dx);                    // 461E-ish: xor ax,bx... (Ax=Bx^Dx)
         Ds.W(0x1FB9, Ax);
-        Seam("8904", 0x8904);
-        Seam("48AB", 0x48AB);
-        Seam("3369", 0x3369);
+        Port8904();
+        Port48AB();
+        Port3369();
         Ax = Cx;                                              // Ax=Cx — the row seed
         Dx = 8;
         do
@@ -740,7 +737,7 @@ public sealed partial class SceneSystem
         Cx = 4;
         Di = Ds.W(0x1FC2);                            // Di=W[1FC2] — staging cursor
         ushort savedAx = Ax;                        // 4646: push ax — caller's Ax
-        Seam("48BA", 0x48BA);
+        Lcg48BA();
         Ax = Ds.W(0x1FB9);                            // mov ax,[1fb9]
         AlByte = AhByte;                                // mov al,ah — copy AH into AL
         Ax = (ushort)(Ax & 0x38);                // and ax,0x38 — extracts the copied AH bits
@@ -769,9 +766,9 @@ public sealed partial class SceneSystem
             ushort fn = Ds.W(0x202E);
             switch (fn)
             {
-                case 0x48BA: Seam("48BA", 0x48BA); break;
-                case 0x48CD: Seam("48CD", 0x48CD); break;
-                case 0x48E2: Seam("48E2", 0x48E2); break;
+                case 0x48BA: Lcg48BA(); break;
+                case 0x48CD: Lcg48CD(); break;
+                case 0x48E2: Lcg48E2(); break;
                 default: Seam("202E", fn); break;  // 4678: call word near [202e]
             }
             Ds.W(Di, Ax);                       // 467C: stosw — same constant Ax

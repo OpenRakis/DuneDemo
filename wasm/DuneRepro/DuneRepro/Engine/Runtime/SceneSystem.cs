@@ -60,6 +60,12 @@ public sealed partial class SceneSystem
     /// [5FD9]=0x91F6 holds the real monotonic offset table).</summary>
     public readonly DsPage BlockPage;
 
+    /// <summary>The load-time 017E code-segment image used by CS-relative reads.</summary>
+    public readonly DsPage CsPage;
+
+    /// <summary>The source heap window selected by the far pointer at [60C7].</summary>
+    public readonly DsPage BufferPage;
+
     /// <summary>The 017E heap/RLE loader family (017E:BA15 .. 017E:BBCE),
     /// ported in <see cref="HeapManager"/>. Dormant by design: nothing in the
     /// default wiring calls it yet, so the W1 walk/audio path is unaffected.
@@ -199,6 +205,16 @@ public sealed partial class SceneSystem
         // The 9594 subtree swaps DS to the block segment [5FD9]; BlockPage
         // tracks that word live so all block reads land in the heap image.
         BlockPage = new DsPage(Heap.Mem, 0, () => Ds.W(0x5FD9));
+        CsPage = new DsPage();
+        for (int i = 0; i < CodeSegImageData.Length; i++)
+        {
+            CsPage.B(i, CodeSegImageData.Bytes[i]);
+        }
+        // 8BB8's LDS SI,[60C7] selects this source window. Oracle sampling
+        // confirmed this live far pointer at the scene entry used by the port.
+        BufferPage = new DsPage(Heap.Mem, 0, () => Ds.W(0x60C9));
+        Ds.W(0x60C7, 0x62FC);
+        Ds.W(0x60C9, 0x4124);
         // Load-time image seed: the target's EXE loader copies DS:0x0000..0x44C3
         // (file 0xBEA0..EOF of the byte-exact build) into DS before the program
         // runs. Seeding the whole image gives the walk word lists (DS 0x14A0..
