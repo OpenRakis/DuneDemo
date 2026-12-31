@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using SInt16 = System.Int16;
 
 namespace DuneRepro.Engine.Runtime;
@@ -223,7 +223,7 @@ public sealed partial class SceneSystem
         Si = Ds.W(0x54A9);                            // 4075: mov si,[54a9]
         Ds.W(0x54A9, (ushort)(Ds.W(0x54A9) + 8)); // 4079: add word [54a9],8
         ushort savedSi = Si;                        // 407E: push si
-        Seam("97AA", 0x97AA);                          // 407F: call 97aa — unported
+        BoxTest97AA();                          // 407F: call 97aa — unported
         Func409E();                                              // 4082: call 409e — UNCONDITIONAL first
         byte al = Ds.B(0x54A7);                      // 4085: mov al,[54a7]
         if ((ushort)al < 0x16)                        // 4088: cmp al,0x16 / jc — total 1 call

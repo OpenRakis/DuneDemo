@@ -1360,6 +1360,13 @@ public sealed partial class SceneSystem
                 Carry = false; // ret with CF=0
                 break;
 
+            // 017E:7D37 — cursor score renderer, registered as the scheduler
+            // countdown routine (id 0x7D37, period 0x10) by CursorRefresh7CB9;
+            // fires through DispatchSceneHandler every 16 ticks.
+            case 0x7D37:
+                SceneRender7D37();
+                break;
+
             // 017E:940F — ScratchClear veneer: ES=[5FF0]; call far SS:[4424]
             // (1CFC:1630). Reached as a W1 word in passes 4/37/39.
             case 0x940F:
@@ -1624,16 +1631,26 @@ public sealed partial class SceneSystem
         Ds.B(0x11D2, 0);       // mov byte [11D2],0
     }
 
-    /// <summary>017E:97A2 — SI=0x1440; jmp 97AA. 97AA reads the 4-word
-    /// record at DS:SI (DX=[SI], BX=[SI+2], BP=[SI+4], AX=[SI+6]); when
-    /// BP&gt;DX and AX&gt;BX (unsigned): ES=[5FEC]; push DS; DS=[5FF4];
-    /// call far SS:[443C]; pop DS; ret. The record is loader-built; with the
-    /// stopgap zero fill BP=DX=0 so the first test always fails and the body
-    /// rets early — faithful to the repro's current state.</summary>
+    /// <summary>017E:97A2 — SI=0x1440; jmp 97AA. Thin wrapper: presets the
+    /// record pointer and enters the shared 97AA box-test body.</summary>
     private void BoxTest97A2()
     {
         SceneSystem.HotSpot = "BoxTest97A2";
         Si = 0x1440;                    // 97A2: mov SI,0x1440; jmp 97AA
+        BoxTest97AA();
+    }
+
+    /// <summary>017E:97AA — shared box-test body: reads the 4-word record at
+    /// the caller-set DS:SI (DX=[SI], BX=[SI+2], BP=[SI+4], AX=[SI+6]); when
+    /// BP&gt;DX and AX&gt;BX (unsigned): ES=[5FEC]; push DS; DS=[5FF4];
+    /// call far SS:[443C]; pop DS; ret. Reached from 97A2 (SI=0x1440), the
+    /// 4075 walker (SI from the 54A9 cursor), and 7E10 (SI=0x5E53 extent
+    /// record). The record is loader-built; with the stopgap zero fill BP=DX=0
+    /// so the first test always fails and the body rets early — faithful to
+    /// the repro's current state.</summary>
+    private void BoxTest97AA()
+    {
+        SceneSystem.HotSpot = "BoxTest97AA";
         Dx = Ds.W(Si);                   // 97AA: mov DX,[SI]
         Bx = Ds.W((Si + 2) & 0xFFFF);   // mov BX,[SI+2]
         Bp = Ds.W((Si + 4) & 0xFFFF);   // mov BP,[SI+4]

@@ -21,6 +21,23 @@
 //   7D1D  zero scan:               DS<-ES; walk ES:SI counting 0x20 zero bytes
 //   129B  key probe:               CF = (AL==4) && [26] in [0x15,0x20)
 //   7E0B  score entry thunk:       push si; call 76F8; pop si; falls into 7E10
+//
+// T2 item 2 batch B - the 7D37 cursor-render / 7E10 bbox cluster:
+//
+//   7D37  periodic cursor render:  [5410] sign gate; 0xFF-marker walk over
+//                                 the glyph window; glyph pitch + zero-scan
+//                                 advance; bbox recompute; scrollbox seams
+//   7E10  bbox entry:             decode the run list; zero/seeded branch;
+//                                 extent clamp; 97AA box test + 7F32 render
+//   7E4E  run-list decoder:       glyph-window descriptor stream -> engine
+//                                 0x5112 record array (count -> [5112])
+//   7E91  extent seeds:           [5E53]=0x13F,[5E55]=0xC7; two 7EBC runs
+//   7EBC  word-array compare:     outer n1 x inner n2 record scan; 7EE2 on
+//                                 exhausted inner (no match)
+//   7EE2  extent tracker:         row/col/byte record -> min/max pair in the
+//                                 GLYPH window (never read back - faithful)
+//   7F32  row renderer:           rep movsb record block; per-record far
+//                                 blitter via SS:[441C] (registered blitter)
 using System;
 
 namespace DuneRepro.Engine.Runtime;
@@ -208,9 +225,9 @@ public sealed partial class SceneSystem
 
     /// <summary>017E:7C6E..7E9A - cursor reset: clears [504A], masks
     /// [5410] with 0x3F, and takes the [5407] scene pointer. When the taken
-    /// pointer was non-zero it clears the 0x33E9 slot words, seams the two
-    /// unported drivers (97AA, and 9849 - mid-entry of the ported 9836), and
-    /// falls into the shared teardown tail. When it was zero: bare ret.</summary>
+    /// pointer was non-zero it clears the 0x33E9 slot words, runs the two
+    /// drivers (97AA box test and 9849 record body - both ported in batch B),
+    /// and falls into the shared teardown tail. When it was zero: bare ret.</summary>
     private void CursorReset7C6E()
     {
         SceneSystem.HotSpot = "CursorReset7C6E";
@@ -224,9 +241,9 @@ public sealed partial class SceneSystem
         Si = 0x33E9;                       // 7C80: mov si,0x33e9
         Ds.W((ushort)(Si + 8), 0);   // 7C83: mov word [si+8],0 - 0x33F1
         Ds.W(0x33FF, 0);                  // 7C88: mov [33ff],ax... word clear
-        Seam("97AA", 0x97AA);               // 7C8E: call 99AA(file) -> segment 97AA - unported
+        BoxTest97AA();                      // 7C8E: call 99AA(file) -> segment 97AA - box test (batch B)
         Si = 0x33E9;                       // 7C91: mov si,0x33e9 (reload)
-        Seam("9849", 0x9849);               // 7C94: call 9A49(file) -> segment 9849 - mid-entry of ported 9836
+        RecordStridedCopy9849();            // 7C94: call 9A49(file) -> segment 9849 - record body
         TeardownTail7DF2();                  // 7C97: jmp 7FF2(file) - teardown tail
     }
 
@@ -380,14 +397,392 @@ public sealed partial class SceneSystem
     // ------------------------------------------------------------------
 
     /// <summary>017E:7E0B..7E0F - score entry thunk: push si; call 76F8;
-    /// pop si. Falls through into 7E10 - the unported score-display cluster
-    /// (7E4E scan, 7E91, the 7D37 body tail); seamed for batch B.</summary>
+    /// pop si. Falls through into 7E10 - the bbox cluster (7E4E run-list
+    /// decode, 7E91/7EBC/7EE2 extents, 7F32 row render), ported in batch B.</summary>
     private void ScoreEntry7E0B()
     {
         SceneSystem.HotSpot = "ScoreEntry7E0B";
         ushort savedSi = Si;         // 7E0B (file 800B): push si
         CursorScoreUpdate76F8();     // 7E0C: call 78F8(file) -> segment 76F8
         Si = savedSi;                // 7E0F: pop si
-        Seam("7E10", 0x7E10);        // fall-through - unported cluster (batch B)
+        ComputeBbox7E10();            // fall-through (file 8010) -> segment 7E10
+    }
+
+    // ------------------------------------------------------------------
+    // 017E:7D37..7FBF - periodic cursor render (file 7F37..7FBF).
+    // ------------------------------------------------------------------
+
+    /// <summary>017E:7D37..7FBF (file 7F37..7FBF) - the periodic cursor
+    /// routine the 7CFC/7CF9 scheduler registration drives (id 0x7D37, period
+    /// 0x10). Flow (labels mirror the target's jump structure): score update;
+    /// [5410] sign gate; 0xFF-marker walk over the glyph window; glyph-pitch +
+    /// zero-scan advance; bbox recompute via 7E10; scrollbox driver seams
+    /// A6E2/A6D5 when the extent seed moved.</summary>
+    private void SceneRender7D37()
+    {
+        SceneSystem.HotSpot = "SceneRender7D37";
+        byte al;
+        CursorScoreUpdate76F8();                 // 7D37: call 78F8(file) -> segment 76F8
+        al = Ds.B(0x5410);              // 7D3A: mov al,[5410]
+        if ((sbyte)al >= 0) return;      // 7D3D..7D3F: or al,al / jns 7F76(file) - signed gate
+        if ((al & 0x10) != 0) goto Block7D9A; // 7D41..7D43: test al,0x10 / jne 7F9A(file)
+        // ---- MainTest (file 7F45) ----
+        Si = Ds.W(0x5405);               // 7D45: mov si,[5405]
+        EsSeg = Ds.W(0x5FD9);             // 7D49: mov es,[5fd9]
+        // ---- LoopHead (file 7F4D) ----
+      LoopHead:
+        if (EsPage.B(Si) == 0xFF) goto Block7D77; // 7D4D..7D51: cmp byte es:[si],0ff / je 7F77(file)
+        // ---- DecBlock (file 7F53) ----
+      DecBlock:
+        Ds.W(0x540D, (ushort)(Ds.W(0x540D) - 1)); // 7D53: dec word [540d]
+        Ds.W(0x5407, Si);                // 7D57: mov [5407],si
+        ComputeBbox7E10();                // 7D5B: call 8010(file) -> segment 7E10
+        Ds.W(0x5405, Si);                // 7D5E: mov [5405],si
+        if (Ds.W(0x5E53) == 0x13F) return; // 7D62..7D68: cmp word [5e53],0x13f / je 7F76(file) - ret
+        Si = 0x5E53;                     // 7D6A: mov si,0x5e53
+        Seam("A6E2", 0xA6E2);             // 7D6D: call A8E2(file) -> segment A6E2 - scrollbox driver (unported)
+        RecordStridedCopy9849();           // 7D70: call 9A49(file) -> segment 9849 - record body
+        Seam("A6D5", 0xA6D5);             // 7D73: jmp A8D5(file) -> segment A6D5 - scrollbox tail (unported)
+        // ---- Block7D77 (file 7F77) ----
+      Block7D77:
+        if ((short)Ds.W(0x540D) < 0)     // 7D77..7D7C: cmp word [540d],0 / js 7F95(file) - WORD signed
+        {
+            Ds.B(0x5410, (byte)(Ds.B(0x5410) | 0x10)); // 7D95: or byte [5410],0x10
+            goto Block7D9A;                // 7D95 falls into 7F9A(file)
+        }
+        Si = Ds.W(0x5409);                // 7D7E: mov si,[5409]
+        EsSeg = Ds.W(0x5FD9);              // 7D82: mov es,[5fd9]
+        GlyphPitch7D00();                  // 7D86: call 7F00(file) -> segment 7D00 - sets Bp (and Ax)
+        Si = (ushort)(Si + EsPage.W((ushort)(Bp + Si))); // 7D89: add si,es:[bp+si]
+        SkipZeros7D1D();                   // 7D8C: call 7F1D(file) -> segment 7D1D
+        Ds.W(0x5405, Si);                 // 7D8F: mov [5405],si
+        goto LoopHead;                     // 7D93: jmp 7F4D(file)
+        // ---- Block7D9A (file 7F9A) ----
+      Block7D9A:
+        Si = Ds.W(0x5405);                // 7D9A: mov si,[5405]
+        EsSeg = Ds.W(0x5FD9);              // 7D9E: mov es,[5fd9]
+        if ((short)Ds.W(0x540D) > 0) goto DecBlock; // 7FA2..7FA7: cmp word [540d],0 / jg 7F53(file) - SIGNED
+        al = Ds.B(0x540F);                // 7FA9: mov al,[540f]
+        Bx = 0xF18;                       // 7FAC: mov bx,0xf18
+        if (al != 0) goto Block7DB8;      // 7FAF..7FB1: or al,al / jne 7FB8(file)
+        al = 5;                            // 7FB3: mov al,5
+        Bx = 0xF38;                        // 7FB5: mov bx,0xf38
+        // ---- Block7DB8 (file 7FB8) ----
+      Block7DB8:
+        al = (byte)(al - 1);              // 7FB8: dec al - 8-bit wrap
+        Ax = (ushort)(al * 2);            // 7FBA..7FBC: xor ah,ah; shl ax,1 - AH takes bit 8 when al>=0x80
+        Bp = (ushort)(Ax + Ds.W(0x53E4)); // 7FBE..7FC0: mov bp,ax; add bp,[53e4]
+        Si = Ds.W(0x5409);                // 7FC4: mov si,[5409]
+        EsSeg = Ds.W(0x5FD9);              // 7FC8: mov es,[5fd9]
+        Si = (ushort)(Si + EsPage.W((ushort)(Bp + Si))); // 7FCC: add si,es:[bp+si]
+        Ax = NextMasked(Bx);               // 7FCF: call B1DD(file) -> masked LCG output
+        Cx = Ax;                           // 7FD2: mov cx,ax - the scan counter below mirrors CX
+        if ((Ax & 0xFF00) != 0) return;  // 7FD4..7FD6: or ah,ah / jne 7F76(file) - data-dependent (RNG high nibble)
+        if (Cx == 0) goto ScanEnd;         // 7FD8: jcxz 7FE5(file)
+        // Scan: each zero byte consumed decrements CX (the target's `loop`);
+        // non-zero bytes are skipped without decrementing. DS<-ES (7FDA..7FDC)
+        // is invisible - the model's DS never moves, EsPage is the ES window.
+        do
+        {
+            while (EsPage.B(Si) != 0) Si = (ushort)(Si + 1); // 7FDE..7FE1: lodsb / or al,al / jne - skip non-zero
+            Si = (ushort)(Si + 1);         // 7FDE: lodsb consumed the zero - SI points past it
+        } while (--Cx != 0);                // 7FE3: loop 7FDE(file) - CX churn, ushort wrap preserved
+        // ---- ScanEnd (file 7FE5) ----
+      ScanEnd:
+        Ds.W(0x540D, 8);                   // 7FE9: mov word [540d],8 - DS<-SS (7FE5..7FE7) invisible
+        goto DecBlock;                       // 7FEF: jmp 7F53(file)
+    }
+
+    // ------------------------------------------------------------------
+    // 017E:7E10..7E4D - bbox entry (file 8010..804D).
+    // ------------------------------------------------------------------
+
+    /// <summary>017E:7E10..7E4D (file 8010..804D) - bbox entry: decode the
+    /// run list (7E4E); when engine [504A]==0 copy the four seed words and
+    /// stamp [33F1]=0x80; else seed the extents (7E91) and - because 7E91
+    /// always leaves engine [5E53]=0x13F - return immediately (the shared tail
+    /// with the 97AA box test and 7F32 render is reachable only from the zero
+    /// branch). Faithful quirk, kept.</summary>
+    private void ComputeBbox7E10()
+    {
+        SceneSystem.HotSpot = "ComputeBbox7E10";
+        DecodeRunListToWindow7E4E();     // 7E10: call 804E(file) -> segment 7E4E
+        ushort savedSi = Si;              // 7E13: push si
+        if (Ds.W(0x504A) == 0)           // 7E14..7E19: cmp word [504a],0 / jne 802C(file)
+        {
+            Si = 0x33E9;                 // 7E1B: mov si,0x33e9
+            Di = 0x5E53;                 // 7E1E: mov di,0x5e53
+            for (int i = 0; i < 4; i++)  // 7E21..7E24: movsw x4 - engine->engine (ES=DS mirror from 7E4E)
+            {
+                ushort w = Ds.W((ushort)Si);
+                Si = (ushort)(Si + 2);
+                Ds.W((ushort)Di, w);
+                Di = (ushort)(Di + 2);
+            }
+            Ds.W(0x33F1, 0x80);          // 7E25: mov word [si],0x80 - SI=0x33F1 after the four movsw
+        }
+        else
+        {
+            FindExtremeRowExtent7E91();  // 7E2C: call 8091(file) -> segment 7E91
+            if (Ds.W(0x5E53) == 0x13F)  // 7E2F..7E35: cmp word [5e53],0x13f / je 804C(file)
+            {
+                Si = savedSi;              // 7E4C: pop si - ALWAYS taken: 7E91 seeds [5E53]=0x13F
+                return;                    // 7E4D: ret
+            }
+        }
+        // ---- Block7E37 (file 8037) - shared tail ----
+        Si = 0x5E53;                     // 7E37: mov si,0x5e53
+        if (Ds.W((ushort)(Si + 6)) < 0x98) // 7E3A..7E3F: cmp word [si+6],0x98 / jb - unsigned
+        {
+            Ds.W((ushort)(Si + 6), 0x98);   // 7E41: mov word [si+6],0x98
+        }
+        BoxTest97AA();                    // 7E46: call 99AA(file) -> segment 97AA - box test
+        RenderSetRows7F32();             // 7E49: call 8132(file) -> segment 7F32 - row render
+        Si = savedSi;                     // 7E4C: pop si
+    }
+
+    // ------------------------------------------------------------------
+    // 017E:7E4E..7E90 - run-list decoder (file 804E..8090).
+    // ------------------------------------------------------------------
+
+    /// <summary>017E:7E4E..7E90 (file 804E..8090) - run-list decoder: walks
+    /// the glyph-window descriptor stream at SI; each descriptor byte B: B==0
+    /// ends; B==1 consumes a second byte and yields Ax=0x0100|B2; else Ax=B
+    /// (zero-extended). The pitch table at engine [540B] indexes into the
+    /// glyph window (DS was switched to it at entry); the inner loop copies row
+    /// byte + word pairs from the glyph window into the engine 0x5114 record
+    /// array; the total inner count lands in engine [5112]. CX is a plain
+    /// counter here (no loop-wrap observable).</summary>
+    private void DecodeRunListToWindow7E4E()
+    {
+        SceneSystem.HotSpot = "DecodeRunListToWindow7E4E";
+        ushort cxCount = 0;              // 7E4E: xor cx,cx
+        EsSeg = Heap.DsSegment;          // 7E50..7E52: mov ax,ds; mov es,ax - ES<-DS mirror
+        // 7E54: mov ds,word ss:[5fd9] - DS<-glyph window; the model's Ds
+        // window never moves, so glyph reads go through BlockPage below.
+        Di = 0x5114;                    // 7E59: mov di,0x5114 - engine destination
+        // ---- Outer (file 805C) ----
+        while (true)
+        {
+            byte b = BlockPage.B(Si);   // 7E5C: lodsb - DS:SI (glyph)
+            Si = (ushort)(Si + 1);
+            if (b == 0) break;            // 7E5D..7E61: xor ah,ah; or al,al / je 8087(file) - end
+            ushort ax;
+            if (b == 1)                   // 7E63..7E65: cmp al,1 / jne 806A(file)
+            {
+                ax = 0x0100;               // 7E67: mov ah,al - AH=1
+                ax = (ushort)(ax | BlockPage.B(Si)); // 7E69: lodsb - AL<-B2; AX=0x0100|B2
+                Si = (ushort)(Si + 1);
+            }
+            else
+            {
+                ax = b;                    // 7E5D: xor ah,ah - AX=B zero-extended
+            }
+            ushort savedSi2 = Si;        // 7E6A: push si
+            ushort pitch = (ushort)(ax - 2); // 7E6B: sub ax,2 - 16-bit
+            pitch = (ushort)(pitch << 1);    // 7E6E: shl ax,1 - 16-bit
+            Bp = pitch;                   // 7E70: mov bp,ax
+            Si = Ds.W(0x540B);           // 7E72: mov si,word ss:[540b] - engine (SS override)
+            Si = (ushort)(Si + BlockPage.W((ushort)(Bp + Si))); // 7E77: add si,ds:[bp+si] - DS=glyph
+            // ---- Inner (file 807A) ----
+            while (true)
+            {
+                byte b2 = BlockPage.B(Si); // 7E7A: lodsb - DS:SI (glyph)
+                Si = (ushort)(Si + 1);
+                if (b2 == 0) break;         // 7E7B..7E7D: or al,al / je 8084(file) - inner end
+                Ds.B((ushort)Di, b2);      // 7E7F: stosb - ES:DI (engine)
+                Di = (ushort)(Di + 1);
+                ushort w = BlockPage.W(Si); // 7E80: movsw - DS:SI -> ES:DI (glyph->engine)
+                Si = (ushort)(Si + 2);
+                Ds.W((ushort)Di, w);
+                Di = (ushort)(Di + 2);
+                cxCount++;                 // 7E81: inc cx
+            }
+            Si = savedSi2;                // 7E84: pop si - back to the descriptor stream
+            // 7E85: jmp 805C(file) - outer continues
+        }
+        // ---- End (file 8087) ----
+        Ds.W(0x5112, cxCount);           // 7E87: mov word ss:[5112],cx - engine count
+        // 7E8C..7E8E: mov ax,ss; mov ds,ax - DS<-SS (invisible in the model).
+    }
+
+    // ------------------------------------------------------------------
+    // 017E:7E91..7EBA - extent seeds (file 8091..80BB).
+    // ------------------------------------------------------------------
+
+    /// <summary>017E:7E91..7EBA (file 8091..80BB) - extent seeds: the engine
+    /// 5E53 extent block gets [5E53]=0x13F, [5E55]=0xC7, [5E57]=0, [5E59]=0;
+    /// then the 7EBC word-array compare runs twice (engine 504A vs 5112 and
+    /// back). The second run falls into 7EBC and its ret returns to 7E10.</summary>
+    private void FindExtremeRowExtent7E91()
+    {
+        SceneSystem.HotSpot = "FindExtremeRowExtent7E91";
+        Ds.W(0x5E53, 0x13F);          // 7E91: mov word [5e53],0x13f - engine
+        Ds.W(0x5E55, 0xC7);           // 7E97: mov word [5e55],0xc7
+        Ds.W(0x5E57, 0);              // 7E9D: mov word [5e57],0
+        Ds.W(0x5E59, 0);              // 7EA3: mov word [5e59],0
+        EsSeg = Heap.DsSegment;        // 7EA9..7EAB: mov ax,ds; mov es,ax - ES<-DS mirror
+        Si = 0x504A;                  // 7EAD: mov si,0x504a
+        Di = 0x5112;                  // 7EB0: mov di,0x5112
+        CompareWordArrays7EBC();       // 7EB3: call 80BC(file) -> segment 7EBC
+        Si = 0x5112;                  // 7EB6: mov si,0x5112
+        Di = 0x504A;                  // 7EB9: mov di,0x504a
+        CompareWordArrays7EBC();       // 7EBC: fall-through - its ret returns to 7E10
+    }
+
+    // ------------------------------------------------------------------
+    // 017E:7EBC..7EE1 - word-array compare (file 80BC..80E1).
+    // ------------------------------------------------------------------
+
+    /// <summary>017E:7EBC..7EE1 (file 80BC..80E1) - word-array compare:
+    /// lodsw seeds the outer count (engine [SI]); each outer iteration re-reads
+    /// the target count word [DI] and scans it against the source record at SI
+    /// with cmpsw+cmpsb. Mismatch rewinds SI -3 (the same source record is
+    /// re-compared against the next target record); a match breaks the inner
+    /// scan; inner exhaustion runs 7EE2 and advances SI +3. Net: SI advances
+    /// exactly +3 per outer iteration on every path. The target's CX churn
+    /// (push/pop around `loop`) is unobservable - modelled with ushort locals
+    /// so the 16-bit wrap (n==0 -&gt; 65536 iterations) is preserved.</summary>
+    private void CompareWordArrays7EBC()
+    {
+        SceneSystem.HotSpot = "CompareWordArrays7EBC";
+        Ax = Ds.W(Si);                  // 7EBC: lodsw - DS:SI (engine)
+        Si = (ushort)(Si + 2);
+        ushort outer = Ax;              // 7EBD: mov cx,ax
+        ushort di0 = Di;                // 7EC0: push di - the target group base (DI never persists across outer iterations)
+        do
+        {
+            // 7EBF..7EC0 (push cx / push di) - the outer `loop` re-enters here
+            ushort inner = Ds.W((ushort)di0); // 7EC1: mov cx,[di] - same word re-read each iteration
+            ushort di = (ushort)(di0 + 2);   // 7EC3: add di,2
+            bool matched = false;
+            do
+            {
+                // 7EC6..7EC8: cmpsw + cmpsb - engine:SI vs engine:DI (ES=DS mirror)
+                bool wordEq = Ds.W((ushort)Si) == Ds.W((ushort)di);
+                Si = (ushort)(Si + 2);
+                di = (ushort)(di + 2);
+                bool byteEq = Ds.B((ushort)Si) == Ds.B((ushort)di);
+                Si = (ushort)(Si + 1);
+                di = (ushort)(di + 1);
+                if (wordEq && byteEq)
+                {
+                    matched = true;
+                    break;              // 7ECF..7ED0: test al,0x40 / jne 80DD(file) - match: next outer iteration
+                }
+                Si = (ushort)(Si - 3);  // 7ED2: sub si,3 - mismatch: rewind, re-scan vs next target record
+            } while (--inner != 0);      // 7ED5: loop 80C6(file)
+            if (!matched)
+            {
+                TrackExtents7EE2();     // 7ED7: call 80E2(file) -> segment 7EE2
+                Si = (ushort)(Si + 3);  // 7EDA: add si,3
+            }
+        } while (--outer != 0);          // 7EDF: loop 80BF(file)
+    }
+
+    // ------------------------------------------------------------------
+    // 017E:7EE2..7F31 - extent tracker (file 80E2..8131).
+    // ------------------------------------------------------------------
+
+    /// <summary>017E:7EE2..7F31 (file 80E2..8131) - extent tracker: reads the
+    /// 3-byte record at engine SI (row, col, byte), maps it through the glyph
+    /// window pitch table, and folds it into the min/max pair at the GLYPH
+    /// window 5E53 block (never read back by 7E10/7D37 - the engine slots stay
+    /// untouched; faithful quirk). The LDS switches DS to the glyph window; the
+    /// closing DS&lt;-SS is invisible. SI is restored by the push/pop pair.</summary>
+    private void TrackExtents7EE2()
+    {
+        SceneSystem.HotSpot = "TrackExtents7EE2";
+        ushort savedSi = Si;             // 7EE2: push si
+        // Engine reads (DS never moved yet):
+        byte row = Ds.B(Si);            // 7EE6: lodsb - zero-extended into AX (7EE4: xor ah,ah)
+        Si = (ushort)(Si + 1);
+        Bp = row;                       // 7EE7: mov bp,ax
+        Bp = (ushort)(Bp - 1);          // 7EE9: dec bp
+        byte col = Ds.B(Si);            // 7EEA: lodsb
+        Si = (ushort)(Si + 1);
+        Dx = col;                        // 7EEB: mov dx,ax
+        Dx = (ushort)(Dx + Ds.W(0x33E9)); // 7EED: add dx,[33e9] - engine
+        byte val = Ds.B(Si);            // 7EF1: lodsb
+        Si = (ushort)(Si + 1);
+        Bx = val;                        // 7EF2: mov bx,ax
+        Bx = (ushort)(Bx + Ds.W(0x33EB)); // 7EF4: add bx,[33eb] - engine
+        Si = Ds.W(0x5FD7);              // 7EF8: lds si,[5fd7] - DS<-glyph window
+        Bp = (ushort)(Bp << 1);          // 7EFC: shl bp,1
+        Si = (ushort)(Si + BlockPage.W((ushort)(Bp + Si))); // 7EFE: add si,ds:[bp+si] - DS=glyph
+        Bp = 0x5E53;                    // 7F01: mov bp,0x5e53
+        // MIN pair (glyph window slots - unsigned): write only when the slot is
+        // >= the incoming value (the jb/jae skips keep the smaller/larger).
+        if (BlockPage.W(Bp) >= Dx) BlockPage.W(Bp, Dx); // 7F04..7F09: cmp [bp],dx / jb / mov [bp],dx
+        if (BlockPage.W((ushort)(Bp + 2)) >= Bx) BlockPage.W((ushort)(Bp + 2), Bx); // 7F0C..7F11: cmp [bp+2],bx / jb / mov
+        // lodsw x2 (DS=glyph): first masked 0x1FF -> Dx, second masked 0xFF -> Bx.
+        Ax = BlockPage.W(Si); Si = (ushort)(Si + 2); Ax = (ushort)(Ax & 0x1FF); Dx = (ushort)(Dx + Ax); // 7F14..7F18: lodsw / and ax,0x1ff / add dx,ax
+        Ax = BlockPage.W(Si); Si = (ushort)(Si + 2); Ax = (ushort)(Ax & 0xFF); Bx = (ushort)(Bx + Ax); // 7F1A..7F1D: lodsw / xor ah,ah / add bx,ax
+        // MAX pair: write only when the slot is < the incoming value.
+        if (BlockPage.W((ushort)(Bp + 4)) < Dx) BlockPage.W((ushort)(Bp + 4), Dx); // 7F1F..7F24: cmp [bp+4],dx / jae / mov
+        if (BlockPage.W((ushort)(Bp + 6)) < Bx) BlockPage.W((ushort)(Bp + 6), Bx); // 7F27..7F2C: cmp [bp+6],bx / jae / mov
+        // 7F2F: pop ds - DS<-SS (invisible in the model).
+        Si = savedSi;                    // 7EE2/8130: push si / pop si - SI restored
+    }
+
+    // ------------------------------------------------------------------
+    // 017E:7F32..7F89 - row renderer (file 8132..8189).
+    // ------------------------------------------------------------------
+
+    /// <summary>017E:7F32..7F89 (file 8132..8189) - row renderer: copies the
+    /// engine 504A&lt;-5112 record block forward (rep movsb, len = n*3+2), then
+    /// per record: far-blits through the registered SS:[441C] handler (the RLE
+    /// blitter) with Si/Di/Bx/Cx/Dx staged from the record + glyph pitch
+    /// table.</summary>
+    private void RenderSetRows7F32()
+    {
+        SceneSystem.HotSpot = "RenderSetRows7F32";
+        EsSeg = Heap.DsSegment;        // 7F32..7F34: mov ax,ds; mov es,ax - ES<-DS mirror
+        Di = 0x504A;                   // 7F36: mov di,0x504a - engine destination
+        Si = 0x5112;                   // 7F39: mov si,0x5112 - engine source
+        ushort n = Ds.W(Si);           // 7F3C: mov cx,[si] - engine[5112] = record count
+        // 7F3E: push si; 7F3F..7F45: len = n*3+2 (16-bit: shl cx,1 / add cx,ax / add cx,2)
+        ushort len = (ushort)(n * 3 + 2);
+        // 7F48: rep movsb - ES:DI <- DS:SI forward, len bytes (engine->engine;
+        // dest < src so the forward copy never reads an overwritten source byte).
+        for (int i = 0; i < len; i++)
+        {
+            Ds.B((ushort)((Di + i) & 0xFFFF), Ds.B((ushort)((Si + i) & 0xFFFF)));
+        }
+        Si = 0x5112;                   // 7F4A: pop si
+        Ax = Ds.W(Si);                 // 7F4B: lodsw - AX <- engine[5112]; SI -> 0x5114
+        Si = (ushort)(Si + 2);
+        ushort count = Ax;             // 7F4C: mov cx,ax - per-record loop count (ushort: n==0 -> 65536)
+        do
+        {
+            // 7F4E..7F52: row byte -> Bp (zero-extended)
+            byte row = Ds.B(Si);       // 7F4F: lodsb
+            Si = (ushort)(Si + 1);
+            Bp = row;                   // 7F52: mov bp,ax - row, zero-extended
+            byte col = Ds.B(Si);       // 7F54: lodsb
+            Si = (ushort)(Si + 1);
+            Dx = col;                   // 7F55: mov dx,ax - col
+            Dx = (ushort)(Dx + Ds.W(0x33E9)); // 7F5A: add dx,[33e9]
+            byte val = Ds.B(Si);       // 7F57: lodsb
+            Si = (ushort)(Si + 1);
+            Bx = val;                   // 7F58: mov bx,ax
+            Bx = (ushort)(Bx + Ds.W(0x33EB)); // 7F5E: add bx,[33eb]
+            ushort savedSi2 = Si;       // 7F62: push si
+            Bp = (ushort)(Bp - 1);     // 7F63: dec bp
+            EsSeg = Ds.W(0x5FF0);      // 7F64: mov es,[5ff0] - REAL ES load (blitter's ES window)
+            Si = Ds.W(0x5FD7);         // 7F68: lds si,[5fd7] - DS<-glyph window
+            Bp = (ushort)(Bp << 1);    // 7F6C: shl bp,1
+            Si = (ushort)(Si + BlockPage.W((ushort)(Bp + Si))); // 7F6E: add si,ds:[bp+si]
+            Ax = BlockPage.W(Si);      // 7F71: lodsw - DS:SI (glyph)
+            Si = (ushort)(Si + 2);
+            Di = Ax;                    // 7F72: mov di,ax
+            Ax = BlockPage.W(Si);      // 7F74: lodsw
+            Si = (ushort)(Si + 2);
+            Cx = (ushort)(Ax & 0xFF); // 7F75..7F77: xor ah,ah; mov cx,ax - Cx FIELD: OnRle11DE reads it
+            Bp = 0x5E53;               // 7F79: mov bp,0x5e53
+            FarCall(0x441C);            // 7F7C: call far ss:[441c] -> OnRle11DE (registered blitter)
+            // 7F81..7F83: mov ax,ss; mov ds,ax - DS<-SS (invisible in the model)
+            Si = savedSi2;              // 7F85: pop si
+        } while (--count != 0);          // 7F87: loop 814E(file)
     }
 }
