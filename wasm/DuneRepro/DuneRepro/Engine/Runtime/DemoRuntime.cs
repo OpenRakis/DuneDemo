@@ -201,6 +201,12 @@ public sealed class DemoRuntime : IDisposable
         // documents for a stalled clock — the demo keeps running instead of
         // hanging).
         Timing.ClockWaitHook = WaitForEngineClock;
+
+        // Scene-cascade clock hooks (SceneCascade.cs): the ported 3F8B/400E
+        // bodies read the engine clock word directly, and the target's spin
+        // waits (3F8B's countdown loop) yield through the same hook Timing uses.
+        Scenes.EngineClockReader = () => Chain.EngineClockLow;
+        Scenes.EngineClockWaitHook = WaitForEngineClock;
     }
 
     /// <summary>Start the demo: music, INT 8 clock, main-loop thread.</summary>

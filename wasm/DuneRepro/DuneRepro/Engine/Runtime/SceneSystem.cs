@@ -1126,7 +1126,7 @@ public sealed partial class SceneSystem
                 Ax = 1;              // 0B0A: mov AX,1
                 Dx = 0;              // 0B16: xor DX,DX
                 AddScoreAndScroll0A2D(); // call 0A2D
-                Seam("2CFB", 0x2CFB);     // call 2CFB — unported
+                SceneChangeDispatch2CFB(); // call 2CFB — ported (SceneCascade.cs)
                 RefreshSceneContent7B9E();
                 break;
 
@@ -1138,7 +1138,7 @@ public sealed partial class SceneSystem
                 Ax = 0;              // xor AX,AX
                 Dx = 0;              // xor DX,DX
                 AddScoreAndScroll0A2D(); // call 0A2D
-                Seam("2CFB", 0x2CFB);
+                SceneChangeDispatch2CFB(); // call 2CFB — ported (SceneCascade.cs)
                 RefreshSceneContent7B9E();
                 break;
 
@@ -1259,7 +1259,7 @@ public sealed partial class SceneSystem
             // DX=[SI+2]; BX=[SI+4]; call 4B66; word[2]=DX; word[4]=BX;
             // call 0BFE; call 9836; BP=0x10; SI=0x0C4F; call A590; clc; ret.
             case 0x0C21:
-                Seam("3F8B", 0x3F8B);     // call 3F8B — unported
+                ScenePumpDispatch3F8B(); // call 3F8B — ported (SceneCascade.cs)
                 Ds.B(0x11D0, 0xE2);       // mov byte [11D0],0xE2
                 Si = Ds.W(0x10BE);         // mov SI,[10BE]
                 Dx = Ds.W((Si + 2) & 0xFFFF); // mov DX,[SI+2]
@@ -1415,7 +1415,7 @@ public sealed partial class SceneSystem
             }
             break;
         }
-        Seam("400E", 0x400E); // 08BB: jmp near 400E — unported
+        RegisterSceneHandlers400E(); // 08BB: jmp near 400E — ported (SceneCascade.cs, tail)
     }
 
     /// <summary>017E:08D3 — projectionHelper: CX 0..0x20 loop calling

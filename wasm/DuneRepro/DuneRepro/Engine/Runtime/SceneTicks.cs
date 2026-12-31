@@ -898,10 +898,10 @@ public sealed partial class SceneSystem
         Ds.W(0xC416, 1);                       // 0C4F: mov word[C416],1
         FetchSetElement(0x24);                   // 0C55/0C58: mov AX,0x24; call 94A7
         Ax = Ds.W(0x1FB7);                     // 0C5B: mov AX,[1FB7] — RNG seed word
-        PatternStep463D();                       // 0C5E: call 463D — PENDING port
-        Blit4530();                               // 0C61: call 4530 — PENDING port
-        Seam("4733", 0x4733);                     // 0C64: call 4733 — PENDING port
-        Blit4553();                               // 0C67: call 4553 — PENDING port
+        PatternStep463D();                       // 0C5E: call 463D — ported (SceneCascade.cs)
+        Blit4530();                               // 0C61: call 4530 — ported (far veneer)
+        PlacementSweep4733();                      // 0C64: call 4733 — ported (SceneCascade.cs)
+        Blit4553();                               // 0C67: call 4553 — ported (SceneCascade.cs)
         Ds.B(0x5310, (byte)(Ds.B(0x5310) - 1)); // 0C6A: dec byte[5310]
         if ((sbyte)Ds.B(0x5310) >= 0) { Carry = false; return; } // 0C6E: jns 0C83 — clc; ret
         Ds.B(0x5310, 7);                         // 0C70: mov byte[5310],7
@@ -914,10 +914,9 @@ public sealed partial class SceneSystem
         Carry = false;
     }
 
-    // PENDING-port stubs — replaced as each dump is transcribed:
-    private void PatternStep463D() { Seam("463D", 0x463D); }
+    // 017E:4530 — row blit through the far-pointer veneer (017E:4448 → 1CFC).
+    // PatternStep463D/Blit4553 moved to SceneCascade.cs with the cascade port.
     private void Blit4530() { EsSeg = Ds.W(0x5FEC); ushort savedDs = Heap.DsSegment; Heap.DsSegment = Ds.W(0x5FF4); FarCall(0x4448); Heap.DsSegment = savedDs; }
-    private void Blit4553() { Seam("4553", 0x4553); }
     private void Seed321E()
     {
         SceneSystem.HotSpot = "Seed321E";

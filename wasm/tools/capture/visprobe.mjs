@@ -25,6 +25,22 @@ page.on('pageerror', e => { console.log('[pageerror]', String(e).slice(0, 400));
 await page.goto(url, { waitUntil: 'load', timeout: 60000 });
 await page.waitForTimeout(waitMs);
 writeFileSync('C:\\Users\\noalm\\source\\repos\\DuneDemo\\bldout\\visprobe_console.txt', lines.join('\n'), 'utf8');
-await page.screenshot({ path: 'C:\\Users\\noalm\\source\\repos\\DuneDemo\\bldout\\visprobe.png' });
+try {
+  await page.screenshot({ path: 'C:\\Users\\noalm\\source\\repos\\DuneDemo\\bldout\\visprobe.png', timeout: 180000 });
+} catch (e) {
+  console.log('[screenshot failed]', String(e).slice(0, 200));
+  try {
+    const dataUrl = await page.evaluate(() => {
+      const c = document.querySelector('canvas');
+      return c && c.toDataURL ? c.toDataURL('image/png') : null;
+    });
+    if (dataUrl && dataUrl.startsWith('data:image/png')) {
+      writeFileSync('C:\\Users\\noalm\\source\\repos\\DuneDemo\\bldout\\visprobe.png', Buffer.from(dataUrl.split(',')[1], 'base64'));
+      console.log('[canvas fallback screenshot saved]');
+    } else {
+      console.log('[canvas fallback: no canvas/dataURL]');
+    }
+  } catch (e2) { console.log('[canvas fallback failed]', String(e2).slice(0, 200)); }
+}
 await browser.close();
 console.log('done; console lines:', lines.length);

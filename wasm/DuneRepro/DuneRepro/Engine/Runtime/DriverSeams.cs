@@ -38,7 +38,7 @@ public sealed partial class SceneSystem
     {
         SceneSystem.HotSpot = "ProcessSceneChange29F9";
         CountFamily("29F9");
-        Seam("4465", 0x4465);       // 29F9: call 0x4465 — unported
+        SchedulerRemove4465();       // 29F9: call 0x4465 — ported (SceneCascade.cs)
         Ds.W(0x5377, 0);                   // 29FC: mov word [5377],0
         Seam("509A", 0x509A);       // 2A02: call 0x509A — unported
         DriverCall9796();                    // 2A05: call 0x9796
@@ -101,7 +101,7 @@ public sealed partial class SceneSystem
         Ds.B(0x1FC1, 0x14);            // 2A38: mov byte [1FC1],0x14
         Ds.B(0x11D0, 0);               // 2A3D: mov byte [11D0],0
         Block2A74();                         // 2A42: call 0x2A74
-        Seam("446B", 0x446B);       // 2A45: call 0x446B — unported
+        Thunk446B();                // 2A45: call 0x446B — ported (SceneCascade.cs)
         Block2A48();                         // 2A48: fall through (call 0x4563; ...)
     }
 
@@ -109,11 +109,11 @@ public sealed partial class SceneSystem
     private void Block2A48()
     {
         SceneSystem.HotSpot = "Block2A48";
-        Seam("4563", 0x4563);       // 2A48: call 0x4563 — unported
+        PlacementInit4563();         // 2A48: call 0x4563 — ported (SceneCascade.cs)
         FetchSetElement(0x24);                  // 2A4B: mov AX,0x24; call 0x94A7
         Ds.W(0xC416, 0);                   // 2A51: mov word [C416],0
         EsSeg = Ds.W(0x5FEC);            // 2A57: mov ES,[5FEC]
-        Seam("4733", 0x4733);       // 2A5B: jmp 0x4733 — unported (tail)
+        PlacementSweep4733();        // 2A5B: jmp 0x4733 — ported (SceneCascade.cs, tail)
     }
 
     /// <summary>017E:2A5E..2A73 — the gated alternative: pattern block, 9776 driver, 2A48 block.</summary>
@@ -124,8 +124,8 @@ public sealed partial class SceneSystem
         DriverCall9776();             // 2A61: call 0x9776
         Block2A48();          // 2A64: call 0x2A48
         if (Ds.B(0x3977) != 0) return; // 2A67: cmp byte [3977],0; jne 0x2AA2 (bare ret)
-        Seam("411E", 0x411E);       // 2A6E: call 0x411E — unported
-        Seam("41E5", 0x41E5);       // 2A71: jmp 0x41E5 — unported (tail)
+        RingInit411E();              // 2A6E: call 0x411E — ported (SceneCascade.cs)
+        RingDrain41E5();             // 2A71: jmp 0x41E5 — ported (SceneCascade.cs, tail)
     }
 
     /// <summary>
@@ -136,7 +136,7 @@ public sealed partial class SceneSystem
     private void Block2A74()
     {
         SceneSystem.HotSpot = "Block2A74";
-        Seam("4706", 0x4706);       // 2A74: call 0x4706 — unported
+        PackPatternWords4706();      // 2A74: call 0x4706 — ported (SceneCascade.cs)
         Block2AA3();                         // 2A77: call 0x2AA3
         EsSeg = Ds.W(0x5FEC);            // 2A7A: mov ES,[5FEC]
         Si = 0x66F6;                          // 2A7E: mov SI,0x66F6
@@ -562,7 +562,7 @@ public sealed partial class SceneSystem
     {
         SceneSystem.HotSpot = "RefreshSceneContent7B9E";
         CountFamily("7B9E");
-        Seam("4232", 0x4232);       // 7B9E: call 0x4232 — unported
+        SetFlag11D3_4232();          // 7B9E: call 0x4232 — ported (SceneCascade.cs)
         if (Ds.W(0x53E2) == 0xFFFF) return; // 7BA1-7BA7: cmp AX,0xFFFF; je 0x7BD3 (bare ret)
         Seam("76FB", 0x76FB);       // 7BA9: call 0x76FB — unported
         Seam("7CB9", 0x7CB9);       // 7BAC: call 0x7CB9 — unported
