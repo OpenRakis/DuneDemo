@@ -23,15 +23,38 @@ const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbo
 const page = await browser.newPage();
 page.on('pageerror', e => console.log('[pageerror]', String(e).slice(0, 200)));
 const seen = new Map();
+const framebufferSamples = new Map();
+const paletteSamples = new Map();
 let latest = null;
+let captureStarted = false;
 page.on('console', m => {
-  const mt = /^\[frame\] t=(\d+) ([A-Za-z0-9+/=]*)$/.exec(m.text());
-  if (!mt) return;
-  const sec = Number(mt[1]);
-  const b64 = mt[2];
-  if (single) { latest = { sec, b64 }; return; }
-  if (!b64 || seen.has(sec)) return;
-  seen.set(sec, b64);
+  const text = m.text();
+  const mt = /^\[frame\] t=(\d+) ([A-Za-z0-9+/=]*)$/.exec(text);
+  if (mt) {
+    const sec = Number(mt[1]);
+    const b64 = mt[2];
+    if (!captureStarted) {
+      captureStarted = true;
+      writeFileSync(join(outDir, 'capture_started.json'), JSON.stringify({ t: sec, observedAt: Date.now() }));
+    }
+    if (single) latest = { sec, b64 };
+    else if (b64 && !seen.has(sec)) seen.set(sec, b64);
+    return;
+  }
+
+  const fb = /^\[fbdump\] clock=(\d+) sec=(\d+) part=(\d+)\/16 ([0-9a-fA-F]+)$/.exec(text);
+  if (fb) {
+    const sec = Number(fb[2]);
+    const sample = framebufferSamples.get(sec) ?? { clock: Number(fb[1]), parts: new Map() };
+    sample.parts.set(Number(fb[3]), fb[4]);
+    framebufferSamples.set(sec, sample);
+    return;
+  }
+
+  const pal = /^\[fbpal\] clock=(\d+) sec=(\d+) len=(\d+) ([0-9a-fA-F]+)$/.exec(text);
+  if (pal && Number(pal[3]) === 768 && pal[4].length === 1536) {
+    paletteSamples.set(Number(pal[2]), { clock: Number(pal[1]), data: Buffer.from(pal[4], 'hex') });
+  }
 });
 await page.goto(url, { waitUntil: 'load', timeout: 60000 });
 await page.waitForTimeout(durationSec * 1000);
@@ -53,3 +76,35 @@ for (const { sec, b64 } of frames) {
 }
 writeFileSync(join(outDir, 'index.jsonl'), idx.join('\n') + '\n');
 console.log('frames written:', idx.length, '->', outDir);
+
+const stateIndex = [];
+for (const [sec, sample] of [...framebufferSamples].sort((a, b) => a[0] - b[0])) {
+  const parts = [...sample.parts].sort((a, b) => a[0] - b[0]);
+  if (parts.length !== 16 || parts.some(([part], i) => part !== i)) {
+    console.log(`incomplete framebuffer at sec=${sec}: ${parts.length}/16 parts`);
+    continue;
+  }
+  const framebuffer = Buffer.from(parts.map(([, hex]) => hex).join(''), 'hex');
+  if (framebuffer.length !== 64000) {
+    console.log(`invalid framebuffer at sec=${sec}: ${framebuffer.length} bytes`);
+    continue;
+  }
+  const palette = paletteSamples.get(sec);
+  const fbFile = `fb_${String(sec).padStart(4, '0')}.bin`;
+  writeFileSync(join(outDir, fbFile), framebuffer);
+  let paletteFile = null;
+  if (palette) {
+    paletteFile = `pal_${String(sec).padStart(4, '0')}.bin`;
+    writeFileSync(join(outDir, paletteFile), palette.data);
+  }
+  stateIndex.push(JSON.stringify({
+    sec,
+    clock: sample.clock,
+    framebuffer: fbFile,
+    palette: paletteFile,
+    paletteClock: palette?.clock ?? null,
+  }));
+}
+writeFileSync(join(outDir, 'state_index.jsonl'), stateIndex.join('\n') + '\n');
+console.log('complete framebuffer samples:', stateIndex.length);
+console.log('palette samples captured:', paletteSamples.size);
