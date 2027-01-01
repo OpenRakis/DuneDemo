@@ -602,7 +602,8 @@ public sealed partial class SceneSystem
         ushort ent = BlockPage.W((Si + Bp) & 0xFFFF); // 95A4: word ds:[bp+si] = table entry for this id
         Si = (ushort)((Si + ent) & 0xFFFF);   // 95A4: add si,word ds:[bp+si] (DS=[5FD9])
 
-        Cx = Ax;                                  // 95A7: mov cx,ax
+        ushort elementId = Ax;                   // 95A7: mov cx,ax; 95A9: push ax
+        Cx = Ax;
         Ax = BlockPageLodsw();                      // 95AA: lodsw (RLE header word 0)
         byte ch = (byte)((Cx >> 8) & 0x60);        // 95AB: and ch,0x60
         Ax = (ushort)((Ax & 0x00FF) | ((((Ax >> 8) | ch) & 0xFF) << 8)); // 95AE: or ah,ch
@@ -615,7 +616,8 @@ public sealed partial class SceneSystem
             Cx = (ushort)((Cx & 0x00FF) | (FlagByte957F << 8));
         }
 
-        Ax &= 0x1C00;                           // 95C3: and ax,0x1C00 (popped id)
+        Ax = elementId;                         // 95C2: pop ax
+        Ax &= 0x1C00;                           // 95C3: and ax,0x1C00
         if (Ax != 0)                             // 95C6: jne 95D2
         {
             Dbg("9594 -> local95D2");
@@ -849,11 +851,11 @@ public sealed partial class SceneSystem
                 FetchSetElement(0x36); Dbg("082a fetch36");
                 Bx = 2;
                 Dx = 0x6C;
-                // The target's loop counter rides AX but is preserved across the
-                // 9594 call by push/pop (00A3B/00A3F); the Ax register file is
-                // clobbered by every dispatch, so the counter lives in a local.
+                // 0833..0840 keeps the loop counter in AX across 9594's push/pop.
+                // Stage the local counter before each call because the model mutates AX.
                 for (ushort counter = 0; counter != 0x0A; counter++)
                 {
+                    Ax = counter;
                     DispatchWordListPair(); Dbg($"082a pair{counter}");
                 }
                 Ax = 0x0A; // 00A41: the loop exits with AX = 0x0A

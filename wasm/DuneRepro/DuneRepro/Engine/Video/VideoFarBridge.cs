@@ -42,6 +42,7 @@
 //   0x44A8 -> 1CFC:017B  CopyScratchToDisplay wrapper -> 1CFC:0A2E
 //                        [SEAMED — callers 0755/077B/9447; the 768-byte
 //                        Scratch->Display copy runs via MainLoop hook instead]
+//   0x4470 -> 1CFC:0151  SceneEffectDispatcher; effects 0x04 and 0x3A are ported.
 //   0x44AC -> 1CFC:017E  -> 1CFC:209D (music-player veneer)
 //                        [SEAMED — caller 4F15]
 //   0x4410 -> 1CFC:0109  Scroll-window clamp       -> 1CFC:156F
@@ -119,6 +120,13 @@ public sealed class VideoFarBridge
     /// for the framebuffer plane. EsStore resolves each store against the live
     /// ES exactly like the 8086's segment:offset math.</summary>
     private readonly EsStore _esStore;
+    // 1CFC:30D4 table indexed by CL; CL=9 branches to the midpoint handler.
+    private static readonly ushort[] Effect4StepWords =
+    {
+        0xB0EB, 0x0111, 0x0107, 0x0104, 0x0102, 0x0203,
+        0x0504, 0x0201, 0x0501, 0x0000, 0x0501, 0x0201,
+        0x0504, 0x0203, 0x0102, 0x0104, 0x0107, 0x0111
+    };
 
     /// <summary>
     /// Linear 20-bit address of an offset into the caller's ES segment — the
@@ -160,6 +168,7 @@ public sealed class VideoFarBridge
         scenes.RegisterFarHandler(0x4430, OnCopyFullFrame);
         scenes.RegisterFarHandler(0x4438, OnCopyFullFrame);
         scenes.RegisterFarHandler(0x4440, OnCopyFullFrame);
+        scenes.RegisterFarHandler(0x4470, OnSceneEffectDispatcher);
         scenes.RegisterFarHandler(0x443C, OnCopyStridedRows);
         scenes.RegisterFarHandler(0x4434, OnCopyStridedRows);
         scenes.RegisterFarHandler(0x4444, OnCopyStridedRows);
@@ -358,7 +367,7 @@ public sealed class VideoFarBridge
     {
         DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "OnScratchClear";
         HandlerCalls++;
-        Blitter.ScratchClear(Screen);
+        Blitter.ScratchClear(_esStore);
     }
 
     // 0x4454 -> 1CFC:013C — the target's empty stub.
@@ -470,6 +479,210 @@ public sealed class VideoFarBridge
         // heap forensics can correlate the 512-periodic corruption with its window.
         LastPresentSrc = $"src={srcSeg:X4} dst={dstSeg:X4} n={srcArr.Length} first8={Convert.ToHexString(srcArr, srcBase, Math.Min(8, srcArr.Length - srcBase))}";
         PresentCalls++;
+    }
+
+    // 0x4470 -> 1CFC:0151. The dispatcher normalizes AX to an even effect ID
+    // modulo 0x3E. Effect 0x04 interleaves the outgoing and incoming fields;
+    // effect 0x3A swaps row buffers and fades the palette through black.
+    private void OnSceneEffectDispatcher()
+    {
+        DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "OnSceneEffectDispatcher";
+        HandlerCalls++;
+        int effectId = _scenes.Ax & 0x00FE;
+        while (effectId >= 0x003E) effectId -= 0x003E;
+        if (effectId == 0x0004)
+        {
+            RunEffect4();
+            return;
+        }
+        if (effectId != 0x003A)
+        {
+            _scenes.Seam("SceneEffectDispatcher", (ushort)effectId);
+            return;
+        }
+
+        Blitter.SwapSceneRows(Globals);
+        Blitter.FadeScratchPaletteToBlack(Screen, Globals);
+        OnCopyFullFrame();
+        Blitter.BlendScratchPaletteTowardDisplay(Screen, Globals);
+    }
+
+    // 1CFC:3114..31C3 — the field-interleave transition copies the outgoing
+    // frame to the caller's buffer, then interleaves rows from that buffer and
+    // the incoming image. At CL=9 it switches source segments and scans the
+    // dirty palette runs (1CFC:30FE / 0AA4).
+    private void RunEffect4()
+    {
+        ushort outgoingSegment = _scenes.Si;
+        ushort incomingSegment = _scenes.Heap.DsSegment;
+        ushort displaySegment = _scenes.EsSeg;
+        bool directionFlag = Globals.DirectionFlag;
+
+        CopySegmentWords(displaySegment, 0, outgoingSegment, 0, 0x7D00, directionFlag);
+
+        ushort clearBoundary = Globals.Word0198;
+        ushort cx = (_scenes.Dx & 0x0080) != 0 ? (ushort)0x0101 : (ushort)0xFF11;
+        ushort sourceSegment = outgoingSegment;
+        while (true)
+        {
+            byte cl = (byte)cx;
+            if (cl == 9)
+            {
+                ushort clearOffset = clearBoundary;
+                StoreSegmentWords(displaySegment, ref clearOffset, 0x12C0, 0, directionFlag);
+                sourceSegment = incomingSegment;
+                Blitter.ScanRunsAndOutputDac(Screen, Globals);
+            }
+            else
+            {
+                RunEffect4InterleaveStep(sourceSegment, displaySegment,
+                    Effect4StepWords[cl], ref clearBoundary, directionFlag);
+            }
+
+            byte nextCl = unchecked((byte)(cl + (byte)(cx >> 8)));
+            cx = (ushort)((cx & 0xFF00) | nextCl);
+            if (nextCl == 0 || nextCl >= 0x11)
+            {
+                return;
+            }
+        }
+    }
+
+    // 1CFC:3151 — copy the table-selected paired rows, then clear the
+    // uncovered rows back to the transition's current boundary.
+    private void RunEffect4InterleaveStep(ushort sourceSegment, ushort displaySegment,
+        ushort stepWord, ref ushort clearBoundary, bool directionFlag)
+    {
+        ushort si = 0x7BC0;
+        ushort di = 0x7BC0;
+        ushort bp = 0x7D00;
+        ushort bx = 0x7D00;
+        ushort dx = 0x004C;
+        byte al = (byte)stepWord;
+        byte ah = (byte)(stepWord >> 8);
+
+        while (true)
+        {
+            dx = (ushort)(dx - 1);
+            if ((short)dx < 0)
+            {
+                break;
+            }
+
+            MoveSegmentWords(sourceSegment, ref si, displaySegment, ref di, 0x00A0, directionFlag);
+            (di, bp) = (bp, di);
+            (si, bx) = (bx, si);
+            MoveSegmentWords(sourceSegment, ref si, displaySegment, ref di, 0x00A0, directionFlag);
+            (di, bp) = (bp, di);
+            (si, bx) = (bx, si);
+
+            al = unchecked((byte)(al - 1));
+            if (al == 0)
+            {
+                byte dl = (byte)dx;
+                bool carry = dl < ah;
+                byte difference = unchecked((byte)(dl - ah));
+                dx = (ushort)((dx & 0xFF00) | difference);
+                if (carry || difference == 0)
+                {
+                    di = (ushort)(di - 0x0280);
+                    break;
+                }
+
+                do
+                {
+                    si = (ushort)(si - 0x0140);
+                    bx = (ushort)(bx + 0x0140);
+                    ah = unchecked((byte)(ah - 1));
+                } while (ah != 0);
+
+                al = (byte)stepWord;
+                ah = (byte)(stepWord >> 8);
+            }
+
+            si = (ushort)(si - 0x0280);
+            di = (ushort)(di - 0x0280);
+        }
+
+        ushort oldBoundary = clearBoundary;
+        clearBoundary = di;
+        bx = oldBoundary;
+        if ((short)bx > (short)di)
+        {
+            return;
+        }
+
+        while ((short)bx <= (short)di)
+        {
+            (bp, di) = (di, bp);
+            StoreSegmentWords(displaySegment, ref di, 0x00A0, 0, directionFlag);
+            (bp, di) = (di, bp);
+            StoreSegmentWords(displaySegment, ref di, 0x00A0, 0, directionFlag);
+            di = (ushort)(di - 0x0280);
+        }
+    }
+
+    private void CopySegmentWords(ushort sourceSegment, ushort sourceOffset,
+        ushort destinationSegment, ushort destinationOffset, ushort count, bool directionFlag)
+    {
+        MoveSegmentWords(sourceSegment, ref sourceOffset, destinationSegment,
+            ref destinationOffset, count, directionFlag);
+    }
+
+    private void MoveSegmentWords(ushort sourceSegment, ref ushort sourceOffset,
+        ushort destinationSegment, ref ushort destinationOffset, ushort count, bool directionFlag)
+    {
+        int delta = directionFlag ? -2 : 2;
+        for (int i = 0; i < count; i++)
+        {
+            ushort value = ReadSegmentWord(sourceSegment, sourceOffset);
+            WriteSegmentWord(destinationSegment, destinationOffset, value);
+            sourceOffset = (ushort)(sourceOffset + delta);
+            destinationOffset = (ushort)(destinationOffset + delta);
+        }
+    }
+
+    private void StoreSegmentWords(ushort segment, ref ushort offset, ushort count,
+        ushort value, bool directionFlag)
+    {
+        int delta = directionFlag ? -2 : 2;
+        for (int i = 0; i < count; i++)
+        {
+            WriteSegmentWord(segment, offset, value);
+            offset = (ushort)(offset + delta);
+        }
+    }
+
+    private ushort ReadSegmentWord(ushort segment, ushort offset)
+    {
+        int low = ReadSegmentByte(segment, offset);
+        int high = ReadSegmentByte(segment, (ushort)(offset + 1));
+        return (ushort)(low | (high << 8));
+    }
+
+    private void WriteSegmentWord(ushort segment, ushort offset, ushort value)
+    {
+        WriteSegmentByte(segment, offset, (byte)value);
+        WriteSegmentByte(segment, (ushort)(offset + 1), (byte)(value >> 8));
+    }
+
+    private byte ReadSegmentByte(ushort segment, ushort offset)
+    {
+        if (segment == 0xA000)
+        {
+            return Screen.Segment[offset];
+        }
+        return _heapSource[(((segment << 4) + offset) & 0xFFFFF)];
+    }
+
+    private void WriteSegmentByte(ushort segment, ushort offset, byte value)
+    {
+        if (segment == 0xA000)
+        {
+            Screen.Segment[offset] = value;
+            return;
+        }
+        _heapSource[(((segment << 4) + offset) & 0xFFFFF)] = value;
     }
 
     // 0x443C -> 1CFC:012A — copy BX/DX-anchored strided rows into the screen.

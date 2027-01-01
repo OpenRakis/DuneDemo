@@ -34,10 +34,16 @@ replica of the target `DUNEDEM.EXE` (SHA256 `5acf35ec9ca478783f7e3a8278140082cb2
 | Rebuild inventory / glossary | `python tools\build_re_inventory.py` → `tools\re_inventory.db`; `python tools\build_glossary.py` → `docs\re\GLOSSARY.md` |
 | Regenerate ASM from binary | `python tools\nasmgen.py` → raw `zone_NN.asm` tiles → `python tools\semanticize.py` + `tools\annotations\zone_NN.py` → maintained semantic sources |
 | Build the DuneRepro port | `dotnet build wasm\DuneRepro\DuneRepro.slnx` |
+| Publish the browser app | `dotnet publish wasm\DuneRepro\DuneRepro.Browser -c Release -o publish` (GitHub Pages site root: `publish\wwwroot`) |
+| Check scene/script dispatch (single focused check) | `python -X utf8 wasm\tools\verify_scene_script_dispatch.py` |
+| Check SQZ decoding | `dotnet run --project wasm\tools\sqzcheck -c Release`, then `python -X utf8 wasm\tools\compare_sqz.py` |
+| Capture browser telemetry/screenshot | `node wasm\tools\capture\visprobe.mjs [url] [waitMs]` |
 | Start the oracle | `python wasm\tools\capture\restart_oracle_py.py` — kills old oracle/Chrome, launches Spice86 on the target with `--McpHttpPort 3778` (no EMS/XMS tokens), waits for `/health`, resumes via MCP |
 
-There is no test framework and no lint config; the byte-exact check in `build.bat` and
-`tools\verify_re_docs.py` are the only automated gates. The generated
+There is no conventional unit-test project or lint config. Run focused checks individually;
+the dispatch checker above is a single targeted regression check. Other useful checks include
+the byte-exact build, documentation coverage, and SQZ decoder comparison. There is no general
+`dotnet test` or lint command. The generated
 `A43A6F7F…\GeneratedProject\Spice86.Generated.csproj` (net10.0) is a dotnet-build byproduct
 that is expected to fail against the NuGet `Spice86` 16.1.0 package (`GeneratedStackFrame`
 not found) — the generator comes from a newer Spice86 master than the published package.
@@ -50,6 +56,12 @@ not found) — the generator comes from a newer Spice86 master than the publishe
   1CFC:0100–017B; **209E** = 9-voice AdLib/OPL2 module player reached through four far
   pointers at 209E:0100–010C. F000-segment BIOS handlers are provided by the Spice86
   emulator, not the demo; the demo installs its own INT 1Ch hook (`TimerIrqHandler`, 017E:B300).
+- **Managed rendering path.** `SceneSystem` and the resource/set runtime feed the shared
+  `VideoFarBridge`/`Blitter` path. `VgaScreen` holds the full 64 KiB `A000` segment: packed
+  320x200 palette-index pixels in `A000:0000–A000:F9FF`, the demo's video-tail scratch region in
+  `A000:FA00–A000:FFFF`, and a 256-entry, 6-bit-per-channel DAC palette. Desktop and browser
+  frontends present this shared screen state; visual fixes belong in the asset, palette,
+  blitter, or presentation path that first diverges, not in a parallel renderer.
 - **File-offset mapping.** For the 017E segment, file offset = 0x200 + segment offset. Each
   `asm-re\NN_tile.asm` covers one contiguous file-offset-aligned range (its `org` equals its
   first file offset), and concatenating them in `order.txt` order reproduces the target exactly.
@@ -74,6 +86,12 @@ not found) — the generator comes from a newer Spice86 master than the publishe
 - **Inline comments:** `; SSSS:OOOO  (bytes)` per instruction, as in `asm-re\0D50.asm`.
 - **Docs symbols:** `unknown_<segment>_<offset>_<linear>` (linear = segment*16 + offset);
   addresses in comments and `FailAsUntested` messages are segment:offset.
+- **Address notes and 16-bit behavior:** write target addresses as `SSSS:OOOO` (for example,
+  `017E:0915`), not EXE file offsets or linear addresses. DOS loads `DUNEDEM` consistently with
+  main code segment `017E`; do not rebase addresses between runs. Use the live oracle's
+  segment:offset state. Preserve 16-bit register widths, segment selection, offset wrap, and
+  relevant flags. Check live code/data before trusting static bytes when runtime writes or
+  self-modification could change them.
 - **Spice86 generated overrides:** `partial class CfgGeneratedOverrides` in namespace
   `Spice86.Generated`; each emulated function is a `virtual Action` using
   `NearCall`/`FarCall`/`CheckExternalEvents`; untested paths throw `FailAsUntested`.
@@ -98,3 +116,28 @@ not found) — the generator comes from a newer Spice86 master than the publishe
   one to reuse or extend (`mcpcompare\mcpcall.py` = MCP client on port 3777,
   `capture\restart_oracle_py.py` / `resume_oracle.py` = oracle lifecycle,
   `capture\visprobe.mjs` = wasm page probe, `kill_chrome.py`).
+
+## Next focus: visual rendering fidelity
+
+The scene/script dispatch work is pushed in commit `1cbb24f`. Stored W1/W4 targets are
+covered, and the latest rebuilt browser run reported `unhandledW1=0` while progressing through
+later passes. The demo intentionally runs forever; use bounded capture windows and matching
+scene/frame checkpoints rather than expecting process exit. That run did not establish visual
+parity: the browser screenshot step timed out waiting for fonts, so compare pixels before
+claiming a visual fix.
+
+For the next task, focus only on visual output:
+
+1. Compare oracle and WASM framebuffer/palette state at the same scene and frame; identify the
+   first concrete mismatch.
+2. Fix the source of that mismatch (palette/DAC state, asset conversion, draw or mask behavior,
+   clipping, transparency, stride, 16-bit offset wrap, or presentation), preserving behavior
+   that already matches.
+3. Use the existing capture/compare tools in `wasm\tools\capture\` (`render_oracle_fb.py`,
+   `render_repro_secs.py`, `render_frames.py`, `render_pairs.py`) and existing oracle clients.
+   Read the selected launcher for its MCP port and process effects; ports vary and some
+   launchers terminate existing Spice86/Chrome processes. Report the scenes/frames actually
+   compared. A successful build alone is not evidence of visual parity.
+
+Do not add CPU/emulator functionality for this task; the only emulated hardware in scope is the
+OPL3FM chip. Leave already-matching VGA/blitter behavior intact.

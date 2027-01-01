@@ -3,15 +3,18 @@
 // This is the capture path that works headless: headless Chrome never
 // composites the Avalonia canvas, so screenshots are blank; the console
 // channel is reliable.
-// Usage: node framegrab.mjs <url> [durationSec] [outDir]
+// Usage: node framegrab.mjs <url> [durationSec] [outDir] [--single]
+//   --single writes only the latest engine frame observed during the window.
 import { chromium } from 'playwright-core';
 import { existsSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { PNG } from 'pngjs';
 
-const url = process.argv[2] ?? 'http://127.0.0.1:56967/';
-const durationSec = Number(process.argv[3] ?? 120);
-const outDir = process.argv[4] ?? 'C:\\Users\\noalm\\source\\repos\\DuneDemo\\logs\\captures\\wasm-frame';
+const args = process.argv.slice(2).filter(arg => arg !== '--single');
+const single = process.argv.includes('--single');
+const url = args[0] ?? 'http://127.0.0.1:56967/';
+const durationSec = Number(args[1] ?? 120);
+const outDir = args[2] ?? 'C:\\Users\\noalm\\source\\repos\\DuneDemo\\logs\\captures\\wasm-frame';
 if (existsSync(outDir)) rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
 
@@ -20,11 +23,13 @@ const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbo
 const page = await browser.newPage();
 page.on('pageerror', e => console.log('[pageerror]', String(e).slice(0, 200)));
 const seen = new Map();
+let latest = null;
 page.on('console', m => {
   const mt = /^\[frame\] t=(\d+) ([A-Za-z0-9+/=]*)$/.exec(m.text());
   if (!mt) return;
   const sec = Number(mt[1]);
   const b64 = mt[2];
+  if (single) { latest = { sec, b64 }; return; }
   if (!b64 || seen.has(sec)) return;
   seen.set(sec, b64);
 });
@@ -33,8 +38,10 @@ await page.waitForTimeout(durationSec * 1000);
 await browser.close();
 
 const idx = [];
-for (const sec of [...seen.keys()].sort((a, b) => a - b)) {
-  const raw = Buffer.from(seen.get(sec), 'base64');
+const frames = single ? (latest ? [latest] : []) :
+  [...seen].map(([sec, b64]) => ({ sec, b64 })).sort((a, b) => a.sec - b.sec);
+for (const { sec, b64 } of frames) {
+  const raw = Buffer.from(b64, 'base64');
   if (raw.length !== 320 * 200 * 3) { console.log('skip t=' + sec + ' len=' + raw.length); continue; }
   const png = new PNG({ width: 320, height: 200 });
   for (let i = 0, o = 0; i < raw.length; i += 3, o += 4) {

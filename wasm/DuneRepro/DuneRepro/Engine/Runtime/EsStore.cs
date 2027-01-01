@@ -51,4 +51,19 @@ public sealed class EsStore
         if (es == 0xA000) { _screen.Segment[o] = (byte)value; VgaScreen.RecordFbWrite(Who, value); }
         else { _heap[((es << 4) + o) & 0xFFFFF] = (byte)value; if (Who != "?") RecordEsHeap(Who, es, value); }
     }
+
+    public void Clear(ushort length)
+    {
+        int es = _esSeg() & 0xFFFF;
+        if (es == 0xA000)
+        {
+            Array.Clear(_screen.Segment, 0, length);
+            return;
+        }
+
+        int start = (es << 4) & 0xFFFFF;
+        int firstLength = Math.Min(length, _heap.Length - start);
+        Array.Clear(_heap, start, firstLength);
+        if (firstLength < length) Array.Clear(_heap, 0, length - firstLength);
+    }
 }

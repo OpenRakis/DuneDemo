@@ -462,16 +462,17 @@ public sealed partial class SceneSystem
         SceneSystem.HotSpot = "DriverSequence944D";
         CountFamily("944D");
         Ds.B(0x60AF, 0x80);                 // 944D: mov byte [60AF],0x80
-        ushort savedAx = Ax, savedDx = Dx;    // 9452-9453: push AX; push DX
+        ushort savedAx = w3, savedDx = Dx;    // 07A0 passes W3 in AX; 9452-9453 save it
         Ax = w3;                              // the W3 word rides AX (set at the 07A0 call site)
         Dispatch93F9(0x121C);              // 9454: call 0x93F9 — BP=0x121C; case 0x121C is a clean no-op
         Dx = savedDx; Ax = savedAx;          // 9457-9458: pop DX; pop AX — the caller's values survive
         Si = Ds.W(0x5FF4);              // 945A: mov SI,[5FF4]
         EsSeg = Ds.W(0x5FEE);           // 945E: mov ES,[5FEE]
-        // 9462: mov DS,[5FEC] — DS swap invisible (946E pop DS restores it)
+        ushort savedDs = Heap.DsSegment;
+        Heap.DsSegment = Ds.W(0x5FEC); // 9462: mov DS,[5FEC]
         Bp = 0x54BF;                            // 9466: mov BP,0x54BF
-        FarCall(0x4470);                            // 9469: call far SS:[4470] — unregistered → auto-seam
-        // 946E: pop DS — invisible
+        FarCall(0x4470);                            // 9469: call far SS:[4470] — SceneEffectDispatcher
+        Heap.DsSegment = savedDs; // 946E: pop DS
         DriverCall9826();                      // 946F: call 0x9826 — heap-window→FB full-frame present
         FarCall(0x4484);                            // 9472: call far [4484] — registered → ScanRunsAndOutputDac
         Ds.B(0x60AF, 0);                  // 9476: mov byte [60AF],0

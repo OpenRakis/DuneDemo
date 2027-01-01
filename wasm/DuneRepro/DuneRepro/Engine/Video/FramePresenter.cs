@@ -5,9 +5,7 @@
 // on the running target reports Mode=Packed, 320x200, BitsPerPixel=8,
 // BufferSize=64000): every framebuffer byte is an index into the 256-entry DAC
 // palette; the DAC stores 6 bits per channel (0..63). The 8-bit RGB expansion
-// here is the standard v8 = (v6*255 + 31)/63 mapping (0->0, 63->255,
-// monotonic), which is what real VGA hardware's 6-bit DACs produce when
-// displayed on an 8-bit surface.
+// here replicates the upper two bits: (v6 << 2) | (v6 >> 4).
 //
 // The presenter is a pure observer of <see cref="VgaScreen"/>: the demo's loop
 // thread mutates the framebuffer while a display thread copies it, so torn
@@ -27,7 +25,7 @@ public sealed class FramePresenter
         _screen = screen;
         for (int v = 0; v < 64; v++)
         {
-            _lut64[v] = (byte)((v * 255 + 31) / 63);
+            _lut64[v] = (byte)((v << 2) | (v >> 4));
         }
         _bgra = new byte[VgaScreen.Width * VgaScreen.Height * 4];
     }

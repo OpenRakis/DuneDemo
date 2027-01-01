@@ -220,9 +220,12 @@ function's entry. FarCall/NearCall targets are given as 1CFC:offset.
   `ScreenOffsetFromCoords` (0B99), `CopySceneBufferFull` (20F8),
   `WaitVsyncPace`-family (09E7 / 20EA), `FramePacingGate` (217F), `ExpandBy8` (2E2E→
   2E44), `TableBlitExpand4x` (2DF6), `TableBlitExpand2x` (2DBE), `WaitFramePacing3`
-  (20D4), `InterleaveMirrorField` (3115), `WaitFramePacing5` (209F). Effects operate
-  on the ES:0x05B4 scratch (0x180 words per row-block), push through
-  `WriteDacPixels` (0AE8), and are gated on vsync.
+  (20D4), and `WaitFramePacing5` (209F). The live jump-table entry for effect ID
+  0x04 is 1CFC:3114: it copies the outgoing A000 frame to the SI segment, then
+  interleaves paired rows from that buffer and the incoming DS segment. At CL=9,
+  it clears 0x12C0 words at CS:[30FC], switches DS to the caller's original DS,
+  and calls 0AA4 to scan dirty palette runs. See the note on the generated 3115
+  boundary below; the current live path was observed at cursor 057B.
 - Inputs/outputs: AX = effect id; SI/DS/ES = scene buffer segments; mutates globals 2097/2099/209B/230F/2311.
 - Callers/callees: 017E.2; callees as listed.
 - Untested paths: FailAsUntested for unmodeled jump-table targets (the table is read
@@ -624,19 +627,26 @@ function's entry. FarCall/NearCall targets are given as 1CFC:offset.
 - Callers/callees: 2DBE; epilogue 2E84.
 - Confidence: medium.
 
-### unknown_1CFC_3115_200D5 — candidate name: `InterleaveMirrorField`
-- Address: 1CFC:3115 (linear 0x200D5). No `_Asm` wrapper.
-- What it is: Two-mode field operation: if CL==9 it first zeroes 0x12C0 words at
-  `Word30C0` and calls `ScanRunsAndOutputDac` (0A98) with `DS = Word2099`; otherwise
-  it performs an interleaving copy: DL groups of 0x50 dwords (80 pixels) are copied
-  between the 0x7BC0/0x7D00 ping-pong areas with SI/DI swapped each group (a
-  de-interlace/mirror of a 320-wide field), then clears the leftover rows to zero and
-  publishes the new end offset into `Word30C0`.
-- Purpose: Likely prepares or restores a mirrored/interleaved field for a wipe or
-  dissolve effect.
-- Callers/callees: SceneEffectDispatcher; callee 0A98.
-- Untested paths: none observed.
-- Confidence: low — the exact visual effect needs runtime observation.
+### unknown_1CFC_3115_200D5 — generated boundary is misaligned for the live effect-4 path
+- Address: 1CFC:3115 (linear 0x200D5), the second byte of the live near-call
+  instruction at 1CFC:3114 (`E8 39 F0`); it is not an instruction boundary on
+  the observed dispatcher path. The generated override's `unknown_1CFC_3115`
+  body is not reliable ground truth for effect ID 0x04.
+- Live effect entry: 1CFC:3114 copies 0x7D00 words from ES:0 to the SI segment,
+  sets CS:[30FC] from CS:[0198], then processes CL from 0x11 down to 1 (or
+  from 1 through 0x10 when DL is negative). The step word is read from
+  CS:[30D4 + 2*CL].
+- Live helper: 1CFC:3151 copies paired 0xA0-word rows between source offsets
+  0x7BC0 and 0x7D00, stepping by 0x0280. It clears uncovered rows and updates
+  CS:[30FC]. CL==9 instead enters 1CFC:30FE, clears 0x12C0 words from the
+  current boundary, switches DS to the caller's original DS, and calls 1CFC:0AA4.
+- Observed result: the effect transforms the Virgin Games frame into CRYO at
+  script cursor 0x057B; its A000 framebuffer matches the Oracle capture exactly
+  at the effect return and after the caller's full-frame present.
+- Callers/callees: 1CFC:0151 effect ID 0x04; callees 2150, 3151, 20F7, 30FE,
+  and 0AA4.
+- Confidence: high for the observed positive-DL path; the negative-DL branch is
+  decoded from live instructions but has not been visually checkpointed.
 
 ---
 

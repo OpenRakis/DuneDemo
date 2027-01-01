@@ -11,6 +11,7 @@
 namespace DuneRepro.Engine.Video;
 
 using System;
+using DuneRepro.Engine.Runtime;
 
 public static class Blitter
 {
@@ -67,14 +68,14 @@ public static class Blitter
     }
 
     /// <summary>1CFC:1630 ScratchClear — clears the 0xFA00-byte (64000) region
-    /// at ES:0, i.e. the whole mode-13h framebuffer. Original body:
+    /// at ES:0. Original body:
     /// push AX; push CX; push DI; DI=0; AX=0; CX=0x7D00; rep stosw;
     /// pop DI; pop CX; pop AX; ret far. (0x7D00 words = 0xFA00 bytes.)</summary>
-    public static void ScratchClear(VgaScreen screen)
+    public static void ScratchClear(EsStore esStore)
     {
         DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "ScratchClear";
         ScratchClearCalls++;
-        Array.Clear(screen.Framebuffer, 0, 0xFA00);
+        esStore.Clear(0xFA00);
     }
 
     /// <summary>DIAG (corruption hunt): count of full-FB clears (per-scene vs per-iteration).</summary>
@@ -415,6 +416,77 @@ public static class Blitter
         // WriteDacPixels source = Scratch[BX_entry..] (original pops DX=0x05B4+BX_entry),
         // count = converted CX, DAC index = BL = (BX_entry/3)&0xFF.
         WriteDacPixels(screen, g, g.Scratch, bxE, cxC, bxC & 0xFF);
+    }
+
+    /// <summary>1CFC:22E8 swaps the row buffers; 229D fades the old palette
+    /// to black, then 2207 blends it toward the incoming display palette. The
+    /// target processes entries 0..254 in 85-entry DAC writes over 22 passes.</summary>
+    public static void SwapSceneRows(CsGlobals g)
+    {
+        DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "SwapSceneRows";
+        for (int i = 0; i < g.Scratch.Length; i++)
+        {
+            byte oldScratch = g.Scratch[i];
+            g.Scratch[i] = g.Display[i];
+            g.Display[i] = oldScratch;
+        }
+    }
+
+    /// <summary>1CFC:229D: subtracts DH=3 from each scratch RGB byte, clamping
+    /// at zero, for DL=22 passes; each 85-color group is streamed to the DAC.</summary>
+    public static void FadeScratchPaletteToBlack(VgaScreen screen, CsGlobals g)
+    {
+        DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "FadeScratchPaletteToBlack";
+        const int passCount = 0x16;
+        const int colorsPerGroup = 0x55;
+        const int bytesPerGroup = 0xFF;
+
+        for (int remaining = passCount; remaining > 0; remaining--)
+        {
+            for (int paletteStart = 0; paletteStart < 0xFF; paletteStart += colorsPerGroup)
+            {
+                int sourceOffset = paletteStart * 3;
+                for (int i = 0; i < bytesPerGroup; i++)
+                {
+                    int value = g.Scratch[sourceOffset + i] - 3;
+                    g.Scratch[sourceOffset + i] = value < 0 ? (byte)0 : (byte)value;
+                }
+                WriteDacPixels(screen, g, g.Scratch, sourceOffset, colorsPerGroup, paletteStart);
+            }
+        }
+    }
+
+    /// <summary>1CFC:2207: converges scratch toward display over 22 passes.
+    /// The unsigned delta is divided by three; a step is applied only when its
+    /// remaining distance fits the remaining passes, matching 2244-2248.</summary>
+    public static void BlendScratchPaletteTowardDisplay(VgaScreen screen, CsGlobals g)
+    {
+        DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "BlendScratchPaletteTowardDisplay";
+        const int passCount = 0x16;
+        const int colorsPerGroup = 0x55;
+        const int bytesPerGroup = 0xFF;
+
+        for (int remaining = passCount; remaining > 0; remaining--)
+        {
+            for (int byteOffset = 0; byteOffset < 0x2FD; byteOffset += bytesPerGroup)
+            {
+                int paletteStart = byteOffset / 3;
+                for (int i = 0; i < bytesPerGroup; i++)
+                {
+                    int index = byteOffset + i;
+                    int difference = (g.Display[index] - g.Scratch[index]) & 0xFF;
+                    if (difference == 0) continue;
+
+                    int remainder = difference % 3;
+                    int distanceInPasses = (difference / 3) + (remainder == 0 ? 0 : 1);
+                    if (distanceInPasses < remaining) continue;
+
+                    int step = remainder == 0 ? 3 : remainder;
+                    g.Scratch[index] = (byte)((g.Scratch[index] + step) & 0xFF);
+                }
+                WriteDacPixels(screen, g, g.Scratch, byteOffset, colorsPerGroup, paletteStart);
+            }
+        }
     }
 
     // =====================================================================

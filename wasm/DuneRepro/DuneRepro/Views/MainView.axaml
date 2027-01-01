@@ -20,6 +20,7 @@
          status/listing text. Diagnostics go to the console (Console.WriteLine
          in MainViewModel; cdpcheck.mjs streams console breadcrumbs). -->
     <Image x:Name="VideoImage" Grid.Row="0" Stretch="Uniform"
+           RenderOptions.BitmapInterpolationMode="None"
            HorizontalAlignment="Center" VerticalAlignment="Center"/>
   </Grid>
 </UserControl>
