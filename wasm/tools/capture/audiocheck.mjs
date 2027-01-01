@@ -12,14 +12,16 @@ const out = process.argv[4] ?? null;
 
 const candidates = [
   process.env.CHROME_PATH,
-  'C:\\Users\\noalm\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1223\\chrome-headless-shell-win64\\chrome-headless-shell.exe',
   'C:\\Users\\noalm\\AppData\\Local\\ms-playwright\\chromium-1223\\chrome-win64\\chrome.exe',
+  'C:\\Users\\noalm\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1223\\chrome-headless-shell-win64\\chrome-headless-shell.exe',
 ].filter(Boolean);
 const executablePath = candidates.find(p => existsSync(p));
 if (!executablePath) { console.error('No chromium found. Set CHROME_PATH.'); process.exit(2); }
 
-const browser = await chromium.launch({
+const browser = await // User directive: Chrome is ALWAYS visible (headed).
+chromium.launch({
   executablePath,
+  headless: false,
   args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'],
 });
 const page = await browser.newPage({ viewport: { width: 640, height: 400 } });

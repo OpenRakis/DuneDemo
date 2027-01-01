@@ -1,12 +1,14 @@
 """Minimal Spice86 MCP client: one keep-alive connection per call.
 
 Usage: python mcp_call.py <tool_name> '<json args>'
+Port override: set DUNE_MCP_PORT (default 3778).
 """
 import http.client
 import json
+import os
 import sys
 
-HOST, PORT = "localhost", 3778
+HOST, PORT = "localhost", int(os.environ.get("DUNE_MCP_PORT", "3778"))
 
 
 def send(conn, body, expect_response=True):
@@ -49,4 +51,4 @@ elif "error" in r:
 else:
     sc = r.get("result", {}).get("structuredContent")
     print(json.dumps(sc if sc is not None else r.get("result"),
-                     indent=1)[:8000])
+                     indent=1)[:int(os.environ.get("DUNE_MCP_MAX", "8000"))])

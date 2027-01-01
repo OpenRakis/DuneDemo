@@ -12,6 +12,7 @@ from mcp_oracle import Oracle  # noqa: E402
 
 port = sys.argv[2] if len(sys.argv) > 2 else "3778"
 want = int(sys.argv[1]) if len(sys.argv) > 1 else 40
+duration = int(sys.argv[3]) if len(sys.argv) > 3 else 120
 
 o = Oracle(f"http://localhost:{port}/mcp")
 addr = 0xA0000
@@ -20,7 +21,7 @@ print("bp:", r)
 hist = collections.Counter()
 samples = 0
 t0 = time.time()
-while samples < want and time.time() - t0 < 120:
+while samples < want and time.time() - t0 < duration:
     st = o.call("pause_emulator")
     msg = st.get("Message", "") if isinstance(st, dict) else str(st)
     # pause returns 'Already paused' when it hit, 'Paused' when it was running

@@ -7,7 +7,7 @@ const url = process.argv[2] ?? 'http://127.0.0.1:56967/';
 const waitMs = Number(process.argv[3] ?? 15000);
 const out = process.argv[4] ?? 'C:\\Users\\noalm\\source\\repos\\DuneDemo\\bldout\\canvasgrab.png';
 const exe = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-features=IntensiveWakeUpThrottling,CalculateNativeWinOcclusion', '--headless=new', '--disable-gpu'] });
+const browser = await chromium.launch({ executablePath: exe, headless: false, args: ['--no-sandbox', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-features=IntensiveWakeUpThrottling,CalculateNativeWinOcclusion', '--disable-gpu'] });
 const page = await browser.newPage();
 page.on('pageerror', e => console.log('[pageerror]', String(e).slice(0, 200)));
 await page.goto(url, { waitUntil: 'load', timeout: 60000 });

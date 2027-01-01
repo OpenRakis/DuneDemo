@@ -28,8 +28,8 @@ const port = process.argv.slice(4).find(a => /^\d+$/.test(a)) ?? '9333';
 const candidates = [
   process.env.CHROME_PATH,
   'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-  'C:\\Users\\noalm\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1223\\chrome-headless-shell-win64\\chrome-headless-shell.exe',
   'C:\\Users\\noalm\\AppData\\Local\\ms-playwright\\chromium-1223\\chrome-win64\\chrome.exe',
+  'C:\\Users\\noalm\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1223\\chrome-headless-shell-win64\\chrome-headless-shell.exe',
 ].filter(Boolean);
 const chromePath = candidates.find(p => existsSync(p));
 if (!chromePath) { console.error('No chrome/chromium found. Set CHROME_PATH.'); process.exit(2); }

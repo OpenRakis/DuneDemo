@@ -12,7 +12,7 @@ const candidates = [
 ].filter(Boolean);
 const executablePath = candidates.find(p => existsSync(p));
 console.log('chrome:', executablePath);
-const browser = await chromium.launch({ executablePath, args: ['--no-sandbox', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-features=IntensiveWakeUpThrottling,CalculateNativeWinOcclusion', '--headless=new'] });
+const browser = await chromium.launch({ executablePath, headless: false, args: ['--no-sandbox', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-features=IntensiveWakeUpThrottling,CalculateNativeWinOcclusion'] });
 const page = await browser.newPage();
 page.on('console', m => { const t = m.text(); if (!t.includes('telem') && !t.includes('tick=')) console.log('[console]', m.type(), t.slice(0, 200)); });
 page.on('pageerror', e => console.log('[pageerror]', String(e).slice(0, 300)));

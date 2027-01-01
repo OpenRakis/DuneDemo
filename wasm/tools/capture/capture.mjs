@@ -21,7 +21,8 @@ if (!executablePath) {
   process.exit(2);
 }
 
-const browser = await chromium.launch({ executablePath, args: ['--no-sandbox'] });
+// User directive: Chrome is ALWAYS visible (headed).
+const browser = await chromium.launch({ executablePath, headless: false, args: ['--no-sandbox'] });
 const page = await browser.newPage({ viewport: { width, height } });
 const errors = [];
 page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });

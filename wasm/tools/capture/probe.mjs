@@ -13,7 +13,8 @@ const candidates = [
   'C:\\Users\\noalm\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1223\\chrome-headless-shell-win64\\chrome-headless-shell.exe',
 ].filter(Boolean);
 const executablePath = candidates.find(p => existsSync(p));
-const browser = await chromium.launch({ executablePath, args: ['--no-sandbox', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-features=IntensiveWakeUpThrottling,CalculateNativeWinOcclusion', '--headless=new'] });
+// User directive: Chrome is ALWAYS visible (headed).
+const browser = await chromium.launch({ executablePath, headless: false, args: ['--no-sandbox', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-features=IntensiveWakeUpThrottling,CalculateNativeWinOcclusion'] });
 const page = await browser.newPage();
 page.on('crash', () => console.log('[pagecrash] renderer crashed'));
 const cap = t => (t.length > 400 && t.includes('telem')) ? t : t.slice(0, 300);
