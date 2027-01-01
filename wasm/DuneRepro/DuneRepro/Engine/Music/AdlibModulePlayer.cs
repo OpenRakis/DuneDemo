@@ -152,22 +152,11 @@ public sealed partial class AdlibModulePlayer
 
     /// <summary>
     /// The OPL port-write sink. Invoked as (port, value) for every OUT the
-    /// driver performs: (0x388, index) then (0x389, value). Null = discard
-    /// (silent). The demo's driver only ever writes the AdLib ports through
-    /// the 08DC kernel, so this is the single point where the OPL chip sees
-    /// the driver.
+    /// driver performs: (0x388, index) then (0x389, value). The demo's driver
+    /// only writes the AdLib ports through the 08DC kernel, so this is the
+    /// single point where the OPL chip sees the driver.
     /// </summary>
-    private Action<int, int>? _oplPortWrite;
-
-    /// <summary>
-    /// Public seam for the OPL sink (see the <c>_oplPortWrite</c> field doc).
-    /// Set once at composition time; null = discard (silent).
-    /// </summary>
-    public Action<int, int>? OplPortWrite
-    {
-        get => _oplPortWrite;
-        set => _oplPortWrite = value;
-    }
+    private readonly Action<int, int> _oplPortWrite;
 
     /// <param name="duneAdlImage">The decoded DUNEADL.SQZ asset
     /// (AssetStore.Decoded["DUNEADL"], 2065 bytes). Provenance, verified
@@ -179,8 +168,11 @@ public sealed partial class AdlibModulePlayer
     /// (AssetStore.Decoded["WORMINTR"], 25,956 bytes): the AdLib module data
     /// the sequencer walks (header words at 0x02.., instrument table via
     /// 0x116).</param>
-    public AdlibModulePlayer(byte[] duneAdlImage, byte[] moduleImage)
+    public AdlibModulePlayer(byte[] duneAdlImage, byte[] moduleImage, Action<int, int> oplPortWrite)
     {
+        ArgumentNullException.ThrowIfNull(oplPortWrite);
+        _oplPortWrite = oplPortWrite;
+
         // The DUNEADL image covers segment offsets 0x100..0x910 (image index =
         // offset - 0x100). Seed the tables from it rather than hardcoding: a
         // wrong table then fails the harness against the live emulator instead
@@ -294,8 +286,8 @@ public sealed partial class AdlibModulePlayer
     private void WriteOplRegister(int index, int value)
     {
         // 08DC: out 0x388,AL (index) ... out 0x389,AL (value)
-        _oplPortWrite?.Invoke(0x388, index & 0xFF);
-        _oplPortWrite?.Invoke(0x389, value & 0xFF);
+        _oplPortWrite(0x388, index & 0xFF);
+        _oplPortWrite(0x389, value & 0xFF);
     }
 
     // ------------------------------------------------------------------

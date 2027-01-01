@@ -76,8 +76,7 @@ public static class AssetStore
     /// <summary>Telemetry: every name the loader family asked OpenRaw for,
     /// with a hit/miss count. Keys are as requested (case-insensitive); the
     /// value is the request count, negatives flag misses (count * -1). Used by
-    /// the oplsink harness to diff the model's requested-name set against the
-    /// oracle exec-BP capture.</summary>
+    /// loader verification and diagnostics.</summary>
     public static readonly Dictionary<string, int> OpenRawRequests = new(StringComparer.OrdinalIgnoreCase);
 
     public static byte[]? OpenRaw(string path)

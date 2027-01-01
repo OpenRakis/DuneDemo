@@ -1,4 +1,4 @@
-// OplSinkAdapter — the desktop OPL3 sink (plan step 2A).
+// OplSinkAdapter — bridge from the demo's OPL port writes to Opl3Fm and audio output.
 //
 // Composes the real audio backend stack so the demo's AdLib output is
 // audible on the host:
@@ -8,7 +8,8 @@
 //            (0x388 latches the register address, 0x389 writes data —
 //            exactly the target's `out 0x388,dx; out 0x389,al` pair)
 //        -> Opl3Fm.AudioCallback (mixer thread pull) -> Nuked OPL3 chip
-//        -> SoftwareMixer -> CrossPlatformAudioPlayer -> WASAPI backend.
+//        -> SoftwareMixer -> AudioPlayerFactory -> host audio backend
+//            (Web Audio in browser, SDL/WASAPI on desktop).
 //
 // Chip model: OplMode.Opl3, per the settled decision — the SB PRO 2 real
 // hardware carries the OPL3 (YMF262), the Spice86 CLI default is OplMode.Opl3
@@ -54,8 +55,8 @@ public sealed class OplSinkAdapter : IDisposable
     private readonly RealTimeClock _clock;
 
     /// <param name="realBackend">
-    /// true  — <see cref="AudioEngine.CrossPlatform"/> (Windows: WASAPI via
-    ///         SdlWindowsBackend): audible output.
+    /// true  — <see cref="AudioEngine.CrossPlatform"/> (Web Audio in browser,
+    ///         SDL/WASAPI on desktop): audible output.
     /// false — <see cref="AudioEngine.Dummy"/>: silent, used by headless
     ///         verification harnesses that only need the write stream.
     /// </param>

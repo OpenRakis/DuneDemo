@@ -1,14 +1,13 @@
 // Boundary shims for the audio assembly.
 //
-// Scope rule for this project: the ONLY imported (as-is) sources are the OPL
-// device code (Spice86 Emulator\Devices\Sound subset) and the Spice86.Audio
-// project - see ..\tools\copy_audio_sources.py. CPU State, the I/O port
-// dispatcher infrastructure, the emulated clock, the pause handler and the CLI
-// runtime options are OUT of scope (this project does no CPU / PIC / PIT / VM
-// emulation). The copied device code still references those types by name, so
-// this file provides the minimal contract-only shims, in the same namespaces,
-// that let the copied files compile UNMODIFIED. Nothing here emulates anything:
-// the shims are inert signatures / inert routing.
+// This project keeps the OPL device code (Spice86 Emulator\Devices\Sound
+// subset) local and uses the Spice86.Audio package for output backends.
+// CPU State, the I/O port dispatcher infrastructure, the emulated clock, the
+// pause handler and CLI runtime options are OUT of scope (this project does no
+// CPU / PIC / PIT / VM emulation). The local device code still references those
+// types by name, so this file provides minimal contract-only shims in the same
+// namespaces. Nothing here emulates anything: the shims are inert signatures
+// or port routing.
 //
 // The Spice86 cfgcpu port attributes (PortWrapperAttribute and its BitWidth /
 // PortDirection enums) are NOT shimmed: they exist only for the cfgcpu stack,

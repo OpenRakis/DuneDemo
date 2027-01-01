@@ -9,6 +9,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Security.Cryptography;
 using System.Threading.Tasks;
+using DuneRepro.Engine.Audio;
+using DuneRepro.Engine.Music;
 using DuneRepro.Engine.Resources;
 using DuneRepro.Engine.Runtime;
 
@@ -78,7 +80,73 @@ internal static class Program
 
         Console.WriteLine($"\n{ok} ok, {fail} fail  (wrote {outDir})");
         int loaderFailures = await VerifyLoaderAssets();
-        return fail == 0 && loaderFailures == 0 ? 0 : 1;
+        int musicFailures = VerifyMusicOplWiring();
+        return fail == 0 && loaderFailures == 0 && musicFailures == 0 ? 0 : 1;
+    }
+
+    private static int VerifyMusicOplWiring()
+    {
+        byte[] player = AssetStore.Decoded["DUNEADL"];
+        byte[] module = AssetStore.Decoded["WORMINTR"];
+        int tableBase = module[0] | (module[1] << 8);
+        if (player.Length != 2065 || module.Length != 25956 ||
+            tableBase != 0x621C || tableBase + 21 * 40 != module.Length)
+        {
+            Console.WriteLine($"MUSIC ASSET DIFF: player={player.Length}, module={module.Length}, instrumentTable=0x{tableBase:X4}");
+            return 1;
+        }
+
+        using var sink = new OplSinkAdapter(realBackend: false);
+        var writes = new List<(int Port, int Value)>();
+        var music = MusicStack.FromLoadedAssets((port, value) =>
+        {
+            writes.Add((port, value));
+            sink.PortWrite(port, value);
+        });
+        music.StartMusic();
+
+        (int Port, int Value)[] expected =
+        {
+            (0x388, 0x01), (0x389, 0x20),
+            (0x388, 0xBD), (0x389, 0x00),
+            (0x388, 0x08), (0x389, 0x40),
+        };
+        if (writes.Count < expected.Length || (writes.Count & 1) != 0)
+        {
+            Console.WriteLine($"MUSIC OPL WRITE COUNT DIFF: got={writes.Count}, expected at least {expected.Length} even writes");
+            return 1;
+        }
+
+        for (int i = 0; i < writes.Count; i += 2)
+        {
+            if (writes[i].Port != 0x388 || writes[i + 1].Port != 0x389)
+            {
+                Console.WriteLine($"MUSIC OPL PAIR ORDER DIFF at {i / 2}: got ports=0x{writes[i].Port:X3}/0x{writes[i + 1].Port:X3}");
+                return 1;
+            }
+        }
+
+        for (int i = 0; i < expected.Length; i++)
+        {
+            if (writes[i] != expected[i])
+            {
+                Console.WriteLine($"MUSIC OPL WRITE DIFF at {i}: got=0x{writes[i].Port:X3}/0x{writes[i].Value:X2}, " +
+                                  $"expected=0x{expected[i].Port:X3}/0x{expected[i].Value:X2}");
+                return 1;
+            }
+        }
+
+        if (sink.Chip.RegisterCache[0x01] != 0x20 ||
+            sink.Chip.RegisterCache[0xBD] != 0x00 ||
+            sink.Chip.RegisterCache[0x08] != 0x40)
+        {
+            Console.WriteLine("MUSIC OPL CHIP DIFF: startup register values did not reach Opl3Fm");
+            return 1;
+        }
+
+        Console.WriteLine($"music OPL: DUNEADL={player.Length} bytes, WORMINTR={module.Length} bytes, " +
+                          $"{writes.Count / 2} ordered register pairs reached Opl3Fm");
+        return 0;
     }
 
     private static async Task<int> VerifyLoaderAssets()

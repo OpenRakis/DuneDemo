@@ -15,22 +15,9 @@ internal sealed partial class Program
         // sink (OplSinkAdapter -> SoftwareMixer -> AudioPlayerFactory ->
         // BrowserAudioPlayer). The JS side resumes the context on the first
         // trusted click/keydown/touchend, so no gesture wiring is needed here.
-        // Best-effort: if the browser blocks Web Audio (e.g. a strict CSP that
-        // also blocks data: module imports), the demo still runs silently.
-        try
-        {
-            // LatencyMs sizes the worklet ring buffer (BrowserAudioPlayer
-            // capacity). The single-threaded browser host writes in bursts
-            // whenever the UI thread is busy; a ring with only ~100 ms of
-            // headroom starves between bursts (audible underruns). 350 ms
-            // absorbs the busiest foreground gaps; the cost is latency, which
-            // nothing in this demo measures.
-            await BrowserAudio.InitializeAsync(new BrowserAudioOptions { LatencyMs = 350 });
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Browser audio unavailable, running silent: {ex}");
-        }
+        // LatencyMs sizes the worklet ring buffer. Browser audio is required:
+        // fail startup rather than run a success-shaped silent demo.
+        await BrowserAudio.InitializeAsync(new BrowserAudioOptions { LatencyMs = 350 });
 
         await BuildAvaloniaApp()
                 .WithInterFont()

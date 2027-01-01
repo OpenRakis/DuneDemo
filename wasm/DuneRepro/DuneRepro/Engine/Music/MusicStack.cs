@@ -23,15 +23,6 @@
 //     because neither 845D nor BA52 is ever called in the live demo (the
 //     music buffer arrives via the EMS manager; oracle-verified).
 //
-// The OPL chip itself (DuneRepro.Audio's Opl3Fm) needs the full audio-backend
-// stack (AudioRuntimeOptions/SoftwareMixer/emulated clock/port dispatcher),
-// which is deferred; until then the OPL sink is the injected `oplPortWrite`
-// Action (null = discard/silent). Wire it to a real OPL3Fm.WriteRegister when
-// the audio backend lands.
-//
-// Nothing instantiates MusicStack yet: the demo runtime composition root is
-// part of the deferred "full demo" work. This class is the seam it will use.
-
 using System;
 using DuneRepro.Engine.Core;
 using DuneRepro.Engine.Resources;
@@ -61,15 +52,14 @@ public sealed class MusicStack
     /// <param name="moduleImage">Decoded WORMINTR.SQZ (the AdLib module
     /// data, 25,956 bytes).</param>
     /// <param name="oplPortWrite">OPL port-write sink, invoked as
-    /// (port, value) with ports 0x388/0x389. Null = discard (silent).</param>
-    public MusicStack(byte[] duneAdlImage, byte[] moduleImage, Action<int, int>? oplPortWrite = null)
+    /// (port, value) with ports 0x388/0x389.</param>
+    public MusicStack(byte[] duneAdlImage, byte[] moduleImage, Action<int, int> oplPortWrite)
     {
+        ArgumentNullException.ThrowIfNull(oplPortWrite);
         Chain = new PitTimerChain();
         Random = new DemoRandom();
         Control = new MusicControl(Chain, Random);
-        Player = new AdlibModulePlayer(duneAdlImage, moduleImage);
-
-        Player.OplPortWrite = oplPortWrite;
+        Player = new AdlibModulePlayer(duneAdlImage, moduleImage, oplPortWrite);
 
         // Fixed target wiring (see MusicControl's ctor comment): the INT 08
         // handler calls 209E:035C every tick; MusicControl already routed
@@ -89,9 +79,10 @@ public sealed class MusicStack
     /// <summary>Convenience factory: builds the stack from the loaded
     /// DUNEADL/WORMINTR assets. Call after <see cref="AssetStore.LoadAsync"/>
     /// has completed.</summary>
-    /// <param name="oplPortWrite">OPL port-write sink (null = silent).</param>
-    public static MusicStack FromLoadedAssets(Action<int, int>? oplPortWrite = null)
+    /// <param name="oplPortWrite">OPL port-write sink.</param>
+    public static MusicStack FromLoadedAssets(Action<int, int> oplPortWrite)
     {
+        ArgumentNullException.ThrowIfNull(oplPortWrite);
         var decoded = AssetStore.Decoded;
         if (!decoded.TryGetValue("DUNEADL", out var duneAdl) ||
             !decoded.TryGetValue("WORMINTR", out var module))
@@ -106,7 +97,7 @@ public sealed class MusicStack
 
     /// <summary>The 209E:02A8 InstallMusic veneer (OPL register init
     /// 0x01&lt;-0x20, 0xBD&lt;-0x00, 0x08&lt;-0x40, then QueryStatus).
-    /// The deferred demo runtime calls this once at startup.</summary>
+    /// DemoRuntime calls this once at startup.</summary>
     public void StartMusic() => Player.InstallMusic();
 
     /// <summary>DS:0x197-equivalent player status byte (ReadPlayerStatus),

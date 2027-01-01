@@ -35,8 +35,7 @@
 //     (step 2C).
 //   * Deterministic mode for A/B tests: do not call Start(); drive
 //     StepTicks(n) from the test instead — fixed tick counts, no wall clock
-//     involved (this is what the oplsink/mcpcompare stream harnesses use,
-//     directly against Chain.Tick).
+//     involved (used by deterministic stream verification against Chain.Tick).
 using System;
 using System.Runtime.InteropServices;
 using System.Threading;
