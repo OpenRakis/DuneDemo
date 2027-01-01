@@ -603,9 +603,11 @@ public sealed partial class SceneSystem
         SceneSystem.HotSpot = "RefreshSceneContent7B9E";
         CountFamily("7B9E");
         SetFlag11D3_4232();          // 7B9E: call 0x4232 — ported (SceneCascade.cs)
-        if (Ds.W(0x53E2) == 0xFFFF) return; // 7BA1-7BA7: cmp AX,0xFFFF; je 0x7BD3 (bare ret)
+        Ax = Ds.W(0x53E2);             // 7BA1: mov AX,word ptr DS:[53E2] — target loads the score into AX;
+                                        // this AX (NOT residual) is the glyph-mapping input fed to 76FB at 7BA9.
+        if (Ax == 0xFFFF) return;       // 7BA4-7BA7: cmp AX,0xFFFF; je 0x7BD3 (bare ret)
         CursorScoreUpdate76FB();       // 7BA9: call 0x76FB — ported (SceneCursor.cs)
-        CursorRefresh7CB9();       // 7BAC: call 0x7CB9 — ported (SceneCursor.cs)
+        CursorRefresh7CB9();            // 7BAC: call 0x7CB9 — ported (SceneCursor.cs)
         if (Ds.W(0x53DC) != 0)             // 7BAF: cmp word [53DC],0
         {
             Si = 0x33DB;                        // 7BB6: mov SI,0x33DB

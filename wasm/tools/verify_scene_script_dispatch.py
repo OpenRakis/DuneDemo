@@ -100,9 +100,24 @@ for phase, next_phase, dispatch, phase_update in (
     if any(position < 0 for position in positions) or positions != sorted(positions):
         fail(f"{phase} no longer defers browser yields until dispatch state is saved")
 
+# Regression: 017E:7BA1 loads the cursor score into AX (mov AX,word ptr DS:[53E2],
+# oracle-verified A1E253) and that exact AX — not a residual value — feeds the glyph
+# mapping call at 7BA9. Before this fix the residual Ax made 76FB treat the score as
+# a resource id, so the WASM side requested frm1.sqz (ids 0x10..0x12, never opened by
+# the target) and froze at t~103.7 s. Keep the load before the 0xFFFF guard.
+driver_seams_source = (RUNTIME / "DriverSeams.cs").read_text(encoding="utf-8-sig")
+load_pos = driver_seams_source.find("Ax = Ds.W(0x53E2);")
+guard_pos = driver_seams_source.find("if (Ax == 0xFFFF) return;")
+call_pos = driver_seams_source.find("CursorScoreUpdate76FB();")
+if load_pos < 0 or guard_pos < 0 or call_pos < 0 or not (load_pos < guard_pos < call_pos):
+    fail(
+        "017E:7BA1 frm regression: RefreshSceneContent7B9E must load Ax = Ds.W(0x53E2) "
+        "before the Ax==0xFFFF guard and CursorScoreUpdate76FB() (residual-Ax bug requests frm1.sqz)"
+    )
+
 unique_w1 = {words[index * 6 + 1] for index in range(passes)}
 unique_w4 = {words[index * 6 + 4] for index in range(passes)}
 print(
     f"OK: {passes} script passes, {len(unique_w1)} W1 targets, "
-    f"{len(unique_w4)} W4 targets; dispatch, bootstrap, and deferred-yield checks verified"
+    f"{len(unique_w4)} W4 targets; dispatch, bootstrap, deferred-yield, and 7BA1 frm checks verified"
 )

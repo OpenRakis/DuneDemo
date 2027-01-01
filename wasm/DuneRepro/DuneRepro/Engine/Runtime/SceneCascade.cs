@@ -771,10 +771,11 @@ public sealed partial class SceneSystem
                 case 0x48E2: Lcg48E2(); break;
                 default: Seam("202E", fn); break;  // 4678: call word near [202e]
             }
-            Ds.W(Di, Ax);                       // 467C: stosw — same constant Ax
+            Ds.W(Di, Ax);                       // 467C: stosw — the dispatch call's return value (target stores post-call AX here)
             Di = (ushort)(Di + 2);
             // 467D: jmp 469E — skips the dead 467F..469D block
             if (Di == 0x1F63) Di = 0x185B; // wrap into the table base
+            Ax = savedAx;                               // 048A8: pop ax — restore the caller's Ax EVERY iteration (the target's per-iteration push/pop pair around the dispatch call; without this the caller's `inc ax` countdown never advances)
             Cx = (ushort)(Cx - 1);
             if (Cx == 0) break;
         }
