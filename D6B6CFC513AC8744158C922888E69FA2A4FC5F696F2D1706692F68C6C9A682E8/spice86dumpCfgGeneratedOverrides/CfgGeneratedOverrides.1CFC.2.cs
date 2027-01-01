@@ -12,115 +12,6 @@ using System.Collections.Generic;
 namespace Spice86.Generated;
 
 public partial class CfgGeneratedOverrides {
-    /// <summary>Inputs: AX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DF. Outputs: ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DF. Changes: all.</summary>
-    public virtual Action unknown_1CFC_3151_20111() {
-        ushort count2 = 0;
-        ushort count3 = 0;
-        ushort index = 0;
-        ushort count = 0;
-        CheckExternalEvents(cs2, 0x3151);
-        Alu8.Sub(CL, 9);
-        if (CL == 9) {
-            index = CsGlobals.Word30FC;
-            AX = Alu16.Xor(AX, AX);
-            for (count = 0x12C0; count != 0; count--) {
-                UInt16[ES, index] = AX;
-                index += (ushort)(DirectionFlag ? -2 : 2);
-            }
-            DS = CsGlobals.Word20F1;
-            Stack.Push16(CS);
-            DI = index;
-            CX = count;
-            NearCall(cs2, 0x3113, unknown_1CFC_0AA4_1DA64Entry);
-            return NearRet();
-        }
-        CsGlobals.Word30F8 = AX;
-        DI = 0x7BC0;
-        BP = 0x7D00;
-        SI = 0x7BC0;
-        BX = 0x7D00;
-        DX = 0x004C;
-        while (true) {
-            CheckExternalEvents(cs2, 0x3171);
-            DX--;
-            if ((short)DX < 0) {
-                goto L_31A3;
-            }
-            for (count2 = 0x00A0; count2 != 0; count2--) {
-                UInt16[ES, DI] = UInt16[DS, SI];
-                SI += (ushort)(DirectionFlag ? -2 : 2);
-                DI += (ushort)(DirectionFlag ? -2 : 2);
-            }
-            (DI, BP) = (BP, DI);
-            (SI, BX) = (BX, SI);
-            CX = 0x00A0;
-            while (CX != 0) {
-                UInt16[ES, DI] = UInt16[DS, SI];
-                SI += (ushort)(DirectionFlag ? -2 : 2);
-                DI += (ushort)(DirectionFlag ? -2 : 2);
-                CX--;
-            }
-            (DI, BP) = (BP, DI);
-            (SI, BX) = (BX, SI);
-            AL--;
-            if (AL == 0) {
-                CX = 0x0140;
-                DL = Alu8.Sub(DL, AH);
-                if (CarryFlag || ZeroFlag) {
-                    break;
-                }
-                do {
-                    CheckExternalEvents(cs2, 0x3191);
-                    SI -= CX;
-                    CarryFlag = AluFlags.AddCarry16(BX, CX);
-                    BX += CX;
-                    AH = Alu8.Dec(AH);
-                } while (AH != 0);
-                AX = CsGlobals.Word30F8;
-            }
-            SI -= 0x0280;
-            DI = Alu16.Sub(DI, 0x0280);
-        }
-        DI -= 0x0280;
-    L_31A3:
-        BX = DI;
-        ushort temp_31A5 = BX;
-        BX = CsGlobals.Word30FC;
-        CsGlobals.Word30FC = temp_31A5;
-        AX = Alu16.Xor(AX, AX);
-        while (true) {
-            CheckExternalEvents(cs2, 0x31AC);
-            Alu16.Sub(BX, DI);
-            if ((short)BX > (short)DI) {
-                break;
-            }
-            count3 = 0x00A0;
-            (BP, DI) = (DI, BP);
-            while (count3 != 0) {
-                UInt16[ES, DI] = AX;
-                DI += (ushort)(DirectionFlag ? -2 : 2);
-                count3--;
-            }
-            (BP, DI) = (DI, BP);
-            CX = count3;
-            CL = 0xA0;
-            while (CX != 0) {
-                UInt16[ES, DI] = AX;
-                DI += (ushort)(DirectionFlag ? -2 : 2);
-                CX--;
-            }
-            DI = Alu16.Sub(DI, 0x0280);
-        }
-        return NearRet();
-    }
-
-    /// <summary>Inputs: EAX, ECX, EDX, EBX, EBP, ESI, EDI, FS, GS, CF, ZF, DF. Outputs: all. Changes: all.</summary>
-    public virtual Action unknown_1CFC_0AA1_1DA61() {
-        CheckExternalEvents(cs2, 0x0AA1);
-        DS = Stack.Pop16();
-        return unknown_1CFC_0AF7_1DAB7();
-    }
-
     /// <summary>Inputs: AH, ECX, EDX, BX, BP, SI, EDI, ES, DS, FS, GS, DF. Outputs: EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CF, ZF, DF. Changes: all.</summary>
     public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12, bool result13, bool result14) unknown_1CFC_0BE2_1DBA2() {
         bool flag1;
@@ -342,7 +233,7 @@ public partial class CfgGeneratedOverrides {
                 AL = index2;
                 AL &= 0x0F;
                 if (AL == 0) {
-                    goto L_0DC2_14139;
+                    goto L_0DC2_14207;
                 }
                 AL += AH;
                 UInt8[ES, DI] = AL;
@@ -355,7 +246,7 @@ public partial class CfgGeneratedOverrides {
                 else {
                     goto L_0DAB;
                 }
-            L_0DC2_14139:
+            L_0DC2_14207:
                 if (SelectorSignatureMatches(cs2, 0x0DC2, Signature_0DC2_inc)) {
                     DI++;
                 }

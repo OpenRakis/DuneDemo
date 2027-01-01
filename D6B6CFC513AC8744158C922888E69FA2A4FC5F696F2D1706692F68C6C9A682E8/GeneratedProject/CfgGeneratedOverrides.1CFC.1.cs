@@ -342,7 +342,6 @@ public partial class CfgGeneratedOverrides {
         byte byte2 = 0;
         ushort index;
         ushort word1;
-        ushort word2;
         ushort flagOperand_1181 = 0;
         CheckExternalEvents(cs2, 0x0112);
         if ((short)DI < 0) {
@@ -500,6 +499,7 @@ public partial class CfgGeneratedOverrides {
                             if (BP != 0) {
                                 goto L_0FF5;
                             }
+                            VerifySpeculativeRunOrFail(cs2, 0x0FED, SpeculativeRun_0FED);
                             BP = CsGlobals.Word0E6B;
                             goto L_10BB;
                         }
@@ -1111,6 +1111,7 @@ public partial class CfgGeneratedOverrides {
                             DI += (ushort)(DirectionFlag ? -1 : 1);
                             goto L_1474;
                         L_14AC:
+                            VerifySpeculativeRunOrFail(cs2, 0x14AC, SpeculativeRun_14AC);
                             DI++;
                         L_1474:
                             Alu16.Sub(DI, BP);
@@ -1125,229 +1126,39 @@ public partial class CfgGeneratedOverrides {
                     }
                     return FarRet();
                 }
+                VerifySpeculativeEntryOrFail(cs2, 0x12B4, Signature_12B4_sub);
                 CsGlobals.Word1312 = Alu16.Sub(CsGlobals.Word1312, AX);
-                if (ZeroFlag || SignFlag != OverflowFlag) {
-                    return FarRet();
+                VerifySpeculativeEntryOrFail(cs2, 0x12B9, Signature_12B9_jle);
+                if (!ZeroFlag && SignFlag == OverflowFlag) {
+                    VerifySpeculativeEntryOrFail(cs2, 0x12BB, Signature_12BB_push);
+                    Stack.Push16(CX);
+                    VerifySpeculativeRunOrFail(cs2, 0x12BC, SpeculativeRun_12BC);
+                    CX = AX;
+                    CX >>= 1;
+                    SI += CX;
+                    Stack.Push16(SI);
+                    VerifySpeculativeRunOrFail(cs2, 0x12C3, SpeculativeRun_12C3);
+                    DX += AX;
+                    SI = AX;
+                    SI &= 3;
+                    SI <<= 1;
+                    index = UInt16[CS, SI + 0x1309];
+                    AX += CsGlobals.Word1312;
+                    AX += 3;
+                    AX >>= 1;
+                    AL &= 0xFE;
+                    DI -= AX;
+                    AX = DI;
+                    AX = Alu16.Add(AX, CX);
+                    UInt8[CS, index + 2] = AL;
+                    VerifySpeculativeRunOrFail(cs2, 0x12E7, SpeculativeRun_12E7);
+                    AX = CsGlobals.Word1312;
+                    UInt16[CS, index + 4] = AX;
+                    VerifySpeculativeEntryOrFail(cs2, 0x12EF, Signature_12EF_call);
+                    SI = index;
+                    NearCall(cs2, 0x12F2, unknown_1CFC_0BB3_1DB73_AsmEntry);
+                    throw FailAsUntested("Untested return from call at 1CFC:12EF");
                 }
-                Stack.Push16(CX);
-                word2 = (ushort)(AX >> 1);
-                SI += word2;
-                Stack.Push16(SI);
-                DX += AX;
-                index = (ushort)((AX & 3) << 1);
-                SI = UInt16[CS, index + 0x1309];
-                AX = (ushort)((ushort)(AX + CsGlobals.Word1312 + 3) >> 1);
-                AL &= 0xFE;
-                DI -= AX;
-                AX = DI;
-                AX = Alu16.Add(AX, word2);
-                UInt8[CS, SI + 2] = AL;
-                AX = CsGlobals.Word1312;
-                UInt16[CS, SI + 4] = AX;
-                CX = word2;
-                (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs2, 0x12F2, () => unknown_1CFC_0BB3_1DB73());
-                BP = SI;
-                SI = Stack.Pop16();
-                CX = Stack.Pop16();
-                AX = (ushort)(BP - 0x1500);
-                CsGlobals.Byte14FF = AL;
-                DX = CsGlobals.Word0192;
-                BP = Alu16.Add(BP, 3);
-                switch (BP) {
-                    case 0x14B2:
-                        goto L_14B2;
-                    case 0x1533:
-                        goto L_1533;
-                    case 0x154B:
-                        goto L_154B;
-                    case 0x1559:
-                        break;
-                    default:
-                        throw FailAsUntested($"Untested near jump target 0x{BP:X4} at 1CFC:1307");
-                }
-            L_1559:
-                CheckExternalEvents(cs2, 0x1559);
-                Stack.Push16(DI);
-                BP = (ushort)(9 + DI);
-                AX = UInt16[DS, SI];
-                SI += (ushort)(DirectionFlag ? -2 : 2);
-                AL = Alu8.And(AL, 0xF0);
-                if (AL == 0) {
-                    goto L_1514;
-                }
-                AL >>= 4;
-                goto L_14D2;
-            L_1514:
-                CheckExternalEvents(cs2, 0x1514);
-                DI++;
-                Alu16.Sub(DI, BP);
-                if (DI >= BP) {
-                    goto L_14F9;
-                }
-                AL = AH;
-                if (AL != 0) {
-                    goto L_14DB;
-                }
-                VerifySpeculativeRunOrFail(cs2, 0x151F, SpeculativeRun_151F);
-                DI = Alu16.Add(DI, 2);
-                goto L_14F5;
-            L_14F9:
-                CheckExternalEvents(cs2, 0x14F9);
-                DI = Stack.Pop16();
-                DI = Alu16.Add(DI, 0x0140);
-                if (SelectorSignatureMatches(cs2, 0x14FE, Signature_14FE_loop_19345)) {
-                    CX--;
-                    if (CX == 0) {
-                        return FarRet();
-                    }
-                    SI += 3;
-                    goto L_1533;
-                }
-                else {
-                    if (SelectorSignatureMatches(cs2, 0x14FE, Signature_14FE_loop_19161)) {
-                        CX--;
-                        if (CX == 0) {
-                            return FarRet();
-                        }
-                        SI += (ushort)(short)Int8[0x0001E50A];
-                        goto L_154B;
-                    }
-                    else {
-                        if (SelectorSignatureMatches(cs2, 0x14FE, Signature_14FE_loop_19382)) {
-                            CX--;
-                            if (CX == 0) {
-                                return FarRet();
-                            }
-                            SI = Alu16.Add(SI, 0);
-                            goto L_1559;
-                        }
-                        else {
-                            if (!SelectorSignatureMatches(cs2, 0x14FE, Signature_14FE_loop_19307)) {
-                                throw FailAsUntested("Untested code variant at 1CFC:14FE");
-                            }
-                            CX--;
-                            if (CX == 0) {
-                                return FarRet();
-                            }
-                            SI += 4;
-                        }
-                    }
-                }
-            L_14B2:
-                BP = UInt16[0x0001E473];
-                Stack.Push16(DI);
-                BP += DI;
-                goto L_14B8;
-            L_154B:
-                BP = UInt16[0x0001E50C];
-                Stack.Push16(DI);
-                BP += DI;
-                AL = UInt8[DS, SI];
-                SI += (ushort)(DirectionFlag ? -1 : 1);
-                AH = AL;
-                goto L_14DB;
-            L_1533:
-                Stack.Push16(DI);
-                BP = (ushort)(3 + DI);
-                AL = UInt8[DS, SI];
-                SI += (ushort)(DirectionFlag ? -1 : 1);
-                Alu8.Sub(AL, DL);
-                if (AL <= DL) {
-                    goto L_152D;
-                }
-                AL >>= 4;
-                goto L_14F2;
-            L_152D:
-                CheckExternalEvents(cs2, 0x152D);
-                DI = Alu16.Inc(DI);
-            L_14F5:
-                CheckExternalEvents(cs2, 0x14F5);
-                Alu16.Sub(DI, BP);
-                if (DI >= BP) {
-                    goto L_14F9;
-                }
-            L_14B8:
-                AX = UInt16[DS, SI];
-                SI += (ushort)(DirectionFlag ? -2 : 2);
-                BL = AL;
-                AL &= DL;
-                if (AL == 0) {
-                    goto L_1501;
-                }
-                AL += DH;
-                UInt8[ES, DI] = AL;
-                DI += (ushort)(DirectionFlag ? -1 : 1);
-                Alu16.Sub(DI, BP);
-                if (DI >= BP) {
-                    goto L_14F9;
-                }
-                BL >>= 3;
-                BL = Alu8.Shr(BL, 1);
-                if (BL == 0) {
-                    goto L_1514;
-                }
-                AL = BL;
-                goto L_14D2;
-            L_1501:
-                DI++;
-                Alu16.Sub(DI, BP);
-                if (DI >= BP) {
-                    goto L_14F9;
-                }
-                AL = Alu8.Or(AL, BL);
-                if (AL == 0) {
-                    goto L_1514;
-                }
-                VerifySpeculativeRunOrFail(cs2, 0x150A, SpeculativeRun_150A);
-                AL >>= 1;
-                AL >>= 1;
-                AL >>= 1;
-                AL >>= 1;
-            L_14D2:
-                AL += DH;
-                UInt8[ES, DI] = AL;
-                DI += (ushort)(DirectionFlag ? -1 : 1);
-                Alu16.Sub(DI, BP);
-                if (DI >= BP) {
-                    goto L_14F9;
-                }
-                AL = AH;
-            L_14DB:
-                AL &= DL;
-                if (AL == 0) {
-                    goto L_1524;
-                }
-                AL += DH;
-                UInt8[ES, DI] = AL;
-                DI += (ushort)(DirectionFlag ? -1 : 1);
-                Alu16.Sub(DI, BP);
-                if (DI >= BP) {
-                    goto L_14F9;
-                }
-                AH >>= 1;
-                goto L_14E8;
-            L_1524:
-                DI++;
-                Alu16.Sub(DI, BP);
-                if (DI >= BP) {
-                    goto L_14F9;
-                }
-                AH = Alu8.Shr(AH, 1);
-                if (AH != 0) {
-                    goto L_152D;
-                }
-            L_14E8:
-                AH >>= 2;
-                AH = Alu8.Shr(AH, 1);
-                if (AH == 0) {
-                    goto L_152D;
-                }
-                AL = AH;
-            L_14F2:
-                AL = Alu8.Add(AL, DH);
-                UInt8[ES, DI] = AL;
-                DI += (ushort)(DirectionFlag ? -1 : 1);
-                goto L_14F5;
             }
         }
         else {
@@ -1396,8 +1207,8 @@ public partial class CfgGeneratedOverrides {
             }
         L_1417:
             CheckExternalEvents(cs2, 0x1417);
-            SI += (ushort)(short)Int8[0x0001E3D9];
-            BP = UInt16[0x0001E3DB];
+            SI += 4;
+            BP = 1;
             Stack.Push16(DI);
             AX = UInt16[DS, SI];
             SI += (ushort)(DirectionFlag ? -2 : 2);
@@ -1423,6 +1234,7 @@ public partial class CfgGeneratedOverrides {
                 if (AH == 0) {
                     goto L_13DB;
                 }
+                VerifySpeculativeRunOrFail(cs2, 0x13EC, SpeculativeRun_13EC);
                 DI++;
             }
             else {
@@ -1450,30 +1262,30 @@ public partial class CfgGeneratedOverrides {
             CheckExternalEvents(cs2, 0x13E1);
             DI = Stack.Pop16();
             DI = Alu16.Add(DI, 0x0140);
-        L_13C2_17882:
+        L_13C2_17956:
             CheckExternalEvents(cs2, 0x13C2);
-            if (SelectorSignatureMatches(cs2, 0x13C2, Signature_13C2_loop_17925)) {
+            if (SelectorSignatureMatches(cs2, 0x13C2, Signature_13C2_loop_19159)) {
                 CX--;
                 if (CX != 0) {
                     goto L_13F5;
                 }
             }
             else {
-                if (SelectorSignatureMatches(cs2, 0x13C2, Signature_13C2_loop_17878)) {
+                if (SelectorSignatureMatches(cs2, 0x13C2, Signature_13C2_loop_17976)) {
                     CX--;
                     if (CX != 0) {
                         goto L_140B;
                     }
                 }
                 else {
-                    if (SelectorSignatureMatches(cs2, 0x13C2, Signature_13C2_loop_17752)) {
+                    if (SelectorSignatureMatches(cs2, 0x13C2, Signature_13C2_loop_17952)) {
                         CX--;
                         if (CX != 0) {
                             goto L_1417;
                         }
                     }
                     else {
-                        if (!SelectorSignatureMatches(cs2, 0x13C2, Signature_13C2_loop_17895)) {
+                        if (!SelectorSignatureMatches(cs2, 0x13C2, Signature_13C2_loop_17855)) {
                             throw FailAsUntested("Untested code variant at 1CFC:13C2");
                         }
                         CX--;
@@ -1484,6 +1296,11 @@ public partial class CfgGeneratedOverrides {
                 }
             }
             return FarRet();
+        L_1382:
+            SI += (ushort)(short)Int8[0x0001E344];
+            BP = UInt16[0x0001E346];
+            Stack.Push16(DI);
+            goto L_1389;
         L_140B:
             SI = Alu16.Add(SI, (ushort)(short)Int8[0x0001E3CD]);
             BP = UInt16[0x0001E3CF];
@@ -1492,14 +1309,9 @@ public partial class CfgGeneratedOverrides {
             SI += (ushort)(DirectionFlag ? -1 : 1);
             AH = AL;
             goto L_13A4;
-        L_1382:
-            SI += (ushort)(short)Int8[0x0001E344];
-            BP = UInt16[0x0001E346];
-            Stack.Push16(DI);
-            goto L_1389;
         L_13F5:
-            SI += (ushort)(short)Int8[0x0001E3B7];
-            BP = UInt16[0x0001E3B9];
+            SI++;
+            BP = 3;
             Stack.Push16(DI);
             AL = UInt8[DS, SI];
             SI += (ushort)(DirectionFlag ? -1 : 1);
@@ -1519,7 +1331,7 @@ public partial class CfgGeneratedOverrides {
             VerifySpeculativeRunOrFail(cs2, 0x13BD, SpeculativeRun_13BD);
             DI = Stack.Pop16();
             DI = Alu16.Add(DI, 0x0140);
-            goto L_13C2_17882;
+            goto L_13C2_17956;
         L_13EF:
             DI++;
             BP = Alu16.Dec(BP);
@@ -3954,6 +3766,115 @@ public partial class CfgGeneratedOverrides {
             CX--;
         } while (CX != 0);
         return unknown_1CFC_2EBF_1FE7F_Asm();
+    }
+
+    /// <summary>Inputs: AX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DF. Outputs: ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DF. Changes: all.</summary>
+    public virtual Action unknown_1CFC_3151_20111() {
+        ushort count2 = 0;
+        ushort count3 = 0;
+        ushort index = 0;
+        ushort count = 0;
+        CheckExternalEvents(cs2, 0x3151);
+        Alu8.Sub(CL, 9);
+        if (CL == 9) {
+            index = CsGlobals.Word30FC;
+            AX = Alu16.Xor(AX, AX);
+            for (count = 0x12C0; count != 0; count--) {
+                UInt16[ES, index] = AX;
+                index += (ushort)(DirectionFlag ? -2 : 2);
+            }
+            DS = CsGlobals.Word20F1;
+            Stack.Push16(CS);
+            DI = index;
+            CX = count;
+            NearCall(cs2, 0x3113, unknown_1CFC_0AA4_1DA64Entry);
+            return NearRet();
+        }
+        CsGlobals.Word30F8 = AX;
+        DI = 0x7BC0;
+        BP = 0x7D00;
+        SI = 0x7BC0;
+        BX = 0x7D00;
+        DX = 0x004C;
+        while (true) {
+            CheckExternalEvents(cs2, 0x3171);
+            DX--;
+            if ((short)DX < 0) {
+                goto L_31A3;
+            }
+            for (count2 = 0x00A0; count2 != 0; count2--) {
+                UInt16[ES, DI] = UInt16[DS, SI];
+                SI += (ushort)(DirectionFlag ? -2 : 2);
+                DI += (ushort)(DirectionFlag ? -2 : 2);
+            }
+            (DI, BP) = (BP, DI);
+            (SI, BX) = (BX, SI);
+            CX = 0x00A0;
+            while (CX != 0) {
+                UInt16[ES, DI] = UInt16[DS, SI];
+                SI += (ushort)(DirectionFlag ? -2 : 2);
+                DI += (ushort)(DirectionFlag ? -2 : 2);
+                CX--;
+            }
+            (DI, BP) = (BP, DI);
+            (SI, BX) = (BX, SI);
+            AL--;
+            if (AL == 0) {
+                CX = 0x0140;
+                DL = Alu8.Sub(DL, AH);
+                if (CarryFlag || ZeroFlag) {
+                    break;
+                }
+                do {
+                    CheckExternalEvents(cs2, 0x3191);
+                    SI -= CX;
+                    CarryFlag = AluFlags.AddCarry16(BX, CX);
+                    BX += CX;
+                    AH = Alu8.Dec(AH);
+                } while (AH != 0);
+                AX = CsGlobals.Word30F8;
+            }
+            SI -= 0x0280;
+            DI = Alu16.Sub(DI, 0x0280);
+        }
+        DI -= 0x0280;
+    L_31A3:
+        BX = DI;
+        ushort temp_31A5 = BX;
+        BX = CsGlobals.Word30FC;
+        CsGlobals.Word30FC = temp_31A5;
+        AX = Alu16.Xor(AX, AX);
+        while (true) {
+            CheckExternalEvents(cs2, 0x31AC);
+            Alu16.Sub(BX, DI);
+            if ((short)BX > (short)DI) {
+                break;
+            }
+            count3 = 0x00A0;
+            (BP, DI) = (DI, BP);
+            while (count3 != 0) {
+                UInt16[ES, DI] = AX;
+                DI += (ushort)(DirectionFlag ? -2 : 2);
+                count3--;
+            }
+            (BP, DI) = (DI, BP);
+            CX = count3;
+            CL = 0xA0;
+            while (CX != 0) {
+                UInt16[ES, DI] = AX;
+                DI += (ushort)(DirectionFlag ? -2 : 2);
+                CX--;
+            }
+            DI = Alu16.Sub(DI, 0x0280);
+        }
+        return NearRet();
+    }
+
+    /// <summary>Inputs: EAX, ECX, EDX, EBX, EBP, ESI, EDI, FS, GS, CF, ZF, DF. Outputs: all. Changes: all.</summary>
+    public virtual Action unknown_1CFC_0AA1_1DA61() {
+        CheckExternalEvents(cs2, 0x0AA1);
+        DS = Stack.Pop16();
+        return unknown_1CFC_0AF7_1DAB7();
     }
 
 }

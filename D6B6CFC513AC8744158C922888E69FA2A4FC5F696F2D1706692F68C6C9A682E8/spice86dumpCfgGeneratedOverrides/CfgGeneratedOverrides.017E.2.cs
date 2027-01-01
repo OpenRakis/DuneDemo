@@ -4,8 +4,6 @@ using Spice86.Core.Emulator.CPU.Exceptions;
 using Spice86.Core.Emulator.Function;
 using Spice86.Core.Emulator.ReverseEngineer;
 using Spice86.Core.Emulator.VM;
-using Spice86.Core.Emulator.CPU.Registers;
-using Spice86.Core.Emulator.Memory;
 using Microsoft.Extensions.Logging;
 using Spice86.Shared.Emulator.Memory;
 using System;
@@ -3744,6 +3742,7 @@ public partial class CfgGeneratedOverrides {
             }
         }
     L_A8D4:
+        VerifySpeculativeRunOrFail(cs1, 0xA8D4, SpeculativeRun_A8D4);
         CarryFlag = true;
         return NearRet();
     }
@@ -3837,12 +3836,7 @@ public partial class CfgGeneratedOverrides {
             BX = Stack.Pop16();
             AX = Stack.Pop16();
             if (CarryFlag) {
-                flagOperand_A970 = DsGlobals.Byte552C;
-                Alu8.Sub(flagOperand_A970, 1);
-                if (flagOperand_A970 != 0) {
-                    return unknown_017E_A90D_0C0ED();
-                }
-                (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0xA97A, () => unknown_017E_A983_0C163());
+                break;
             }
             do {
                 CheckExternalEvents(cs1, 0xA97A);
@@ -3850,6 +3844,15 @@ public partial class CfgGeneratedOverrides {
                 Alu16.Sub(AX, flagOperand_A97A);
             } while (AX == flagOperand_A97A);
         }
+        VerifySpeculativeRunOrFail(cs1, 0xA970, SpeculativeRun_A970);
+        flagOperand_A970 = DsGlobals.Byte552C;
+        Alu8.Sub(flagOperand_A970, 1);
+        if (flagOperand_A970 != 0) {
+            return unknown_017E_A90D_0C0ED();
+        }
+        VerifySpeculativeEntryOrFail(cs1, 0xA977, Signature_A977_call);
+        NearCall(cs1, 0xA97A, unknown_017E_A983_0C163_AsmEntry);
+        throw FailAsUntested("Untested return from call at 017E:A977");
     }
 
     /// <summary>Inputs: EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DF. Outputs: EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DF. Changes: all.</summary>
@@ -3970,30 +3973,6 @@ public partial class CfgGeneratedOverrides {
     public virtual Action unknown_017E_ADDC_0C5BC_Asm() {
         unknown_017E_ADDC_0C5BC();
         return Returned;
-    }
-
-    /// <summary>Inputs: EAX, ECX, EDX, EBX, BP, ESI, EDI, ES, DS, FS, GS, DF. Outputs: EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DF. Changes: all.</summary>
-    public virtual Action unknown_017E_AE77_0C657() {
-        unknown_017E_AE77_0C657Frame frame = new(Memory, State.SegmentRegisters, SP);
-        CheckExternalEvents(cs1, 0xAE77);
-        Stack.Save(BX, CX, DX, SI, DI, BP);
-        ushort temp_AE7F = AX;
-        AX = frame.ReturnIp;
-        frame.ReturnIp = temp_AE7F;
-        Stack.Push16(AX);
-        AX = frame.ReturnIp;
-        BP = frame.Local12;
-        return NearRet();
-    }
-
-    public readonly struct unknown_017E_AE77_0C657Frame(IMemory memory, SegmentRegisters segmentRegisters, ushort entrySp) {
-        private readonly GeneratedStackFrame _slots = new(memory, segmentRegisters, entrySp);
-
-        /// <summary>Word at SS:[entry SP - 0x000C].</summary>
-        public ushort Local12 { get => _slots.GetWord(-0x000C); set => _slots.SetWord(-0x000C, value); }
-
-        /// <summary>Word at SS:[entry SP + 0x0000].</summary>
-        public ushort ReturnIp { get => _slots.GetWord(0x0000); set => _slots.SetWord(0x0000, value); }
     }
 
 }

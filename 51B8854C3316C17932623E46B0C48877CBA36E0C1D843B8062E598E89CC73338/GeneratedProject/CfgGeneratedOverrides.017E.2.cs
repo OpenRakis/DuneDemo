@@ -1,8 +1,11 @@
 using Spice86.Core.CLI;
+using Spice86.Core.Emulator.CPU;
 using Spice86.Core.Emulator.CPU.Exceptions;
 using Spice86.Core.Emulator.Function;
 using Spice86.Core.Emulator.ReverseEngineer;
 using Spice86.Core.Emulator.VM;
+using Spice86.Core.Emulator.CPU.Registers;
+using Spice86.Core.Emulator.Memory;
 using Microsoft.Extensions.Logging;
 using Spice86.Shared.Emulator.Memory;
 using System;
@@ -58,7 +61,7 @@ public partial class CfgGeneratedOverrides {
         return Returned;
     }
 
-    /// <summary>Inputs: SI, DI, DS. Outputs: AH, ECX, EDX, EBX, EBP, ESI, DI, ES, DS, FS, GS, DF. Changes: all.</summary>
+    /// <summary>Inputs: ECX, EDX, EBX, EBP, ESI, DI, ES, DS, FS, GS, DF. Outputs: AH, ECX, EDX, EBX, EBP, ESI, DI, ES, DS, FS, GS, DF. Changes: all.</summary>
     public virtual (byte result, uint result2, uint result3, uint result4, uint result5, uint result6, ushort result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12) unknown_017E_58F7_070D7() {
         CheckExternalEvents(cs1, 0x58F7);
         Stack.Push16(SI);
@@ -721,7 +724,7 @@ public partial class CfgGeneratedOverrides {
         return Returned;
     }
 
-    /// <summary>Inputs: DS, FS, GS, DF. Outputs: EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DF. Changes: all.</summary>
+    /// <summary>Inputs: DS, DF. Outputs: EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DF. Changes: all.</summary>
     public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12) unknown_017E_7E91_09671() {
         CheckExternalEvents(cs1, 0x7E91);
         DsGlobals.Word5E53 = 0x013F;
@@ -743,7 +746,7 @@ public partial class CfgGeneratedOverrides {
         return Returned;
     }
 
-    /// <summary>Inputs: SI, DI, ES, DS, FS, GS, DF. Outputs: EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DF. Changes: all.</summary>
+    /// <summary>Inputs: SI, DI, DS, DF. Outputs: EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DF. Changes: all.</summary>
     public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12) unknown_017E_7EBC_0969C() {
         ushort index;
         ushort index2;
@@ -1138,7 +1141,8 @@ public partial class CfgGeneratedOverrides {
         ushort word1;
         ushort index2;
         CheckExternalEvents(cs1, 0x82B6);
-        SP = Alu16.Sub(SP, 0x0032);
+        AuxiliaryFlag = AluFlags.SubAuxiliary16(SP, 0x0032);
+        SP -= 0x0032;
         BP = SP;
         AX = Alu16.Shl(AX, 1);
         SI = UInt16[DS, AX - 0x3BEA];
@@ -1497,7 +1501,8 @@ public partial class CfgGeneratedOverrides {
         BX = index;
         BX = (ushort)-BX;
         AX = UInt16[DS, BX + 0x63DE];
-        AX = Alu16.Sub(0, AX);
+        AuxiliaryFlag = AluFlags.SubAuxiliary16(0, AX);
+        AX = (ushort)-AX;
         BP = UInt16[DS, BX + 0x63E0];
         BP = Alu16.Shl(BP, 1);
         BX = Stack.Pop16();
@@ -1510,18 +1515,19 @@ public partial class CfgGeneratedOverrides {
         return Returned;
     }
 
-    /// <summary>Inputs: ECX, DX, BX, ESI, DS, FS, GS, DF. Outputs: ECX, DX, SI, DI, ES, DS, FS, GS, DF. Changes: all.</summary>
-    public virtual (uint result, ushort result2, ushort result3, ushort result4, ushort result5, ushort result6, ushort result7, ushort result8, bool result9) unknown_017E_8997_0A177() {
+    /// <summary>Inputs: ECX, DX, BX, ESI, DS, FS, GS, DF. Outputs: ECX, EDX, EBP, SI, DI, ES, DS, FS, GS, DF. Changes: all.</summary>
+    public virtual (uint result, uint result2, uint result3, ushort result4, ushort result5, ushort result6, ushort result7, ushort result8, ushort result9, bool result10) unknown_017E_8997_0A177() {
         CheckExternalEvents(cs1, 0x8997);
         (AX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0x899A, () => unknown_017E_895D_0A13D());
         AX = Alu16.Xor(AX, AX);
         (AX, DX) = Div16(divisor: BP, dividend: (uint)DX << 16);
+        DX = AX;
         NearReturn();
-        return (ECX, AX, SI, DI, ES, DS, FS, GS, DirectionFlag);
+        return (ECX, EDX, EBP, SI, DI, ES, DS, FS, GS, DirectionFlag);
     }
 
     public virtual Action unknown_017E_8997_0A177_Asm() {
-        (ECX, DX, SI, DI, ES, DS, FS, GS, DirectionFlag) = unknown_017E_8997_0A177();
+        (ECX, EDX, EBP, SI, DI, ES, DS, FS, GS, DirectionFlag) = unknown_017E_8997_0A177();
         return Returned;
     }
 
@@ -1709,7 +1715,7 @@ public partial class CfgGeneratedOverrides {
         return Returned;
     }
 
-    /// <summary>Inputs: AH, EBX, EBP, ESI, DS, FS, GS, DF. Outputs: EAX, EDX, EBP, EDI, ES, DS, FS, GS, DF. Changes: all.</summary>
+    /// <summary>Inputs: AH, EBX, EBP, ESI, EDI, DS, FS, GS, DF. Outputs: EAX, EDX, EBP, EDI, ES, DS, FS, GS, DF. Changes: all.</summary>
     public virtual Action unknown_017E_9418_0ABF8() {
         CheckExternalEvents(cs1, 0x9418);
         AL = 0x0C;
@@ -1880,7 +1886,7 @@ public partial class CfgGeneratedOverrides {
             CheckExternalEvents(cs1, 0x9522);
             AX = UInt16[ES, SI];
             SI += (ushort)(DirectionFlag ? -2 : 2);
-            Alu16.Sub(AX, 0x0100);
+            CarryFlag = AX < 0x0100;
             if (AX != 0x0100) {
                 goto L_952E;
             }
@@ -2410,7 +2416,6 @@ public partial class CfgGeneratedOverrides {
     }
 
     /// <summary>Inputs: EAX, ECX, EDX, EBX, ESI, EDI, ES, DS, FS, GS, DF. Outputs: EAX, ECX, EDX, EBX, EBP, EDI, ES, DS, FS, GS, DF. Changes: all.</summary>
-    /// Segment values at entry, from every call site: DS = ES.
     public virtual Action unknown_017E_97A7_0AF87() {
         CheckExternalEvents(cs1, 0x97A7);
         SI = 0x5E53;
@@ -2772,7 +2777,7 @@ public partial class CfgGeneratedOverrides {
         if ((short)word2 < (short)DsGlobals.Word5E5B) {
             word2 = DsGlobals.Word5E5B;
         }
-        DsGlobals.Word5E53 = word2;
+        EsGlobals.Word5E53 = word2;
         index2 = (ushort)(0x5E53 + (ushort)(DirectionFlag ? -2 : 2));
         word3 = UInt16[DS, index];
         index3 = (ushort)(index + (ushort)(DirectionFlag ? -2 : 2));
@@ -2842,7 +2847,8 @@ public partial class CfgGeneratedOverrides {
                 CX--;
             } while (CX != 0);
             CX = DI;
-            CX = Alu16.Sub(CX, SP);
+            AuxiliaryFlag = AluFlags.SubAuxiliary16(CX, SP);
+            CX -= SP;
             CX = Alu16.Shr(CX, 1);
             if (CX == 0) {
                 goto L_9ACE;
@@ -3132,7 +3138,7 @@ public partial class CfgGeneratedOverrides {
         CheckExternalEvents(cs1, 0x9C16);
         VerifySpeculativeRunOrFail(cs1, 0x9C16, SpeculativeRun_9C16);
         SI--;
-        Alu16.And(SI, 0x0800);
+        AuxiliaryFlag = false;
         if ((SI & 0x0800) == 0) {
             VerifySpeculativeRunOrFail(cs1, 0x9C43, SpeculativeRun_9C43);
             SI = Alu16.Shl(SI, 1);
@@ -3472,7 +3478,7 @@ public partial class CfgGeneratedOverrides {
     }
 
     /// <summary>Inputs: EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DF. Outputs: EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CF, DF. Changes: all.</summary>
-    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12, bool result13) unknown_017E_A64E_0BE2E() {
+    public virtual Action unknown_017E_A64E_0BE2E() {
         byte byte1;
         byte flagOperand_A64E = 0;
         CheckExternalEvents(cs1, 0xA64E);
@@ -3489,13 +3495,7 @@ public partial class CfgGeneratedOverrides {
             AX = 4;
             InterruptCall(cs1, 0xA66D, 0x33);
         }
-        NearReturn();
-        return (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, DirectionFlag);
-    }
-
-    public virtual Action unknown_017E_A64E_0BE2E_Asm() {
-        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, DirectionFlag) = unknown_017E_A64E_0BE2E();
-        return Returned;
+        return NearRet();
     }
 
     /// <summary>Inputs: AX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DF. Outputs: EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CF, ZF, DF. Changes: all.</summary>
@@ -3504,12 +3504,12 @@ public partial class CfgGeneratedOverrides {
         (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0xA671, () => unknown_017E_A720_0BF00());
         DsGlobals.Word5FFF = DX;
         DsGlobals.Word6001 = BX;
-        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, DirectionFlag) = NearCall(cs1, 0xA67C, () => unknown_017E_A64E_0BE2E());
+        NearCall(cs1, 0xA67C, unknown_017E_A64E_0BE2EEntry);
         return unknown_017E_A738_0BF18_Asm();
     }
 
     /// <summary>Inputs: AX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DF. Outputs: AX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DF. Changes: all.</summary>
-    public virtual (ushort result, uint result2, uint result3, uint result4, uint result5, uint result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12) unknown_017E_A67F_0BE5F() {
+    public virtual Action unknown_017E_A67F_0BE5F() {
         byte flagOperand_A68D = 0;
         CheckExternalEvents(cs1, 0xA67F);
         DI = 0x6003;
@@ -3523,38 +3523,32 @@ public partial class CfgGeneratedOverrides {
             Stack.Push16(AX);
             Stack.Push16(BX);
             AL = DsGlobals.Byte3C10;
-            (ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ParityFlag, AuxiliaryFlag, ZeroFlag, SignFlag, OverflowFlag, DirectionFlag) = NearCall(cs1, 0xA69C, () => unknown_017E_A6AF_0BE8F());
+            (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ParityFlag, AuxiliaryFlag, ZeroFlag, SignFlag, OverflowFlag, DirectionFlag) = NearCall(cs1, 0xA69C, () => unknown_017E_A6AF_0BE8F());
             AX = 7;
             InterruptCall(cs1, 0xA6A1, 0x33);
             DX = Stack.Pop16();
             CX = Stack.Pop16();
             AL = DsGlobals.Byte3C11;
-            (ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ParityFlag, AuxiliaryFlag, ZeroFlag, SignFlag, OverflowFlag, DirectionFlag) = NearCall(cs1, 0xA6A9, () => unknown_017E_A6AF_0BE8F());
+            (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ParityFlag, AuxiliaryFlag, ZeroFlag, SignFlag, OverflowFlag, DirectionFlag) = NearCall(cs1, 0xA6A9, () => unknown_017E_A6AF_0BE8F());
             AX = 8;
             InterruptCall(cs1, 0xA6AE, 0x33);
         }
-        NearReturn();
-        return (AX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag);
+        return NearRet();
     }
 
-    public virtual Action unknown_017E_A67F_0BE5F_Asm() {
-        (AX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = unknown_017E_A67F_0BE5F();
-        return Returned;
-    }
-
-    /// <summary>Inputs: AX, CX, DX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, flags, DF. Outputs: ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, flags, DF. Changes: all.</summary>
-    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, ushort result7, ushort result8, ushort result9, ushort result10, bool result11, bool result12, bool result13, bool result14, bool result15, bool result16, bool result17) unknown_017E_A6AF_0BE8F() {
+    /// <summary>Inputs: AX, CX, DX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, flags, DF. Outputs: EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, flags, DF. Changes: all.</summary>
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12, bool result13, bool result14, bool result15, bool result16, bool result17, bool result18) unknown_017E_A6AF_0BE8F() {
         CheckExternalEvents(cs1, 0xA6AF);
         (CX, AX) = (AX, CX);
         AX = Alu16.Shl(AX, (int)CL);
         DX = Alu16.Shl(DX, (int)CL);
         CX = AX;
         NearReturn();
-        return (ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ParityFlag, AuxiliaryFlag, ZeroFlag, SignFlag, OverflowFlag, DirectionFlag);
+        return (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ParityFlag, AuxiliaryFlag, ZeroFlag, SignFlag, OverflowFlag, DirectionFlag);
     }
 
     public virtual Action unknown_017E_A6AF_0BE8F_Asm() {
-        (ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ParityFlag, AuxiliaryFlag, ZeroFlag, SignFlag, OverflowFlag, DirectionFlag) = unknown_017E_A6AF_0BE8F();
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ParityFlag, AuxiliaryFlag, ZeroFlag, SignFlag, OverflowFlag, DirectionFlag) = unknown_017E_A6AF_0BE8F();
         return Returned;
     }
 
@@ -3671,7 +3665,8 @@ public partial class CfgGeneratedOverrides {
             VerifySpeculativeRunOrFail(cs1, 0xA81D, SpeculativeRun_A81D);
             CL += AL;
             CH = (byte)(CH + (CL < AL ? 1 : 0));
-            BL = Alu8.Add(BL, AH);
+            CarryFlag = AluFlags.AddCarry8(BL, AH);
+            BL += AH;
             BH = Alu8.Adc(BH, 0);
             DI = Alu16.Dec(DI);
         } while (DI != 0);
@@ -3695,7 +3690,7 @@ public partial class CfgGeneratedOverrides {
         return Returned;
     }
 
-    /// <summary>Inputs: EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DF. Outputs: EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CF, DF. Changes: all.</summary>
+    /// <summary>Inputs: EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DF. Outputs: EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CF, ZF, DF. Changes: all.</summary>
     public virtual Action unknown_017E_A88D_0C06D() {
         byte flagOperand_A892 = 0;
         byte flagOperand_A899 = 0;
@@ -3739,7 +3734,6 @@ public partial class CfgGeneratedOverrides {
             }
         }
     L_A8D4:
-        VerifySpeculativeRunOrFail(cs1, 0xA8D4, SpeculativeRun_A8D4);
         CarryFlag = true;
         return NearRet();
     }
@@ -3784,7 +3778,7 @@ public partial class CfgGeneratedOverrides {
         }
     }
 
-    /// <summary>Inputs: EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DF. Outputs: EAX, ECX, EDX, EBX, EBP, EDI, ES, DS, FS, GS, CF, ZF, DF. Changes: all.</summary>
+    /// <summary>Inputs: EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DF. Outputs: EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CF, ZF, DF. Changes: all.</summary>
     public virtual Action unknown_017E_A924_0C104() {
         byte flagOperand_A924 = 0;
         CheckExternalEvents(cs1, 0xA924);
@@ -3833,7 +3827,12 @@ public partial class CfgGeneratedOverrides {
             BX = Stack.Pop16();
             AX = Stack.Pop16();
             if (CarryFlag) {
-                break;
+                flagOperand_A970 = DsGlobals.Byte552C;
+                Alu8.Sub(flagOperand_A970, 1);
+                if (flagOperand_A970 != 0) {
+                    return unknown_017E_A90D_0C0ED();
+                }
+                (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, ZeroFlag, DirectionFlag) = NearCall(cs1, 0xA97A, () => unknown_017E_A983_0C163());
             }
             do {
                 CheckExternalEvents(cs1, 0xA97A);
@@ -3841,27 +3840,18 @@ public partial class CfgGeneratedOverrides {
                 Alu16.Sub(AX, flagOperand_A97A);
             } while (AX == flagOperand_A97A);
         }
-        VerifySpeculativeRunOrFail(cs1, 0xA970, SpeculativeRun_A970);
-        flagOperand_A970 = DsGlobals.Byte552C;
-        Alu8.Sub(flagOperand_A970, 1);
-        if (flagOperand_A970 != 0) {
-            return unknown_017E_A90D_0C0ED();
-        }
-        VerifySpeculativeEntryOrFail(cs1, 0xA977, Signature_A977_call);
-        NearCall(cs1, 0xA97A, unknown_017E_A983_0C163_AsmEntry);
-        throw FailAsUntested("Untested return from call at 017E:A977");
     }
 
-    /// <summary>Inputs: EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DF. Outputs: EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DF. Changes: all.</summary>
-    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12) unknown_017E_A983_0C163() {
+    /// <summary>Inputs: EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, ZF, DF. Outputs: EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, ZF, DF. Changes: all.</summary>
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12, bool result13) unknown_017E_A983_0C163() {
         CheckExternalEvents(cs1, 0xA983);
         DsGlobals.Byte552B = 0;
         NearReturn();
-        return (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag);
+        return (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, ZeroFlag, DirectionFlag);
     }
 
     public virtual Action unknown_017E_A983_0C163_Asm() {
-        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = unknown_017E_A983_0C163();
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, ZeroFlag, DirectionFlag) = unknown_017E_A983_0C163();
         return Returned;
     }
 
@@ -3875,9 +3865,7 @@ public partial class CfgGeneratedOverrides {
         if (flagOperand_A98E != 1) {
             return NearRet();
         }
-        VerifySpeculativeEntryOrFail(cs1, 0xA995, Signature_A995_mov);
         DsGlobals.Byte552C = 1;
-        VerifySpeculativeEntryOrFail(cs1, 0xA99A, Signature_A99A_jmp);
         return unknown_017E_A983_0C163_Asm();
     }
 
@@ -3970,6 +3958,30 @@ public partial class CfgGeneratedOverrides {
     public virtual Action unknown_017E_ADDC_0C5BC_Asm() {
         unknown_017E_ADDC_0C5BC();
         return Returned;
+    }
+
+    /// <summary>Inputs: EAX, ECX, EDX, EBX, BP, ESI, EDI, ES, DS, FS, GS, DF. Outputs: EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DF. Changes: all.</summary>
+    public virtual Action unknown_017E_AE77_0C657() {
+        unknown_017E_AE77_0C657Frame frame = new(Memory, State.SegmentRegisters, SP);
+        CheckExternalEvents(cs1, 0xAE77);
+        Stack.Save(BX, CX, DX, SI, DI, BP);
+        ushort temp_AE7F = AX;
+        AX = frame.ReturnIp;
+        frame.ReturnIp = temp_AE7F;
+        Stack.Push16(AX);
+        AX = frame.ReturnIp;
+        BP = frame.Local12;
+        return NearRet();
+    }
+
+    public readonly struct unknown_017E_AE77_0C657Frame(IMemory memory, SegmentRegisters segmentRegisters, ushort entrySp) {
+        private readonly GeneratedStackFrame _slots = new(memory, segmentRegisters, entrySp);
+
+        /// <summary>Word at SS:[entry SP - 0x000C].</summary>
+        public ushort Local12 { get => _slots.GetWord(-0x000C); set => _slots.SetWord(-0x000C, value); }
+
+        /// <summary>Word at SS:[entry SP + 0x0000].</summary>
+        public ushort ReturnIp { get => _slots.GetWord(0x0000); set => _slots.SetWord(0x0000, value); }
     }
 
 }

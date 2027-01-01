@@ -1,4 +1,5 @@
 using Spice86.Core.CLI;
+using Spice86.Core.Emulator.CPU;
 using Spice86.Core.Emulator.CPU.Exceptions;
 using Spice86.Core.Emulator.Function;
 using Spice86.Core.Emulator.ReverseEngineer;
@@ -264,7 +265,8 @@ public partial class CfgGeneratedOverrides {
             AL += AH;
             UInt8[DS, DI + 0x6C] = AL;
             DX = DI;
-            DX = Alu16.Sub(DX, 0x019A);
+            AuxiliaryFlag = AluFlags.SubAuxiliary16(DX, 0x019A);
+            DX -= 0x019A;
             DX = Alu16.Shr(DX, 1);
             NearCall(cs3, 0x0404, unknown_209E_06A5_21085Entry);
             DI = Stack.Pop16();
@@ -339,7 +341,8 @@ public partial class CfgGeneratedOverrides {
                     Stack.Push16(DI);
                     Stack.Push16(ES);
                     SI = DI;
-                    DI = Alu16.Add(DI, 0x00EA);
+                    CarryFlag = AluFlags.AddCarry16(DI, 0x00EA);
+                    DI += 0x00EA;
                     Stack.Push16(DS);
                     ES = Stack.Pop16();
                     CX = 0x0012;
@@ -937,7 +940,8 @@ public partial class CfgGeneratedOverrides {
     /// <summary>Inputs: AL, CX, DX, EBP, ESI, EDI, ES, DS, FS, GS, DF. Outputs: EAX, CX, EDX, EBX, EBP, ESI, EDI, ES, FS, GS, DF. Changes: all.</summary>
     public virtual Action unknown_209E_07E5_211C5() {
         CheckExternalEvents(cs3, 0x07E5);
-        DX = Alu16.Add(DX, DX);
+        AuxiliaryFlag = AluFlags.AddAuxiliary16(DX, DX);
+        DX += DX;
         BX = DX;
         DX = UInt16[CS, BX + 0x0132];
         BX = Alu16.Shr(BX, 1);

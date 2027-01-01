@@ -1,4 +1,5 @@
 using Spice86.Core.CLI;
+using Spice86.Core.Emulator.CPU;
 using Spice86.Core.Emulator.CPU.Exceptions;
 using Spice86.Core.Emulator.Function;
 using Spice86.Core.Emulator.ReverseEngineer;
@@ -11,6 +12,115 @@ using System.Collections.Generic;
 namespace Spice86.Generated;
 
 public partial class CfgGeneratedOverrides {
+    /// <summary>Inputs: EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DF. Outputs: ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DF. Changes: all.</summary>
+    public virtual Action unknown_1CFC_3115_200D5() {
+        ushort count2 = 0;
+        ushort count3 = 0;
+        ushort index = 0;
+        ushort count = 0;
+        CheckExternalEvents(cs2, 0x3115);
+        Alu8.Sub(CL, 9);
+        if (CL == 9) {
+            index = CsGlobals.Word30C0;
+            AX = Alu16.Xor(AX, AX);
+            for (count = 0x12C0; count != 0; count--) {
+                UInt16[ES, index] = AX;
+                index += (ushort)(DirectionFlag ? -2 : 2);
+            }
+            DS = CsGlobals.Word2099;
+            Stack.Push16(CS);
+            DI = index;
+            CX = count;
+            NearCall(cs2, 0x30D7, unknown_1CFC_0A98_1DA58Entry);
+            return NearRet();
+        }
+        CsGlobals.Word30BC = AX;
+        DI = 0x7BC0;
+        BP = 0x7D00;
+        SI = 0x7BC0;
+        BX = 0x7D00;
+        DX = 0x004C;
+        while (true) {
+            CheckExternalEvents(cs2, 0x3135);
+            DX--;
+            if ((short)DX < 0) {
+                goto L_3169;
+            }
+            for (count2 = 0x0050; count2 != 0; count2--) {
+                UInt32[ES, DI] = UInt32[DS, SI];
+                SI += (ushort)(DirectionFlag ? -4 : 4);
+                DI += (ushort)(DirectionFlag ? -4 : 4);
+            }
+            (DI, BP) = (BP, DI);
+            (SI, BX) = (BX, SI);
+            CX = 0x0050;
+            while (CX != 0) {
+                UInt32[ES, DI] = UInt32[DS, SI];
+                SI += (ushort)(DirectionFlag ? -4 : 4);
+                DI += (ushort)(DirectionFlag ? -4 : 4);
+                CX--;
+            }
+            (DI, BP) = (BP, DI);
+            (SI, BX) = (BX, SI);
+            AL--;
+            if (AL == 0) {
+                CX = 0x0140;
+                DL = Alu8.Sub(DL, AH);
+                if (CarryFlag || ZeroFlag) {
+                    break;
+                }
+                do {
+                    CheckExternalEvents(cs2, 0x3157);
+                    SI -= CX;
+                    CarryFlag = AluFlags.AddCarry16(BX, CX);
+                    BX += CX;
+                    AH = Alu8.Dec(AH);
+                } while (AH != 0);
+                AX = CsGlobals.Word30BC;
+            }
+            SI -= 0x0280;
+            DI = Alu16.Sub(DI, 0x0280);
+        }
+        DI -= 0x0280;
+    L_3169:
+        BX = DI;
+        ushort temp_316B = BX;
+        BX = CsGlobals.Word30C0;
+        CsGlobals.Word30C0 = temp_316B;
+        EAX = Alu32.Xor(EAX, EAX);
+        while (true) {
+            CheckExternalEvents(cs2, 0x3173);
+            Alu16.Sub(BX, DI);
+            if ((short)BX > (short)DI) {
+                break;
+            }
+            count3 = 0x0050;
+            (BP, DI) = (DI, BP);
+            while (count3 != 0) {
+                UInt32[ES, DI] = EAX;
+                DI += (ushort)(DirectionFlag ? -4 : 4);
+                count3--;
+            }
+            (BP, DI) = (DI, BP);
+            CX = count3;
+            CL = 0x50;
+            while (CX != 0) {
+                UInt32[ES, DI] = EAX;
+                DI += (ushort)(DirectionFlag ? -4 : 4);
+                CX--;
+            }
+            DI = Alu16.Sub(DI, 0x0280);
+        }
+        return NearRet();
+    }
+
+    /// <summary>Inputs: EAX, ECX, EDX, EBX, EBP, ESI, EDI, FS, GS, CF, ZF, DF. Outputs: all. Changes: all.</summary>
+    public virtual Action unknown_1CFC_0A95_1DA55() {
+        CheckExternalEvents(cs2, 0x0A95);
+        DS = Stack.Pop16();
+        return unknown_1CFC_0AE5_1DAA5();
+    }
+
     /// <summary>Inputs: AH, ECX, EDX, BX, BP, SI, EDI, ES, DS, FS, GS, DF. Outputs: EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CF, ZF, DF. Changes: all.</summary>
     public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12, bool result13, bool result14) unknown_1CFC_0BC7_1DB87() {
         bool flag1;
@@ -351,7 +461,8 @@ public partial class CfgGeneratedOverrides {
                     goto L_1319;
                 }
                 AL = AH;
-                AL = Alu8.Add(AL, DH);
+                CarryFlag = AluFlags.AddCarry8(AL, DH);
+                AL += DH;
                 UInt8[ES, DI] = AL;
                 DI += (ushort)(DirectionFlag ? -1 : 1);
                 BP = Alu16.Dec(BP);
@@ -371,7 +482,8 @@ public partial class CfgGeneratedOverrides {
                     goto L_131D;
                 }
             L_1303:
-                DI = Alu16.Add(DI, 2);
+                CarryFlag = AluFlags.AddCarry16(DI, 2);
+                DI += 2;
                 BP = Alu16.Dec(BP);
                 if (BP == 0) {
                     goto L_1309;
@@ -431,7 +543,8 @@ public partial class CfgGeneratedOverrides {
             index2 += (ushort)(DirectionFlag ? -2 : 2);
             BX = Alu16.Sub(BX, word2);
             if ((ushort)(BX + word2) < word2) {
-                BX = Alu16.Sub(0, BX);
+                AuxiliaryFlag = AluFlags.SubAuxiliary16(0, BX);
+                BX = (ushort)-BX;
                 AX = Stack.Pop16();
                 SI = DI;
                 BP = Alu16.Shr(BP, 1);
@@ -454,7 +567,8 @@ public partial class CfgGeneratedOverrides {
                         UInt8[ES, index3] = AL;
                         DI = (ushort)(index3 + (ushort)(DirectionFlag ? -1 : 1));
                         VerifySpeculativeRunOrFail(cs2, 0x15EE, SpeculativeRun_15EE);
-                        SI = Alu16.Add(SI, 0x0140);
+                        CarryFlag = AluFlags.AddCarry16(SI, 0x0140);
+                        SI += 0x0140;
                         BX = Alu16.Dec(BX);
                     } while (BX != 0);
                     VerifySpeculativeEntryOrFail(cs2, 0x15F5, Signature_15F5_ret);
@@ -488,7 +602,8 @@ public partial class CfgGeneratedOverrides {
                             DI += (ushort)(DirectionFlag ? -2 : 2);
                             CX--;
                         }
-                        SI = Alu16.Add(SI, 0x0140);
+                        CarryFlag = AluFlags.AddCarry16(SI, 0x0140);
+                        SI += 0x0140;
                         BX = Alu16.Dec(BX);
                     } while (BX != 0);
                     FarReturn();
@@ -576,7 +691,8 @@ public partial class CfgGeneratedOverrides {
                     UInt8[ES, index8] = UInt8[DS, index7];
                     SI = (ushort)(index7 + (ushort)(DirectionFlag ? -1 : 1));
                     DI = (ushort)(index8 + (ushort)(DirectionFlag ? -1 : 1));
-                    DX = Alu16.Add(DX, 0x0140);
+                    CarryFlag = AluFlags.AddCarry16(DX, 0x0140);
+                    DX += 0x0140;
                     AX = Alu16.Dec(AX);
                 } while (AX != 0);
                 FarReturn();
@@ -597,7 +713,8 @@ public partial class CfgGeneratedOverrides {
                 UInt8[ES, index4] = UInt8[DS, index3];
                 SI = (ushort)(index3 + (ushort)(DirectionFlag ? -1 : 1));
                 DI = (ushort)(index4 + (ushort)(DirectionFlag ? -1 : 1));
-                DX = Alu16.Add(DX, 0x0140);
+                CarryFlag = AluFlags.AddCarry16(DX, 0x0140);
+                DX += 0x0140;
                 AX = Alu16.Dec(AX);
             } while (AX != 0);
             FarReturn();
@@ -634,7 +751,8 @@ public partial class CfgGeneratedOverrides {
                 UInt16[ES, index2] = UInt16[DS, index];
                 SI = (ushort)(index + (ushort)(DirectionFlag ? -2 : 2));
                 DI = (ushort)(index2 + (ushort)(DirectionFlag ? -2 : 2));
-                DX = Alu16.Add(DX, 0x0140);
+                CarryFlag = AluFlags.AddCarry16(DX, 0x0140);
+                DX += 0x0140;
                 AX = Alu16.Dec(AX);
             } while (AX != 0);
         }
@@ -652,7 +770,8 @@ public partial class CfgGeneratedOverrides {
                         DI += (ushort)(DirectionFlag ? -4 : 4);
                         CX--;
                     }
-                    DX = Alu16.Add(DX, 0x0140);
+                    CarryFlag = AluFlags.AddCarry16(DX, 0x0140);
+                    DX += 0x0140;
                     AX = Alu16.Dec(AX);
                 } while (AX != 0);
                 FarReturn();

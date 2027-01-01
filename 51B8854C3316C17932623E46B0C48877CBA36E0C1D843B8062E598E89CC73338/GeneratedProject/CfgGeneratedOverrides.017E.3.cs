@@ -1,4 +1,5 @@
 using Spice86.Core.CLI;
+using Spice86.Core.Emulator.CPU;
 using Spice86.Core.Emulator.CPU.Exceptions;
 using Spice86.Core.Emulator.Function;
 using Spice86.Core.Emulator.ReverseEngineer;
@@ -13,30 +14,6 @@ using System.Collections.Generic;
 namespace Spice86.Generated;
 
 public partial class CfgGeneratedOverrides {
-    /// <summary>Inputs: EAX, ECX, EDX, EBX, BP, ESI, EDI, ES, DS, FS, GS, DF. Outputs: EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DF. Changes: all.</summary>
-    public virtual Action unknown_017E_AE77_0C657() {
-        unknown_017E_AE77_0C657Frame frame = new(Memory, State.SegmentRegisters, SP);
-        CheckExternalEvents(cs1, 0xAE77);
-        Stack.Save(BX, CX, DX, SI, DI, BP);
-        ushort temp_AE7F = AX;
-        AX = frame.ReturnIp;
-        frame.ReturnIp = temp_AE7F;
-        Stack.Push16(AX);
-        AX = frame.ReturnIp;
-        BP = frame.Local12;
-        return NearRet();
-    }
-
-    public readonly struct unknown_017E_AE77_0C657Frame(IMemory memory, SegmentRegisters segmentRegisters, ushort entrySp) {
-        private readonly GeneratedStackFrame _slots = new(memory, segmentRegisters, entrySp);
-
-        /// <summary>Word at SS:[entry SP - 0x000C].</summary>
-        public ushort Local12 { get => _slots.GetWord(-0x000C); set => _slots.SetWord(-0x000C, value); }
-
-        /// <summary>Word at SS:[entry SP + 0x0000].</summary>
-        public ushort ReturnIp { get => _slots.GetWord(0x0000); set => _slots.SetWord(0x0000, value); }
-    }
-
     /// <summary>Inputs: EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DF. Outputs: EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DF. Changes: all.</summary>
     public virtual Action unknown_017E_AE8A_0C66A() {
         unknown_017E_AE8A_0C66AFrame frame = new(Memory, State.SegmentRegisters, SP);
@@ -405,7 +382,7 @@ public partial class CfgGeneratedOverrides {
         if (targetSegment_B1D6 != cs2 || targetOffset_B1D6 != 0x0100) {
             throw FailAsUntested($"Untested far call target {targetSegment_B1D6:X4}:{targetOffset_B1D6:X4} at 017E:B1D6");
         }
-        (AH, ECX, EDX, EBX, EBP, DS, FS, GS, DirectionFlag) = FarCall(cs1, 0xB1DA, cs2, () => unknown_1CFC_0100_1D0C0());
+        (AH, ECX, EDX, EBX, EBP, ESI, EDI, DS, FS, GS, DirectionFlag) = FarCall(cs1, 0xB1DA, cs2, () => unknown_1CFC_0100_1D0C0());
         AL = DsGlobals.Byte3EBF;
         Alu8.And(AL, 8);
         if ((AL & 8) != 0) {
@@ -417,7 +394,7 @@ public partial class CfgGeneratedOverrides {
         }
         Alu8.And(AL, 0x10);
         if ((AL & 0x10) == 0) {
-            (ECX, EDX, EBX, EBP, DS, FS, GS, CarryFlag, ParityFlag, AuxiliaryFlag, ZeroFlag, SignFlag, OverflowFlag, DirectionFlag) = NearCall(cs1, 0xB1ED, () => unknown_017E_B337_0CB17());
+            NearCall(cs1, 0xB1ED, unknown_017E_B337_0CB17Entry);
         }
         (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0xB1F0, () => unknown_017E_B229_0CA09());
         NearCall(cs1, 0xB1F3, unknown_017E_B43D_0CC1DEntry);
@@ -436,7 +413,7 @@ public partial class CfgGeneratedOverrides {
         BX = 0x00C7;
         CX = Alu16.Xor(CX, CX);
         DX = 0x013F;
-        (AX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0xB217, () => unknown_017E_A67F_0BE5F());
+        NearCall(cs1, 0xB217, unknown_017E_A67F_0BE5FEntry);
         BX = 0x00AB;
         DX = 0x00ED;
         NearCall(cs1, 0xB220, unknown_017E_A66E_0BE4EEntry);
@@ -573,8 +550,8 @@ public partial class CfgGeneratedOverrides {
         return InterruptRet();
     }
 
-    /// <summary>Inputs: ECX, EDX, EBX, EBP, DS, FS, GS, DF. Outputs: ECX, EDX, EBX, EBP, DS, FS, GS, flags, DF. Changes: all.</summary>
-    public virtual (uint result, uint result2, uint result3, uint result4, ushort result5, ushort result6, ushort result7, bool result8, bool result9, bool result10, bool result11, bool result12, bool result13, bool result14) unknown_017E_B337_0CB17() {
+    /// <summary>Inputs: ECX, EDX, EBX, EBP, ESI, EDI, DS, FS, GS, DF. Outputs: ECX, EDX, EBX, EBP, DS, FS, GS, flags, DF. Changes: all.</summary>
+    public virtual Action unknown_017E_B337_0CB17() {
         byte byte1;
         ushort word1;
         CheckExternalEvents(cs1, 0xB337);
@@ -633,13 +610,7 @@ public partial class CfgGeneratedOverrides {
                 InterruptCall(cs1, 0xB3B0, 0x33);
             }
         }
-        NearReturn();
-        return (ECX, EDX, EBX, EBP, DS, FS, GS, CarryFlag, ParityFlag, AuxiliaryFlag, ZeroFlag, SignFlag, OverflowFlag, DirectionFlag);
-    }
-
-    public virtual Action unknown_017E_B337_0CB17_Asm() {
-        (ECX, EDX, EBX, EBP, DS, FS, GS, CarryFlag, ParityFlag, AuxiliaryFlag, ZeroFlag, SignFlag, OverflowFlag, DirectionFlag) = unknown_017E_B337_0CB17();
-        return Returned;
+        return NearRet();
     }
 
     /// <summary>Inputs: BX, DS, DF. Outputs: none. Changes: all.</summary>
@@ -696,7 +667,8 @@ public partial class CfgGeneratedOverrides {
                 AX = 0x004E;
                 DsGlobals.Byte54B6 = 0x4E;
                 CX += 0x004E;
-                CX = Alu16.Add(CX, 0x004E);
+                AuxiliaryFlag = AluFlags.AddAuxiliary16(CX, 0x004E);
+                CX += 0x004E;
                 Stack.Push16(CX);
                 CX = Alu16.Shl(CX, 1);
                 NearCall(cs1, 0xB470, unknown_017E_BA52_0D232Entry);
@@ -740,7 +712,8 @@ public partial class CfgGeneratedOverrides {
         word1 = (ushort)(CsGlobals.WordB435 << 1);
         SsUInt16[BP] = word1;
         SI <<= 1;
-        SI = Alu16.Add(SI, word1);
+        CarryFlag = AluFlags.AddCarry16(SI, word1);
+        SI += word1;
         DX = SI;
         AX = CsGlobals.WordB437;
         AX = Alu16.Inc(AX);
@@ -1040,7 +1013,7 @@ public partial class CfgGeneratedOverrides {
                     goto L_B729;
                 }
             L_B6F4:
-                Alu16.Sub(BX, 0x0050);
+                AuxiliaryFlag = AluFlags.SubAuxiliary16(BX, 0x0050);
                 if (BX >= 0x0050) {
                     BX = 0x0050;
                 }
@@ -1312,6 +1285,157 @@ public partial class CfgGeneratedOverrides {
         return NearRet();
     }
 
+    /// <summary>Inputs: AX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS. Outputs: all. Changes: all.</summary>
+    public virtual Action unknown_017E_B959_0D139() {
+        ushort index = 0;
+        byte flagOperand_B99C = 0;
+        byte flagOperand_B9B2 = 0;
+        byte flagOperand_B9DF = 0;
+        CheckExternalEvents(cs1, 0xB959);
+        Stack.Save(AX, CX, DI);
+        Stack.Push16(DS);
+        AX = 0x0D48;
+        DS = 0x0D48;
+        DirectionFlag = false;
+        AL = KeyboardControllerPorts.ReadData();
+        Alu8.Sub(AL, 0xFF);
+        if (AL == 0xFF) {
+            VerifySpeculativeEntryOrFail(cs1, 0xB953, Signature_B953_call);
+            NearCall(cs1, 0xB956, unknown_017E_BA03_0D1E3_AsmEntry);
+            throw FailAsUntested("Untested return from call at 017E:B953");
+        }
+        index = (ushort)(AX & 0x007F);
+        if (index < 0x005A) {
+            index += 0x54C4;
+            AX = (ushort)(short)(sbyte)AL;
+            AH = (byte)~AH;
+            (AL, AH) = (AH, AL);
+            UInt8[DS, index] = AL;
+            if (AL != 0) {
+                AL = AH;
+                Segment0D48Globals.Byte552B = AL;
+                if (AL == 0x53) {
+                    VerifySpeculativeRunOrFail(cs1, 0xB98B, SpeculativeRun_B98B);
+                    AL = Segment0D48Globals.Byte54FC;
+                    AL += Segment0D48Globals.Byte54E1;
+                    if (AL == 0xFE) {
+                        VerifySpeculativeEntryOrFail(cs1, 0xB9DA, Signature_B9DA_jmp);
+                        CS = biosSegment;
+                        VerifySpeculativeEntryOrFail(biosSegment, 0xFFF0, Signature_FFF0_hlt);
+                        return Hlt();
+                    }
+                    VerifySpeculativeEntryOrFail(cs1, 0xB996, Signature_B996_mov);
+                    AL = 0x53;
+                }
+                if (AL == 0x1F) {
+                    VerifySpeculativeRunOrFail(cs1, 0xB99C, SpeculativeRun_B99C);
+                    flagOperand_B99C = Segment0D48Globals.Byte54E1;
+                    if (flagOperand_B99C == 0xFF) {
+                        VerifySpeculativeRunOrFail(cs1, 0xB9A3, SpeculativeRun_B9A3);
+                        Segment0D48Globals.Byte3EC0 ^= 0x10;
+                        Stack.Push16(AX);
+                        VerifySpeculativeEntryOrFail(cs1, 0xB9A9, Signature_B9A9_call);
+                        throw FailAsUntested("Untested indirect far call at 017E:B9A9");
+                    }
+                }
+                if (AL == 0x2E) {
+                    VerifySpeculativeRunOrFail(cs1, 0xB9B2, SpeculativeRun_B9B2);
+                    flagOperand_B9B2 = Segment0D48Globals.Byte54E1;
+                    if (flagOperand_B9B2 == 0xFF) {
+                        VerifySpeculativeRunOrFail(cs1, 0xB9DF, SpeculativeRun_B9DF);
+                        flagOperand_B9DF = Segment0D48Globals.Byte54BA;
+                        if (flagOperand_B9DF == 0) {
+                            VerifySpeculativeRunOrFail(cs1, 0xB9E6, SpeculativeRun_B9E6);
+                            Segment0D48Globals.Byte54BA += 1;
+                            AL = PcSpeakerPorts.ReadPortB();
+                            VerifySpeculativeRunOrFail(cs1, 0xB9EC, SpeculativeRun_B9EC);
+                            AL |= 0x80;
+                            PcSpeakerPorts.WritePortB(AL);
+                            VerifySpeculativeRunOrFail(cs1, 0xB9F0, SpeculativeRun_B9F0);
+                            AL &= 0x7C;
+                            PcSpeakerPorts.WritePortB(AL);
+                            VerifySpeculativeEntryOrFail(cs1, 0xB9F4, Signature_B9F4_mov);
+                            AL = 0x20;
+                            VerifySpeculativeRunOrFail(cs1, 0xB9F6, SpeculativeRun_B9F6);
+                            InterruptFlag = false;
+                            PicPorts.WritePrimaryCommand(0x20);
+                            VerifySpeculativeEntryOrFail(cs1, 0xB9F9, Signature_B9F9_push);
+                            Stack.Push16(BX);
+                            VerifySpeculativeEntryOrFail(cs1, 0xB9FA, Signature_B9FA_push);
+                            Stack.Push16(DX);
+                            VerifySpeculativeEntryOrFail(cs1, 0xB9FB, Signature_B9FB_push);
+                            Stack.Push16(SI);
+                            VerifySpeculativeEntryOrFail(cs1, 0xB9FC, Signature_B9FC_push);
+                            Stack.Push16(BP);
+                            VerifySpeculativeEntryOrFail(cs1, 0xB9FD, Signature_B9FD_push);
+                            Stack.Push16(ES);
+                            VerifySpeculativeEntryOrFail(cs1, 0xB9FE, Signature_B9FE_push);
+                            Stack.Push16(DS);
+                            VerifySpeculativeRunOrFail(cs1, 0xB9FF, SpeculativeRun_B9FF);
+                            ES = Stack.Pop16();
+                            VerifySpeculativeRunOrFail(cs1, 0x004D, SpeculativeRun_004D);
+                            AX = 0;
+                            throw FailAsUntested("Untested interrupt at 017E:004F");
+                        }
+                    }
+                }
+            }
+        }
+        Alu8.Sub(AL, 0x70);
+        if (AL >= 0x70) {
+            DS = Stack.Pop16();
+            DI = Stack.Pop16();
+            CX = Stack.Pop16();
+            AX = Stack.Pop16();
+            CS = biosSegment;
+            return provided_interrupt_handler_9_F000_0017_F0017();
+        }
+        AL = PcSpeakerPorts.ReadPortB();
+        AL |= 0x80;
+        PcSpeakerPorts.WritePortB(AL);
+        AL = Alu8.And(AL, 0x7F);
+        PcSpeakerPorts.WritePortB(AL);
+        InterruptFlag = false;
+        PicPorts.WritePrimaryCommand(0x20);
+        DS = Stack.Pop16();
+        (DI, CX, AX) = Stack.Restore3();
+        return InterruptRet();
+    }
+
+    /// <summary>Inputs: AX, ES, DS, DF. Outputs: none. Changes: all.</summary>
+    /// Segment values at entry, from every call site: DS = 0x0D48.
+    /// Direction flag at entry, from every call site: clear.
+    public virtual void unknown_017E_BA03_0D1E3() {
+        ushort index = 0;
+        ushort count = 0;
+        CheckExternalEvents(cs1, 0xBA03);
+        VerifySpeculativeEntryOrFail(cs1, 0xBA03, Signature_BA03_push);
+        Stack.Push16(ES);
+        VerifySpeculativeEntryOrFail(cs1, 0xBA04, Signature_BA04_push);
+        Stack.Push16(DS);
+        VerifySpeculativeRunOrFail(cs1, 0xBA05, SpeculativeRun_BA05);
+        ES = Stack.Pop16();
+        AX = Alu16.Xor(AX, AX);
+        DsGlobals.Byte552B = 0;
+        VerifySpeculativeRunOrFail(cs1, 0xBA0B, SpeculativeRun_BA0B);
+        index = 0x54C4;
+        for (count = 0x0067; count != 0; count--) {
+            UInt8[ES, index] = AL;
+            index += (ushort)(DirectionFlag ? -1 : 1);
+        }
+        VerifySpeculativeRunOrFail(cs1, 0xBA13, SpeculativeRun_BA13);
+        ES = Stack.Pop16();
+        DI = index;
+        CX = count;
+        NearReturn();
+        return;
+    }
+
+    public virtual Action unknown_017E_BA03_0D1E3_Asm() {
+        unknown_017E_BA03_0D1E3();
+        return Returned;
+    }
+
     /// <summary>Inputs: CX, EDX, EBX, EBP, SI, EDI, ES, DS, FS, GS, DF. Outputs: EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DF. Changes: all.</summary>
     public virtual Action unknown_017E_BA15_0D1F5() {
         ushort index;
@@ -1493,7 +1617,8 @@ public partial class CfgGeneratedOverrides {
                         index4 = (ushort)(SI + (ushort)(DirectionFlag ? -1 : 1));
                         AH = 0xFF;
                     }
-                    AX = Alu16.Add(AX, DI);
+                    CarryFlag = AluFlags.AddCarry16(AX, DI);
+                    AX += DI;
                     SI = index4;
                     (SI, AX) = (AX, SI);
                     BX = DS;
@@ -2047,11 +2172,11 @@ public partial class CfgGeneratedOverrides {
         return Returned;
     }
 
-    /// <summary>Inputs: EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DF. Outputs: EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CF, ZF, DF. Changes: all.</summary>
+    /// <summary>Inputs: EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, ZF, DF. Outputs: EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CF, ZF, DF. Changes: all.</summary>
     public virtual Action unknown_017E_A90D_0C0ED() {
         byte flagOperand_A910 = 0;
         CheckExternalEvents(cs1, 0xA90D);
-        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, DirectionFlag) = NearCall(cs1, 0xA910, () => unknown_017E_A983_0C163());
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, _, DirectionFlag) = NearCall(cs1, 0xA910, () => unknown_017E_A983_0C163());
         flagOperand_A910 = DsGlobals.Byte3977;
         Alu8.Sub(flagOperand_A910, 0);
         if (flagOperand_A910 != 0) {

@@ -45,10 +45,8 @@ public partial class CfgGeneratedOverrides {
     /// <summary>Inputs: none. Outputs: all. Changes: all.</summary>
     public virtual Action provided_interrupt_handler_9_F000_0017_F0017() {
         CheckExternalEvents(biosSegment, 0x0017);
-        VerifySpeculativeEntryOrFail(biosSegment, 0x0017, Signature_0017_callback);
         // INT 09h: BiosKeyboardInt9Handler
         Callback(biosSegment, 0x0017, 9);
-        VerifySpeculativeEntryOrFail(biosSegment, 0x001B, Signature_001B_iret);
         return InterruptRet();
     }
 
@@ -67,10 +65,16 @@ public partial class CfgGeneratedOverrides {
         CheckExternalEvents(biosSegment, 0x0063);
         ushort targetSegment_0063 = CsGlobals.Word006F;
         ushort targetOffset_0063 = CsGlobals.Word006D;
-        if (targetSegment_0063 != biosSegment || targetOffset_0063 != 0x00ED) {
-            throw FailAsUntested($"Untested far call target {targetSegment_0063:X4}:{targetOffset_0063:X4} at F000:0063");
+        switch ((uint)(targetSegment_0063 << 16 | targetOffset_0063)) {
+            case 0xF000_00ED:
+                FarCall(biosSegment, 0x0068, biosSegment, provided_mouse_driver_F000_00ED_F00EDEntry);
+                break;
+            case 0xF000_00F2:
+                FarCall(biosSegment, 0x0068, biosSegment, provided_mouse_driver_F000_00F2_F00F2Entry);
+                break;
+            default:
+                throw FailAsUntested($"Untested far call target {targetSegment_0063:X4}:{targetOffset_0063:X4} at F000:0063");
         }
-        FarCall(biosSegment, 0x0068, biosSegment, provided_mouse_driver_F000_00ED_F00EDEntry);
         // Spice86 callback: BiosMouseInt74Handler.AfterMouseDriverExecution
         Callback(biosSegment, 0x0068, 0x0074);
         return InterruptRet();
@@ -172,7 +176,7 @@ public partial class CfgGeneratedOverrides {
         throw FailAsUntested("Untested interrupt at F000:00BB");
     }
 
-    /// <summary>Inputs: all. Outputs: none. Changes: all.</summary>
+    /// <summary>Inputs: all. Outputs: all. Changes: all.</summary>
     public virtual Action provided_interrupt_handler_33_F000_00E7_F00E7() {
         CheckExternalEvents(biosSegment, 0x00E7);
         // INT 33h: Mouse services selected by AX
@@ -181,15 +185,23 @@ public partial class CfgGeneratedOverrides {
     }
 
     /// <summary>Inputs: all. Outputs: all. Changes: all.</summary>
-    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12, bool result13, bool result14, bool result15, bool result16, bool result17, bool result18) unknown_F000_00EC_F00EC() {
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12, bool result13, bool result14, bool result15, bool result16, bool result17, bool result18) unknown_63_F000_00EC_F00EC() {
         CheckExternalEvents(biosSegment, 0x00EC);
         FarReturn();
         return (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ParityFlag, AuxiliaryFlag, ZeroFlag, SignFlag, OverflowFlag, DirectionFlag);
     }
 
-    public virtual Action unknown_F000_00EC_F00EC_Asm() {
-        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ParityFlag, AuxiliaryFlag, ZeroFlag, SignFlag, OverflowFlag, DirectionFlag) = unknown_F000_00EC_F00EC();
+    public virtual Action unknown_63_F000_00EC_F00EC_Asm() {
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ParityFlag, AuxiliaryFlag, ZeroFlag, SignFlag, OverflowFlag, DirectionFlag) = unknown_63_F000_00EC_F00EC();
         return Returned;
+    }
+
+    /// <summary>Inputs: all. Outputs: all. Changes: all.</summary>
+    public virtual Action unknown_19925_F000_00EC_F00EC() {
+        CheckExternalEvents(biosSegment, 0x00EC);
+        // INT 33h: Mouse services selected by AX
+        Callback(biosSegment, 0x00EC, 0x0033);
+        return InterruptRet();
     }
 
     /// <summary>Inputs: all. Outputs: all. Changes: all.</summary>
@@ -197,14 +209,48 @@ public partial class CfgGeneratedOverrides {
         CheckExternalEvents(biosSegment, 0x00ED);
         // Spice86 callback: MouseDriver.BeforeUserHandlerExecution
         Callback(biosSegment, 0x00ED, 0x010C);
+        return unknown_56_F000_00F1_F00F1();
+    }
+
+    /// <summary>Inputs: all. Outputs: all. Changes: all.</summary>
+    public virtual Action unknown_56_F000_00F1_F00F1() {
+        CheckExternalEvents(biosSegment, 0x00F1);
         ushort targetSegment_00F1 = CsGlobals.Word00FD;
         ushort targetOffset_00F1 = CsGlobals.Word00FB;
         if (targetSegment_00F1 != biosSegment || targetOffset_00F1 != 0x00EC) {
             throw FailAsUntested($"Untested far call target {targetSegment_00F1:X4}:{targetOffset_00F1:X4} at F000:00F1");
         }
-        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ParityFlag, AuxiliaryFlag, ZeroFlag, SignFlag, OverflowFlag, DirectionFlag) = FarCall(biosSegment, 0x00F6, biosSegment, () => unknown_F000_00EC_F00EC());
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ParityFlag, AuxiliaryFlag, ZeroFlag, SignFlag, OverflowFlag, DirectionFlag) = FarCall(biosSegment, 0x00F6, biosSegment, () => unknown_63_F000_00EC_F00EC());
         // Spice86 callback: MouseDriver.AfterUserHandlerExecution
         Callback(biosSegment, 0x00F6, 0x010D);
+        return FarRet();
+    }
+
+    /// <summary>Inputs: all. Outputs: all. Changes: all.</summary>
+    public virtual (uint result, uint result2, uint result3, uint result4, uint result5, uint result6, uint result7, ushort result8, ushort result9, ushort result10, ushort result11, bool result12, bool result13, bool result14, bool result15, bool result16, bool result17, bool result18) unknown_19908_F000_00F1_F00F1() {
+        CheckExternalEvents(biosSegment, 0x00F1);
+        FarReturn();
+        return (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ParityFlag, AuxiliaryFlag, ZeroFlag, SignFlag, OverflowFlag, DirectionFlag);
+    }
+
+    public virtual Action unknown_19908_F000_00F1_F00F1_Asm() {
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ParityFlag, AuxiliaryFlag, ZeroFlag, SignFlag, OverflowFlag, DirectionFlag) = unknown_19908_F000_00F1_F00F1();
+        return Returned;
+    }
+
+    /// <summary>Inputs: all. Outputs: all. Changes: all.</summary>
+    public virtual Action provided_mouse_driver_F000_00F2_F00F2() {
+        CheckExternalEvents(biosSegment, 0x00F2);
+        // Spice86 callback: MouseDriver.BeforeUserHandlerExecution
+        Callback(biosSegment, 0x00F2, 0x010C);
+        ushort targetSegment_00F6 = CsGlobals.Word0102;
+        ushort targetOffset_00F6 = CsGlobals.Word0100;
+        if (targetSegment_00F6 != biosSegment || targetOffset_00F6 != 0x00F1) {
+            throw FailAsUntested($"Untested far call target {targetSegment_00F6:X4}:{targetOffset_00F6:X4} at F000:00F6");
+        }
+        (EAX, ECX, EDX, EBX, EBP, ESI, EDI, ES, DS, FS, GS, CarryFlag, ParityFlag, AuxiliaryFlag, ZeroFlag, SignFlag, OverflowFlag, DirectionFlag) = FarCall(biosSegment, 0x00FB, biosSegment, () => unknown_19908_F000_00F1_F00F1());
+        // Spice86 callback: MouseDriver.AfterUserHandlerExecution
+        Callback(biosSegment, 0x00FB, 0x010D);
         return FarRet();
     }
 

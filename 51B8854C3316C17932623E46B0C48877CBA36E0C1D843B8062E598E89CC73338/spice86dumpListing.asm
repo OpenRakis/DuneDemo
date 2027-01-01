@@ -19,6 +19,8 @@
 017E:002D mov SP,0x47C4
 017E:0030 sti
 017E:0031 call near 0x0749
+017E:004D xor AX,AX
+017E:004F int 0x33
 017E:04E3 xor AL,AL
 017E:04E5 mov byte ptr DS:[0x53E6],AL
 017E:04E8 mov byte ptr DS:[0x11D7],0
@@ -81,6 +83,7 @@
 017E:07CB jae short 0x0762
 017E:07CD mov ES,word ptr DS:[0x5FEE]
 017E:07D1 call far dword ptr DS:[0x4424]
+017E:07D5 jmp near 0x0749
 017E:07E7 call near 0x2BEB
 017E:07EA call near 0x8D11
 017E:07ED call near 0x0D47
@@ -5069,6 +5072,98 @@
 017E:B94C pop DS
 017E:B94D pop AX
 017E:B94E jmp far F000:0006
+017E:B953 call near 0xBA03
+017E:B959 push AX
+017E:B95A push CX
+017E:B95B push DI
+017E:B95C push DS
+017E:B95D mov AX,0x0D48
+017E:B960 mov DS,AX
+017E:B962 cld
+017E:B963 in AL,0x60
+017E:B965 cmp AL,0xFF
+017E:B967 je short 0xB953
+017E:B969 mov DI,AX
+017E:B96B and DI,0x007F
+017E:B96E cmp DI,0x005A
+017E:B971 jae short 0xB9B9
+017E:B973 add DI,0x54C4
+017E:B977 cbw
+017E:B978 not AH
+017E:B97A xchg AL,AH
+017E:B97C mov byte ptr DS:[DI],AL
+017E:B97E or AL,AL
+017E:B980 je short 0xB9B9
+017E:B982 mov AL,AH
+017E:B984 mov byte ptr DS:[0x552B],AL
+017E:B987 cmp AL,0x53
+017E:B989 jne short 0xB998
+017E:B98B mov AL,byte ptr DS:[0x54FC]
+017E:B98E add AL,byte ptr DS:[0x54E1]
+017E:B992 cmp AL,0xFE
+017E:B994 je short 0xB9DA
+017E:B996 mov AL,0x53
+017E:B998 cmp AL,0x1F
+017E:B99A jne short 0xB9AE
+017E:B99C cmp byte ptr DS:[0x54E1],0xFF
+017E:B9A1 jne short 0xB9AE
+017E:B9A3 xor byte ptr DS:[0x3EC0],0x10
+017E:B9A8 push AX
+017E:B9A9 call far dword ptr DS:[0x44B4]
+017E:B9AE cmp AL,0x2E
+017E:B9B0 jne short 0xB9B9
+017E:B9B2 cmp byte ptr DS:[0x54E1],0xFF
+017E:B9B7 je short 0xB9DF
+017E:B9B9 cmp AL,0x70
+017E:B9BB jae short 0xB9D1
+017E:B9BD in AL,0x61
+017E:B9BF or AL,0x80
+017E:B9C1 out 0x61,AL
+017E:B9C3 and AL,0x7F
+017E:B9C5 out 0x61,AL
+017E:B9C7 mov AL,0x20
+017E:B9C9 cli
+017E:B9CA out 0x20,AL
+017E:B9CC pop DS
+017E:B9CD pop DI
+017E:B9CE pop CX
+017E:B9CF pop AX
+017E:B9D0 iret
+017E:B9D1 pop DS
+017E:B9D2 pop DI
+017E:B9D3 pop CX
+017E:B9D4 pop AX
+017E:B9D5 jmp far F000:0017
+017E:B9DA jmp far F000:FFF0
+017E:B9DF cmp byte ptr DS:[0x54BA],0
+017E:B9E4 jne short 0xB9B9
+017E:B9E6 inc byte ptr DS:[0x54BA]
+017E:B9EA in AL,0x61
+017E:B9EC or AL,0x80
+017E:B9EE out 0x61,AL
+017E:B9F0 and AL,0x7C
+017E:B9F2 out 0x61,AL
+017E:B9F4 mov AL,0x20
+017E:B9F6 cli
+017E:B9F7 out 0x20,AL
+017E:B9F9 push BX
+017E:B9FA push DX
+017E:B9FB push SI
+017E:B9FC push BP
+017E:B9FD push ES
+017E:B9FE push DS
+017E:B9FF pop ES
+017E:BA00 jmp near 0x004D
+017E:BA03 push ES
+017E:BA04 push DS
+017E:BA05 pop ES
+017E:BA06 xor AX,AX
+017E:BA08 mov byte ptr DS:[0x552B],AL
+017E:BA0B mov DI,0x54C4
+017E:BA0E mov CX,0x0067
+017E:BA11 rep stos byte ptr ES:[DI],AL
+017E:BA13 pop ES
+017E:BA14 ret near
 017E:BA15 mov word ptr DS:[0x54BD],SI
 017E:BA19 shl SI,1
 017E:BA1B mov SI,word ptr DS:[SI+0x42A7]
@@ -6685,6 +6780,10 @@
 1CFC:1420 jne short 0x13E7
 1CFC:1422 inc DI
 1CFC:1423 jmp short 0x13EE
+1CFC:1425 add SI,4
+1CFC:1428 mov BP,2
+1CFC:142B push DI
+1CFC:142C add BP,DI
 1CFC:142E lods AX,word ptr DS:[SI]
 1CFC:142F mov BL,AL
 1CFC:1431 and AL,DL
@@ -6716,6 +6815,7 @@
 1CFC:1463 jb short 0x142E
 1CFC:1465 pop DI
 1CFC:1466 add DI,0x0140
+1CFC:146A loop 0x1425
 1CFC:146A loop 0x14AB
 1CFC:146A selector
 1CFC:146A loop 0x1498
@@ -6752,7 +6852,7 @@
 1CFC:14A4 jbe short 0x1495
 1CFC:14A6 shr AL,4
 1CFC:14A9 jmp short 0x145E
-1CFC:14AB add SI,3
+1CFC:14AB add SI,(short)byte ptr [0x0001E46D]
 1CFC:14AE mov BP,word ptr [0x0001E46F]
 1CFC:14B1 push DI
 1CFC:14B2 add BP,DI
@@ -8750,10 +8850,18 @@ F000:00BF callback 0x010B
 F000:00C3 iret
 F000:00E7 callback 0x0033
 F000:00EB iret
+F000:00EC callback 0x0033
 F000:00EC ret far
 F000:00ED callback 0x010C
+F000:00F0 iret
+F000:00F1 ret far
 F000:00F1 call far dword ptr CS:[0x00FB]
+F000:00F2 callback 0x010C
+F000:00F6 call far dword ptr CS:[0x0100]
 F000:00F6 callback 0x010D
 F000:00FA ret far
+F000:00FB callback 0x010D
+F000:00FF ret far
 F100:0000 callback 0x0067
 F100:0004 iret
+F000:FFF0 hlt

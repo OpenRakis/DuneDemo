@@ -276,8 +276,6 @@ public partial class CfgGeneratedOverrides : CSharpOverrideHelper {
     private readonly Func<int, Action> unknown_017E_B814_0CFF4Entry;
     private readonly Func<int, Action> unknown_017E_B8DF_0D0BFEntry;
     private readonly Func<int, Action> unknown_017E_B92C_0D10CEntry;
-    private readonly Func<int, Action> unknown_017E_B959_0D139Entry;
-    private readonly Func<int, Action> unknown_017E_BA03_0D1E3_AsmEntry;
     private readonly Func<int, Action> unknown_017E_BA15_0D1F5Entry;
     private readonly Func<int, Action> unknown_017E_BA32_0D212_AsmEntry;
     private readonly Func<int, Action> unknown_017E_BA52_0D232Entry;
@@ -698,8 +696,6 @@ public partial class CfgGeneratedOverrides : CSharpOverrideHelper {
         unknown_017E_B814_0CFF4Entry = _ => unknown_017E_B814_0CFF4();
         unknown_017E_B8DF_0D0BFEntry = _ => unknown_017E_B8DF_0D0BF();
         unknown_017E_B92C_0D10CEntry = _ => unknown_017E_B92C_0D10C();
-        unknown_017E_B959_0D139Entry = _ => unknown_017E_B959_0D139();
-        unknown_017E_BA03_0D1E3_AsmEntry = _ => unknown_017E_BA03_0D1E3_Asm();
         unknown_017E_BA15_0D1F5Entry = _ => unknown_017E_BA15_0D1F5();
         unknown_017E_BA32_0D212_AsmEntry = _ => unknown_017E_BA32_0D212_Asm();
         unknown_017E_BA52_0D232Entry = _ => unknown_017E_BA52_0D232();
@@ -1102,8 +1098,6 @@ public partial class CfgGeneratedOverrides : CSharpOverrideHelper {
         DefineFunction(cs1, 0xB814, unknown_017E_B814_0CFF4Entry, name: "unknown");
         DefineFunction(cs1, 0xB8DF, unknown_017E_B8DF_0D0BFEntry, name: "unknown");
         DefineFunction(cs1, 0xB92C, unknown_017E_B92C_0D10CEntry, name: "unknown");
-        DefineFunction(cs1, 0xB959, unknown_017E_B959_0D139Entry, name: "unknown");
-        DefineFunction(cs1, 0xBA03, unknown_017E_BA03_0D1E3_AsmEntry, name: "unknown");
         DefineFunction(cs1, 0xBA15, unknown_017E_BA15_0D1F5Entry, name: "unknown");
         DefineFunction(cs1, 0xBA32, unknown_017E_BA32_0D212_AsmEntry, name: "unknown");
         DefineFunction(cs1, 0xBA52, unknown_017E_BA52_0D232Entry, name: "unknown");
@@ -1260,7 +1254,6 @@ public partial class CfgGeneratedOverrides : CSharpOverrideHelper {
             (0x08, 0x017E, 0xB285) => unknown_017E_B285_0CA65Entry,
             (0x08, 0x017E, 0xB8DF) => unknown_017E_B8DF_0D0BFEntry,
             (0x08, 0xF000, 0x0006) => provided_interrupt_handler_8_F000_0006_F0006Entry,
-            (0x09, 0x017E, 0xB959) => unknown_017E_B959_0D139Entry,
             (0x74, 0xF000, 0x0063) => provided_interrupt_handler_74_F000_0063_F0063Entry,
             _ => throw FailAsUntested($"Hardware interrupt 0x{vectorNumber:X2} targets {target}, which discovery did not observe as a handler of that vector")
         };

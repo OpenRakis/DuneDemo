@@ -36,6 +36,12 @@ public sealed class CsGlobals : MemoryBasedDataStructureWithCsBaseAddress {
     /// CS:0x00FD, whatever CS holds at the access.
     public ushort Word00FD { get => _memory.UInt16[Segment, 0x00FD]; set => _memory.UInt16[Segment, 0x00FD] = value; }
 
+    /// CS:0x0100, whatever CS holds at the access.
+    public ushort Word0100 { get => _memory.UInt16[Segment, 0x0100]; set => _memory.UInt16[Segment, 0x0100] = value; }
+
+    /// CS:0x0102, whatever CS holds at the access.
+    public ushort Word0102 { get => _memory.UInt16[Segment, 0x0102]; set => _memory.UInt16[Segment, 0x0102] = value; }
+
     /// CS:0x018B, whatever CS holds at the access.
     public ushort Word018B { get => _memory.UInt16[Segment, 0x018B]; set => _memory.UInt16[Segment, 0x018B] = value; }
 
