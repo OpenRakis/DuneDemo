@@ -46,15 +46,20 @@
 //   0x44AC -> 1CFC:017E  -> 1CFC:209D (music-player veneer)
 //                        [SEAMED — caller 4F15]
 //   0x4410 -> 1CFC:0109  Scroll-window clamp       -> 1CFC:156F
-//                        [SEAMED this tranche — impl resolved via live MCP
-//                        oracle; needs the ES=0xA000 video-page memory model
-//                        first. Called by ScrollFamily.GuardedDispatchA738
-//                        with SI = scroll descriptor (DS:[3C12]).]
+//                        [PORTED — ScrollWindow.ScrollWindowClamp156F, decoded
+//                        instruction-for-instruction from the live oracle
+//                        (logs\captures\disasm_156F_e.txt). Called by
+//                        ScrollFamily.GuardedDispatchA738 with DX=Ds.W(5FFF),
+//                        BX=Ds.W(6001), SI = scroll descriptor (DS:[3C12]).
+//                        The routine leaves ES=0xA000 on return; the handler
+//                        mirrors that into EsSeg (GPRs are caller-restored).]
 //   0x4414 -> 1CFC:010C  Strided FB row blit      -> 1CFC:1627
-//                        [SEAMED this tranche — impl fully decoded: copies
+//                        [PORTED — ScrollWindow.StridedRowBlit1627: copies
 //                        CS:[0181] dest, CS:[0183] bytes/row, CS:[0185]
-//                        rows out of the A000:FA00 framebuffer with a 0x140
-//                        row stride. Called by HelperA720's rate limiter.]
+//                        rows out of the A000:FA00 video tail with a 0x140
+//                        row stride. GPR/segment-neutral at the boundary
+//                        (the target pushes/pops everything). Called by
+//                        HelperA720's rate limiter.]
 //
 // Register contracts (what the real function reads out of the register file;
 // the native ports take value args, so the bridge snapshots them per call):
@@ -176,6 +181,8 @@ public sealed class VideoFarBridge
         scenes.RegisterFarHandler(0x4484, OnScanRunsAndOutputDac);
         scenes.RegisterFarHandler(0x44A0, OnContrastBlend);
         scenes.RegisterFarHandler(0x44A4, OnBlitScratchRowToDisplay);
+        scenes.RegisterFarHandler(0x4410, OnScrollWindowClamp156F);
+        scenes.RegisterFarHandler(0x4414, OnStridedRowBlit1627);
     }
 
     // 0x4418 -> 1CFC:010F -> 1CFC:0D99 — RLE dispatcher: DI's sign selects
@@ -692,6 +699,35 @@ public sealed class VideoFarBridge
         HandlerCalls++;
         BlockOps.CopyStridedRows(Screen, Globals, _scenes.Heap.Mem,
             _scenes.Heap.DsSegment, _scenes.EsSeg, _scenes.Bx, _scenes.Dx, _scenes.Ax, _scenes.Bp);
+    }
+
+    // 0x4410 -> 1CFC:0109 -> 1CFC:156F — scroll-window clamp. Entry contract
+    // (017E:A738 GuardedDispatchA738): DX=Ds.W(0x5FFF), BX=Ds.W(0x6001),
+    // SI=descriptor pointer Ds.W(0x3C12). The routine writes the CS globals
+    // [0181]/[0183]/[0185]/[0187]/[0189], stages the raw scroll window into
+    // the video tail (FA00+) with the per-row mask gate, and leaves ES=0xA000
+    // (never restored — mirrored into EsSeg below; GuardedDispatchA738
+    // restores the GPRs but not the segments).
+    private void OnScrollWindowClamp156F()
+    {
+        DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "OnScrollWindowClamp156F";
+        HandlerCalls++;
+        ScrollWindow.ScrollWindowClamp156F(_scenes.Ds, Globals, Screen,
+            _scenes.Dx, _scenes.Bx, _scenes.Si);
+        // 158E mov ES,0xA000 is unconditional and never undone by the routine.
+        _scenes.EsSeg = 0xA000;
+    }
+
+    // 0x4414 -> 1CFC:010C -> 1CFC:1627 — strided FB row blit. Copies
+    // Word0185 rows x Word0183 bytes from the video tail (A000:FA00) into
+    // the framebuffer at Word0181 + k*0x140. GPR/segment-neutral at the
+    // boundary (the target pushes/pops all eight), so no register file
+    // bookkeeping is needed here.
+    private void OnStridedRowBlit1627()
+    {
+        DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "OnStridedRowBlit1627";
+        HandlerCalls++;
+        ScrollWindow.StridedRowBlit1627(Globals, Screen);
     }
 
     // 0x4490 -> 1CFC:0D21 — 4bpp nibble unpacker (RLE row decoder).

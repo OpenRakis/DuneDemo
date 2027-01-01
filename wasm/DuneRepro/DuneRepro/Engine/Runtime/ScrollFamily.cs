@@ -25,8 +25,11 @@
 //   SS:4414 -> 1CFC:010C -> 1CFC:1627 (push all; BP=CS:[0181],
 //            BX=CS:[0183], DX=CS:[0185]; ES=DS=0xA000, SI=0xFA00, DI=BP,
 //            CX=BX; rep movsb; row stride 0x140, DX rows; pop all; ret far).
-//   Both stay honest far seams this tranche (Seam("far", slot) counts and
-//   continues); the real ports land with the ES=0xA000 memory-model tranche.
+//   Both are PORTED as ScrollWindow.ScrollWindowClamp156F /
+//   ScrollWindow.StridedRowBlit1627 (Video\ScrollWindow.cs), transcribed
+//   instruction-for-instruction from the live oracle listing
+//   (logs\captures\disasm_156F_e.txt); VideoFarBridge registers far slots
+//   0x4410/0x4414 so GuardedDispatchA738 and HelperA720 now reach real code.
 //
 // Memory-map convention: DS:5FFF..DS:6010 globals live in the DS window
 // (DsPage), same as every other runtime global.
