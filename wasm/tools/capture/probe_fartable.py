@@ -1,81 +1,27 @@
-"""Read the live oracle's SS far table (DS:4450/4494) and disassemble the
-1CFC:016C / 1CFC:0139 veneer targets. Usage: python probe_fartable.py [port]"""
-import http.client
-import json
-import sys
+import sys, os, json, struct
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import mcpcli
+PORT = 3778
+mcpcli.handshake(PORT)
+def call(name, args):
+    rr = mcpcli.post({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                      "params": {"name": name, "arguments": args}}, port=PORT)
+    if rr is None: return None
+    if "error" in rr:
+        print("ERROR", json.dumps(rr["error"])[:200]); return None
+    return rr.get("result", {}).get("structuredContent")
 
-PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 3778
-
-
-class Mcp:
-    def __init__(self, port):
-        self.conn = http.client.HTTPConnection("127.0.0.1", port, timeout=30)
-        self.conn.request("POST", "/mcp",
-                          json.dumps({"jsonrpc": "2.0", "id": 0, "method": "initialize",
-                                      "params": {"protocolVersion": "2025-03-26",
-                                                 "clientInfo": {"name": "cli", "version": "1.0"}}}),
-                          {"Content-Type": "application/json",
-                           "Accept": "application/json, text/event-stream"})
-        self.conn.getresponse().read()
-        self.conn.request("POST", "/mcp",
-                          json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}),
-                          {"Content-Type": "application/json",
-                           "Accept": "application/json, text/event-stream"})
-        self.conn.getresponse().read()
-        self.next_id = 1
-
-    def call(self, name, arguments=None):
-        self.conn.request("POST", "/mcp",
-                          json.dumps({"jsonrpc": "2.0", "id": self.next_id,
-                                      "method": "tools/call",
-                                      "params": {"name": name, "arguments": arguments or {}}}),
-                          {"Content-Type": "application/json",
-                           "Accept": "application/json, text/event-stream"})
-        self.next_id += 1
-        r = self.conn.getresponse()
-        body = r.read().decode("utf-8", "replace")
-        for line in body.splitlines():
-            if line.startswith("data:"):
-                payload = json.loads(line[5:].strip())
-                if "error" in payload:
-                    raise RuntimeError(payload["error"])
-                return payload.get("result", {})
-        raise RuntimeError("no data line: " + body[:400])
-
-
-def hexbytes(sc):
-    for k in ("hex", "bytes", "data", "content", "text"):
-        if isinstance(sc, dict) and k in sc:
-            return sc[k]
-    return sc
-
-
-def main():
-    m = Mcp(PORT)
-    cpu = m.call("read_cpu_state").get("structuredContent", {})
-    print("cpu:", json.dumps(cpu)[:800])
-
-    # The far table lives DS-relative; find DS from cpu state (keys vary).
-    ds = None
-    for k, v in cpu.items():
-        if k.lower() in ("ds", "dsreg", "d"):
-            ds = int(v, 16) if isinstance(v, str) else v
-    print("DS =", hex(ds) if ds is not None else None)
-
-    if ds is not None:
-        for off in (0x4450, 0x4494):
-            mem = m.call("read_memory", {"segment": ds, "offset": off, "length": 8})
-            sc = mem.get("structuredContent", {})
-            print(f"DS:{off:04X} =", json.dumps(sc)[:200])
-
-    # Disassemble the two veneer targets in the 1CFC segment.
-    for off, n in ((0x139, 12), (0x16C, 24)):
-        dis = m.call("read_disassembly",
-                     {"segment": 0x1CFC, "offset": off, "instructionCount": n})
-        sc = dis.get("structuredContent", dis)
-        print(f"--- 1CFC:{off:04X} ---")
-        print(json.dumps(sc)[:2000])
-
-
-if __name__ == "__main__":
-    main()
+r = call("read_memory", {"segment": 0x0D48, "offset": 0x4400, "length": 176})
+data = r["Data"] if isinstance(r, dict) and "Data" in r else None
+if data is None:
+    print("keys:", list(r.keys()) if isinstance(r, dict) else r)
+else:
+    b = bytes.fromhex(data) if isinstance(data, str) else bytes(data)
+    for off in range(0, 176, 2):
+        w = b[off] | (b[off+1] << 8)
+        seg_off = 0x4400 + off
+        marker = ""
+        if seg_off in (0x4410, 0x4414, 0x4494, 0x4498, 0x44A8, 0x44AC):
+            marker = "  <<<"
+        print("%04X: %04X%s" % (seg_off, w, marker))
+print("resume:", json.dumps(call("resume_emulator", {}))[:80])

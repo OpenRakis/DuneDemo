@@ -6,9 +6,13 @@ Usage:
 """
 import http.client
 import json
+import os
 import sys
 
-HOST, PORT = "localhost", 3777
+HOST = "localhost"
+# MCP port varies by launcher (3777 older clients, 3778 restart_oracle_py.py);
+# override with MCP_PORT instead of editing this file.
+PORT = int(os.environ.get("MCP_PORT", "3777"))
 
 
 def post(body: str) -> str:

@@ -23,6 +23,7 @@ repo = r'C:\Users\noalm\source\repos\DuneDemo'
 proc = subprocess.Popen(
     ['dotnet', r'Spice86\Spice86.dll', '-e', r'dunedemo\DUNEDEM.EXE',
      '-a', 'FRA VGA ADL', '-c', 'dunedemo', '--Debug',
+     '--Cycles', '3000',
      '--McpHttpPort', '3778', '--HttpApiPort', '0', '--GdbPort', '0'],
     cwd=repo)
 print('oracle new pid:', proc.pid)
