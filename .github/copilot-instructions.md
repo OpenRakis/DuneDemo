@@ -39,6 +39,8 @@ replica of the target `DUNEDEM.EXE` (SHA256 `5acf35ec9ca478783f7e3a8278140082cb2
 | Check SQZ decoding | `dotnet run --project wasm\tools\sqzcheck -c Release`, then `python -X utf8 wasm\tools\compare_sqz.py` |
 | Capture browser telemetry/screenshot | `node wasm\tools\capture\visprobe.mjs [url] [waitMs]` |
 | Start the oracle | `python wasm\tools\capture\restart_oracle_py.py` — kills old oracle/Chrome, launches Spice86 on the target with `--McpHttpPort 3778` (no EMS/XMS tokens), waits for `/health`, resumes via MCP |
+| Sample oracle IP + fb nz | `python -X utf8 wasm\tools\capture\sample_ip_poll.py <port> <seconds> <out.jsonl> [hz] [fbHz]` — 10Hz IP poll + 2s framebuffer nz sampler; used to map demo phases over full loops |
+| Capture WASM frames (visible Chrome) | `node wasm\tools\capture\framegrab.mjs [url] [waitMs]` — all `wasm\tools\capture\*.mjs` probes are patched `headless:false`; NEVER run headless |
 
 There is no conventional unit-test project or lint config. Run focused checks individually;
 the dispatch checker above is a single targeted regression check. Other useful checks include
@@ -116,28 +118,34 @@ not found) — the generator comes from a newer Spice86 master than the publishe
   one to reuse or extend (`mcpcompare\mcpcall.py` = MCP client on port 3777,
   `capture\restart_oracle_py.py` / `resume_oracle.py` = oracle lifecycle,
   `capture\visprobe.mjs` = wasm page probe, `kill_chrome.py`).
-
-## Next focus: visual rendering fidelity
-
-The scene/script dispatch work is pushed in commit `1cbb24f`. Stored W1/W4 targets are
-covered, and the latest rebuilt browser run reported `unhandledW1=0` while progressing through
-later passes. The demo intentionally runs forever; use bounded capture windows and matching
-scene/frame checkpoints rather than expecting process exit. That run did not establish visual
-parity: the browser screenshot step timed out waiting for fonts, so compare pixels before
-claiming a visual fix.
-
-For the next task, focus only on visual output:
-
-1. Compare oracle and WASM framebuffer/palette state at the same scene and frame; identify the
-   first concrete mismatch.
-2. Fix the source of that mismatch (palette/DAC state, asset conversion, draw or mask behavior,
-   clipping, transparency, stride, 16-bit offset wrap, or presentation), preserving behavior
-   that already matches.
-3. Use the existing capture/compare tools in `wasm\tools\capture\` (`render_oracle_fb.py`,
-   `render_repro_secs.py`, `render_frames.py`, `render_pairs.py`) and existing oracle clients.
-   Read the selected launcher for its MCP port and process effects; ports vary and some
-   launchers terminate existing Spice86/Chrome processes. Report the scenes/frames actually
-   compared. A successful build alone is not evidence of visual parity.
-
-Do not add CPU/emulator functionality for this task; the only emulated hardware in scope is the
-OPL3FM chip. Leave already-matching VGA/blitter behavior intact.
+- **Oracle launch flags (owner directive):** always add `--Cycles 3000`; never `EMS 386`;
+  use `--ReloadCfgGraph false`. A freshly launched oracle sits PAUSED at reset until
+  explicitly resumed via MCP (`resume_emulator`) — always resume and verify IP moves.
+  An 8081-port oracle with EMS may exist from earlier work: DO NOT TOUCH it.
+- **CFG population:** the CFG graph is only populated by a full run; one demo loop is
+  ~300 seconds (clear-to-clear periods observed ≈154 s, space-to-space ≈178 s). Sample
+  the whole loop including startup (sample_ip_poll) before concluding code never runs.
+  Beware self-modifying code: check live memory/disasm before trusting static bytes.
+- **Visible Chrome only (owner directive):** every capture/probe `.mjs` is patched
+  `headless:false`; the user watches the browser. Never revert to headless.
+## Next focus: space-scene starfield is black in WASM
+Established mismatch (2027-01-01): the oracle renders the space/starfield scene
+(LFSR stars + ringed planet + sun, fb nz≈2906) in windows at t≈131–139, 309–319,
+489–497 s; WASM produces zero space-range frames. Root cause found via MCP BP probe:
+- The far-table slots 0x4410/0x4414 (→1CFC:156F scroll clamp / 1CFC:1627 strided blit)
+  are NEVER called by the original during the space window (zero BP hits at 1CFC:156F,
+  1CFC:1627, veneer 0109/010C, call sites 017E:A732/A740 across 2 full loops).
+  The WASM `ScrollWindow.cs` port + far registration for those slots is dead weight
+  for this scene.
+- Oracle stars reach the display through WriteDacPixels (1CFC:0B12, hot loop) — a DAC
+  palette write path with vsync gating — not the framebuffer row-blit path. WASM
+  `LfsrFill.cs` writes stars to the ES=0x30D4 heap window and nothing copies them out.
+Next steps:
+1. Port the WriteDacPixels path (1CFC:0AE8 entry, hot loop 0B12) from live oracle
+   CFG/disasm; trace the space-scene script dispatch that drives DAC writes.
+2. Check live ES staging during the space window (oracle showed ES=1CFC there, not
+   0x30D4 — the demo re-stages ES dynamically).
+3. Verify with paired capture: WASM must produce nz≈2906 frames in the space window
+   at the same loop checkpoints as the oracle. Report scenes/frames actually compared.
+Do not add CPU/emulator functionality; the only emulated hardware in scope is the
+OPL3FM chip. Leave already-matching logo/text/desk scenes intact (nz profiles match).
