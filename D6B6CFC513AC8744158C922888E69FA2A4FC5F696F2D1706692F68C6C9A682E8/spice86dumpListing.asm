@@ -6419,8 +6419,8 @@
 1CFC:13F0 dec BP
 1CFC:13F1 jne short 0x1389
 1CFC:13F3 jmp short 0x13E1
-1CFC:13F5 add SI,1
-1CFC:13F8 mov BP,3
+1CFC:13F5 add SI,(short)byte ptr [0x0001E3B7]
+1CFC:13F8 mov BP,word ptr [0x0001E3B9]
 1CFC:13FB push DI
 1CFC:13FC lods AL,byte ptr DS:[SI]
 1CFC:13FD cmp AL,DL
@@ -6436,8 +6436,8 @@
 1CFC:1412 lods AL,byte ptr DS:[SI]
 1CFC:1413 mov AH,AL
 1CFC:1415 jmp short 0x13A4
-1CFC:1417 add SI,4
-1CFC:141A mov BP,1
+1CFC:1417 add SI,(short)byte ptr [0x0001E3D9]
+1CFC:141A mov BP,word ptr [0x0001E3DB]
 1CFC:141D push DI
 1CFC:141E lods AX,word ptr DS:[SI]
 1CFC:141F and AL,0xF0

@@ -1163,7 +1163,6 @@ public partial class CfgGeneratedOverrides {
                 flagOperand_0E58 = DsGlobals.Word0000;
                 Alu16.And(flagOperand_0E58, 0x000C);
                 if ((flagOperand_0E58 & 0x000C) == 0) {
-                    VerifySpeculativeEntryOrFail(cs1, 0x0E60, Signature_0E60_mov);
                     UInt8[DS, SI + 7] = 0x11;
                 }
             }

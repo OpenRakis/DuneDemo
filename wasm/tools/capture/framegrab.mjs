@@ -27,10 +27,12 @@ page.on('pageerror', e => console.log('[pageerror]', String(e).slice(0, 200)));
 const seen = new Map();
 const framebufferSamples = new Map();
 const paletteSamples = new Map();
+const diagLines = [];
 let latest = null;
 let captureStarted = false;
 page.on('console', m => {
   const text = m.text();
+  if (text.startsWith('[BrowserPump]') || text.startsWith('[fbprof]') || text.startsWith('[DIAG]')) { diagLines.push(text); return; }
   const mt = /^\[frame\] t=(\d+) ([A-Za-z0-9+/=]*)$/.exec(text);
   if (mt) {
     const sec = Number(mt[1]);
@@ -60,6 +62,7 @@ page.on('console', m => {
 });
 await page.goto(url, { waitUntil: 'load', timeout: 60000 });
 await page.waitForTimeout(durationSec * 1000);
+writeFileSync(join(outDir, 'diag.log'), diagLines.join('\n') + '\n');
 await browser.close();
 
 const idx = [];

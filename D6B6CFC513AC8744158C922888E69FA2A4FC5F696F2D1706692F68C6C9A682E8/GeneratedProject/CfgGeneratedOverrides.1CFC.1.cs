@@ -499,7 +499,6 @@ public partial class CfgGeneratedOverrides {
                             if (BP != 0) {
                                 goto L_0FF5;
                             }
-                            VerifySpeculativeRunOrFail(cs2, 0x0FED, SpeculativeRun_0FED);
                             BP = CsGlobals.Word0E6B;
                             goto L_10BB;
                         }
@@ -1111,7 +1110,6 @@ public partial class CfgGeneratedOverrides {
                             DI += (ushort)(DirectionFlag ? -1 : 1);
                             goto L_1474;
                         L_14AC:
-                            VerifySpeculativeRunOrFail(cs2, 0x14AC, SpeculativeRun_14AC);
                             DI++;
                         L_1474:
                             Alu16.Sub(DI, BP);
@@ -1207,8 +1205,8 @@ public partial class CfgGeneratedOverrides {
             }
         L_1417:
             CheckExternalEvents(cs2, 0x1417);
-            SI += 4;
-            BP = 1;
+            SI += (ushort)(short)Int8[0x0001E3D9];
+            BP = UInt16[0x0001E3DB];
             Stack.Push16(DI);
             AX = UInt16[DS, SI];
             SI += (ushort)(DirectionFlag ? -2 : 2);
@@ -1234,7 +1232,6 @@ public partial class CfgGeneratedOverrides {
                 if (AH == 0) {
                     goto L_13DB;
                 }
-                VerifySpeculativeRunOrFail(cs2, 0x13EC, SpeculativeRun_13EC);
                 DI++;
             }
             else {
@@ -1310,8 +1307,8 @@ public partial class CfgGeneratedOverrides {
             AH = AL;
             goto L_13A4;
         L_13F5:
-            SI++;
-            BP = 3;
+            SI += (ushort)(short)Int8[0x0001E3B7];
+            BP = UInt16[0x0001E3B9];
             Stack.Push16(DI);
             AL = UInt8[DS, SI];
             SI += (ushort)(DirectionFlag ? -1 : 1);
@@ -1690,7 +1687,6 @@ public partial class CfgGeneratedOverrides {
                     } while (BX < AX);
                     BX = 0xFEC0;
                     if (!ZeroFlag) {
-                        VerifySpeculativeRunOrFail(cs2, 0x2BE8, SpeculativeRun_2BE8);
                         BX = 0xFD80;
                         CsGlobals.Word20F5 += 1;
                     }
