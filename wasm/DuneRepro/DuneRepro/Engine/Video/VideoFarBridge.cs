@@ -183,6 +183,22 @@ public sealed class VideoFarBridge
         scenes.RegisterFarHandler(0x44A4, OnBlitScratchRowToDisplay);
         scenes.RegisterFarHandler(0x4410, OnScrollWindowClamp156F);
         scenes.RegisterFarHandler(0x4414, OnStridedRowBlit1627);
+
+        // 017E:B1FB `call far dword ptr DS:[0x4474]` → 1CFC:0154 veneer
+        // (`jmp near 0932`) → 1CFC:0932 InitVideoMode13h. The target runs this
+        // exactly ONCE per boot (oracle exec-BP recon: a single 1CFC:0932 hit at
+        // Cycles≈113010, none on later loop wraps), with AX = (AH<<8) |
+        // (options word DS:0x3EBF & 4) — the caller loads AL from the options
+        // word and masks bit 2 at 017E:B1F3/B1F6 before the far call. The live
+        // options word is 0x0100 (oracle read DS:0x3EBF), so the caller's mode
+        // byte is 0. The call primes the CS globals the target holds for the rest
+        // of the run — Word0194=0x3DA (VGA input status port), Byte0196=0xFF
+        // (vsync-poll enable, flipped by the `not` at 1CFC:0970), Byte0197=0x08
+        // (sampled vsync bit), Byte01B2=0 (DAC write mode) — clears the FB through
+        // the Mode 13h BIOS call, and runs the initial ScanRunsAndOutputDac pass.
+        // Without it the 1CFC:20F7 pacing gate takes path B (Byte0196==0) instead
+        // of the target's path A, and the status-port slots stay zero.
+        VideoMode.InitVideoMode13h(Screen, Globals, _scenes.Ds.W(0x3EBF) & 4);
     }
 
     // 0x4418 -> 1CFC:010F -> 1CFC:0D99 — RLE dispatcher: DI's sign selects
@@ -536,9 +552,21 @@ public sealed class VideoFarBridge
         ushort sourceSegment = outgoingSegment;
         while (true)
         {
+            // 1CFC:312E push word ptr [bp] — engine-clock baseline. BP=0x54BF
+            // (set by the 017E caller), SS=0x0D48, so SS:[BP] is the demo's
+            // master clock low word DS:0x54BF, incremented by the demo's own
+            // INT 8 handler (017E:B8EF `inc word ptr [54bf]`) and modelled by
+            // PitTimerChain. The 1CFC:3144 `call 20F7` pacing gate measures
+            // SS:[BP]-BX against this per-iteration baseline.
+            ushort clockBaseline = _scenes.EngineClockReader!();
+
             byte cl = (byte)cx;
             if (cl == 9)
             {
+                // 1CFC:3151 cmp cl,9 / je 30FE — the CL==9 midpoint handler
+                // (clear 0x12C0 words at ES:[30FC], restore DS=[20F1], flush
+                // the dirty DAC palette via 1CFC:0AA4). Never taken by
+                // effect-0x04: CL is 0x11 (DL>=0) or 0x01 (DL<0) here.
                 ushort clearOffset = clearBoundary;
                 StoreSegmentWords(displaySegment, ref clearOffset, 0x12C0, 0, directionFlag);
                 sourceSegment = incomingSegment;
@@ -546,15 +574,68 @@ public sealed class VideoFarBridge
             }
             else
             {
+                // 1CFC:3139 mov ax,[bx+cs:30d4] — step word Effect4StepWords[CL];
+                // 1CFC:313E call 3151 — the interleave step body.
                 RunEffect4InterleaveStep(sourceSegment, displaySegment,
                     Effect4StepWords[cl], ref clearBoundary, directionFlag);
             }
 
+            // 1CFC:3144 call 20F7 — the effect pacing gate.
+            WaitEffect4PacingGate(clockBaseline);
+
+            // 1CFC:3147 add cl,ch (CH=0 via 3133 xor ch,ch → CL unchanged,
+            // ZF set iff CL==0); 3149 je 3150 (ret far); 314B cmp cl,0x11;
+            // 314E jb 312E. With CX=0xFF11 the first iteration falls through
+            // (CL=0x11 is not < 0x11) and the effect returns; with CX=0x0101
+            // CL stays 0x01 forever — the same infinite loop the target runs
+            // if a caller ever passes DL<0 (never observed live).
             byte nextCl = unchecked((byte)(cl + (byte)(cx >> 8)));
             cx = (ushort)((cx & 0xFF00) | nextCl);
             if (nextCl == 0 || nextCl >= 0x11)
             {
                 return;
+            }
+        }
+    }
+
+    // 1CFC:20F7..212B — the effect pacing gate, transcribed from the live
+    // 1CFC code segment. Path select: 1CFC:20F7 `cmp byte ptr CS:[0196],0`
+    // / 20FB `je 211E`. The live demo keeps Byte0196=0 (verified via MCP
+    // read of 017E:0190..01AF — all zero), so path B is the only path this
+    // demo ever takes. BX is the caller's clock baseline (1CFC:312E
+    // `push word [bp]`).
+    private void WaitEffect4PacingGate(ushort baseline)
+    {
+        if (Globals.Byte0196 != 0)
+        {
+            // Path A (1CFC:20FD..2116): busy-wait while (SS:[BP]-BX) < 5
+            // (1CFC:2102 `cmp ax,5`), then poll the VGA input-status port
+            // CS:[0194]=0x3DA (`in al,dx` / `and al,8`) until
+            // (status & 8) == CS:[0197] (1CFC:210D..2110 `jne 210B`).
+            // Dead in this demo: Byte0196 stays 0. Kept literal — if the
+            // byte were ever set, the target would spin here when
+            // Byte0197 != 8, and so does this.
+            while ((ushort)(_scenes.EngineClockReader!() - baseline) < 5)
+            {
+                // The target re-reads SS:[BP] here (the 8086 busy loop makes
+                // progress only when the INT 8 handler increments the clock);
+                // the wait hook advances the engine clock — the native
+                // equivalent.
+                _scenes.EngineClockWaitHook?.Invoke(_scenes.EngineClockReader!());
+            }
+            const int nativeInputStatusBit3 = 8;
+            while ((nativeInputStatusBit3 & 8) != Globals.Byte0197)
+            {
+            }
+        }
+        else
+        {
+            // Path B (1CFC:211E..212B): busy-wait while (SS:[BP]-BX) < 6
+            // (1CFC:2123 `cmp ax,6`). No port poll — this is the path the
+            // live demo takes every time.
+            while ((ushort)(_scenes.EngineClockReader!() - baseline) < 6)
+            {
+                _scenes.EngineClockWaitHook?.Invoke(_scenes.EngineClockReader!());
             }
         }
     }

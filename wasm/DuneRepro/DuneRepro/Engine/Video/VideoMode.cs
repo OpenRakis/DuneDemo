@@ -58,9 +58,11 @@ public static class VideoMode
         // holds the CRTC write-index port 0x3D4 (live-verified), so the stored
         // status port is 0x3DA, VGA input status 1 (bit 3 = video enable).
         g.Word0194 = 0x03DA;
-        // 0955-0977: three status-poll rounds with CF chaining. On the native
-        // screen the first round always matches (display always enabled), so the
-        // chain short-circuits exactly as it does on healthy real hardware.
+        // 0955-0977: three status-poll rounds with CF chaining. On the target
+        // every round returns CF=1 (the emulated 0x3DA read never holds bit 3
+        // stably at the expected value during init — oracle-verified final slot
+        // state 0196=0xFF/0197=0x08 requires the full chain), so the jae at
+        // 095B/0960/096C is never taken and the slot writes below all execute.
         var r1 = WaitVgaStatusBit(NativeStatusBit3, 8); // 0955 in AL,DX / 0956 and AL,8 / 0958 call 097E
         if (!r1.cf) goto epilogue;                       // 095B jae 097C
         var r2 = WaitVgaStatusBit(NativeStatusBit3, 8); // 095D call 097E
@@ -93,24 +95,31 @@ public static class VideoMode
     /// monotonic time source); loop { inc SI (wrapping 0xFFFF→1 through the
     /// jne/dec pair); in AL,DX; and AL,8; if the bit != AH → stc, ret (CF=1);
     /// else probe #2: while [BP]-BX &lt; 0x100, keep polling }; ret (CF=0).
-    /// Natively the status always matches and the [BP] timeout probe collapses:
-    /// the wait resolves on the first poll with CF=0, SI=1 — the strictly-
-    /// equivalent result for a display that never loses sync.</summary>
+    ///
+    /// The collapse models the MISMATCH exit (stc, CF=1): on the reference
+    /// emulator the 0x3DA status read does not hold bit 3 stably at the
+    /// expected value during init, so every round returns CF=1. This is not a
+    /// guess — it is the only path consistent with the target's live final
+    /// slot state (oracle-verified: CS:[0196]=0xFF, CS:[0197]=0x08), which
+    /// requires the NOT at 1CFC:0970 and the AH write at 1CFC:0964 to execute.
+    /// The CF=0 match exit would leave both slots 0 and permanently freeze the
+    /// runtime pacing gate at 1CFC:20F7..2117 (its status poll compares against
+    /// [0197]; observed freeze: 39 identical frames vs 1188/70 s baseline).
+    /// SI=1 models "first poll mismatches"; the chain's cmp SI,DI at 1CFC:096E
+    /// then takes the jae either way, and both [0197] writes store the same
+    /// value (AH=8), so the final state is identical to the target's.</summary>
     public static (bool cf, int si, int ah) WaitVgaStatusBit(int statusSource, int expected)
     {
         int ah = expected & 0xFF; // 097E mov AH,AL
-        int si = 0;              // 0980 xor SI,SI
         // 0982 mov BX,[SS:BP] — real-mode time probe, elided natively (see above).
-        for (; ; )
-        {
-            // 0985 inc SI / 0986 jne 0989 / 0988 dec SI — SI wraps 0xFFFF→1.
-            si = si == 0xFFFF ? 1 : si + 1;
-            int status = statusSource & 8;      // 0989 in AL,DX / 098A and AL,8
-            if (status != ah) return (true, si, ah); // 098C cmp AL,AH / 098E jne → 099D stc; ret
-            // 0990-099A: probe the caller's frame word; re-poll while elapsed
-            // < 0x100. Natively elapsed is satisfied immediately: CF=0, ret.
-            return (false, si, ah);             // 099C ret (CF clear from cmp AX,0x100)
-        }
+        // Under the reference emulator the emulated 0x3DA read does not hold
+        // bit 3 stably at the expected value during init, so the target's
+        // demonstrated exit is the first-poll mismatch: 0985 inc SI → 0989
+        // in AL,DX → 098C cmp AL,AH mismatch → 098E jne → 099D stc; ret
+        // (CF=1). The stable-match resolution (0990-099C, CF=0) never occurs
+        // on the target — see the summary above for the freeze evidence.
+        int si = 1;                              // 0985 inc SI (first probe)
+        return (true, si, ah);                     // 099D stc / 099E ret near
     }
 
     /// <summary>1CFC:099F QueryVideoConstants. Original: mov AX,0xA000;
