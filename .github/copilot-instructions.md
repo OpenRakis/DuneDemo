@@ -136,6 +136,14 @@ not found) — the generator comes from a newer Spice86 master than the publishe
 - **Visible Chrome only (owner directive):** every capture/probe `.mjs` is patched
   `headless:false`; the user watches the browser. Never revert to headless.
 
+## Installed MCP servers (user scope, `~\.copilot\mcp-config.json`)
+- **`oracle`** (http, `http://127.0.0.1:3778/mcp`): the Spice86 MCP server of the running
+  oracle. Available only while the oracle runs — start it with
+  `python wasm\tools\capture\restart_oracle_py.py` (port 3778), then `resume_emulator`.
+- **`wasm`** (local stdio, `wasm\tools\mcp\wasm-mcp-server.mjs`): wraps the capture probes —
+  tools `wasm_page_probe` (visprobe.mjs), `wasm_capture_frames` (framegrab.mjs, visible
+  Chrome), `wasm_serve_status` (servepub.py on 5235).
+
 ## Next focus: post-desert scene cascade — the 39 triplets
 Settled ground truth (2027-01-01, MCP BP probes + dump analysis):
 - **The space-scene starfield (oracle fb nz≈2906; windows t≈131–139, 309–319, 489–497 s)
