@@ -66,12 +66,47 @@ visible (owner directive). Serve `bldout\browserpub` (e.g.
    CalledCount in `logs\captures\functions_*.json` is the arbiter.
 4. Report exactly which scenes/frames/t-windows were compared.
 
-## Known open mismatch (as of 2027-01-01)
+## Known open mismatch (CORRECTED 2027-01-01 via paired correlation — definitive)
 
 Space-scene starfield renders BLACK in WASM (nz=0) vs oracle nz≈2906.
-Proven: far slots 0x4410/0x4414 (→1CFC:156F/1627) are never called by the
-original during the space window; stars reach the display via WriteDacPixels
-(1CFC:0B12, DAC palette writes with vsync gating), and the oracle's ES reads
-1CFC there (dynamically re-staged). Next: trace 1CFC:0AE8–0B39, find the
-DAC-write setup path, port it, re-run paired capture. See
-`docs\plans\journal-2027-01-01-session-d8187a73.md`.
+
+**Ground truth (memory-write watchpoints + nz sampling on the SAME oracle run;
+tools: `wasm\tools\capture\analyze_corr.py`, `analyze_space_window.py`,
+`analyze_space_ips.py`, `probe_space_dump.py`, `analyze_spacedump.py`):**
+- The oracle's space-window stars are a **sparse STATIC starfield** (FB nz=2906,
+  rows 24–175, 1–20 px/row, static ≥6 s; second FB dump identical). They are the
+  **`dunedemo\STARS.SQZ` resource** (41,100 B), loaded as a set element, staged
+  into heap window 30D4 (nz=4408, same per-row profile as FB), then copied to the
+  FB by the `rep movsw` row-copy family at **1CFC:1822** (ES=A000, ×76 in-window).
+- **The old custom-instruction theory is DISPROVEN:** (a) LFSR 1CFC:39B6 is the
+  DESERT dither generator (fires t≈63 during the desert phase; WASM LfsrFill is
+  faithful), NOT the stars; (b) WriteDacPixels 1CFC:0B12 writes DAC ports only
+  (hottest IP ×75 in-window but never appears in FB write watchpoints) — it is the
+  DAC/palette animation, invisible to FB probes; (c) far slots 0x4410/0x4414 are
+  never called (confirmed). Pattern-expansion 39EA–3B3E / 2EA1–2EFE fire during the
+  DESERT phase (t≈1.5–5.7), not space.
+- **WASM gap:** the WASM loads/decodes STARS.SQZ (AssetStore) and has the full
+  set-element machinery (FetchSetElement 017E:94A7 → HeapAllocate/BA15 →
+  HeapManager), but its post-desert scene cascade diverges (WASM-only over-full
+  frames nz 49138/49860/50184 + letterbox spill rows 18–23/176–192) and never
+  stages the star element during a space scene — the heap source range is all-zero.
+  **The fix is part of the approved 39-triplet porting plan** (session plan.md):
+  port the post-desert scene cascade so the space scene requests+stages STARS and
+  copies it out via the 1822-equivalent row copy; verify nz=2906 at the matched
+  loop checkpoint.
+
+**Post-desert divergence (paired 200 s capture, logs\captures\oracle-paired.jsonl
+vs wasm-paired):** the WASM's sequence after the desert scene diverges fundamentally
+from the oracle. WASM emits over-full frames (nz 49138/49860/50184) the oracle never
+produces — each is a fully-filled playfield (rows 24-175) that differs from the desert
+(41639/48640 px) PLUS WASM-only letterbox spill (rows 18-23 top; 176-192 bottom-left).
+WASM never reaches the oracle's purple (48723, ~24 s sustained), space (2906, ~9 s),
+48440, or 38586 states. Desert palette is correct (84/84); green/purple scene DAC values
+genuinely differ (WASM green maxG=243 vs oracle cap2 maxG=186). Root cause: the WASM is
+an incomplete port — ~23 distinct unported callee functions remain as `Seam()` reporting
+stubs across SceneCascadeSeams/SceneSystem/SceneTicks/SetManagerTails/InitTables/
+DriverSeams (98AE, 22DE, 7C9B, 9F40, 21BC, 2218, 2354, 22CD, A30F, 44D4, 16F8, 893E,
+567E, BA15, 83C7, 99FB, 9439, 2C7E, 805A, 51F4, 202E, W1, far). Byte-exact reproduction
+= porting every one of these from the live oracle disasm (the seam-porting loop), a
+multi-session effort. Tooling: framegrab.mjs now persists per-second fb_*.bin (DAC-index
+framebuffer) + pal_*.bin (768 B DAC) for offline palette comparison — commit 62c3a14.

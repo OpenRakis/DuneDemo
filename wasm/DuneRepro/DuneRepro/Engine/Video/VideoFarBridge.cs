@@ -477,11 +477,15 @@ public sealed class VideoFarBridge
         int srcBase = srcSeg == 0xA000 ? 0 : (srcSeg << 4);
         int dstBase = dstSeg == 0xA000 ? 0 : (dstSeg << 4);
         bool toFb = dstArr == Screen.Segment;
+        long nzInSrc = 0;
         for (int i = 0; i < 0xFA00; i++)
         {
-            dstArr[(dstBase + i) & 0xFFFFF] = srcArr[(srcBase + i) & 0xFFFFF];
-            if (toFb) VgaScreen.RecordFbWrite("FullFrame", srcArr[(srcBase + i) & 0xFFFFF]);
+            int v = srcArr[(srcBase + i) & 0xFFFFF];
+            dstArr[(dstBase + i) & 0xFFFFF] = (byte)v;
+            if (v != 0) nzInSrc++;
+            if (toFb) VgaScreen.RecordFbWrite("FullFrame", v);
         }
+        DuneRepro.Engine.Runtime.SpaceDiag.Present(srcSeg.ToString("X4"), srcBase, dstBase, toFb, nzInSrc);
         // DIAG: track the present source window (srcSeg, first 8 source bytes) so
         // heap forensics can correlate the 512-periodic corruption with its window.
         LastPresentSrc = $"src={srcSeg:X4} dst={dstSeg:X4} n={srcArr.Length} first8={Convert.ToHexString(srcArr, srcBase, Math.Min(8, srcArr.Length - srcBase))}";

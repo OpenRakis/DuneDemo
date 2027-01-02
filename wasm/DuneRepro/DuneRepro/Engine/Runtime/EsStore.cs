@@ -50,6 +50,7 @@ public sealed class EsStore
         int es = _esSeg() & 0xFFFF;
         if (es == 0xA000) { _screen.Segment[o] = (byte)value; VgaScreen.RecordFbWrite(Who, value); }
         else { _heap[((es << 4) + o) & 0xFFFFF] = (byte)value; if (Who != "?") RecordEsHeap(Who, es, value); }
+        if (Who == "39AE") SpaceDiag.LfsrStore(o, value);
     }
 
     public void Clear(ushort length)
@@ -57,6 +58,7 @@ public sealed class EsStore
         int es = _esSeg() & 0xFFFF;
         if (es == 0xA000)
         {
+            SpaceDiag.FbClear(Who, length);
             Array.Clear(_screen.Segment, 0, length);
             return;
         }

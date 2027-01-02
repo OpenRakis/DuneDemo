@@ -32,7 +32,7 @@ let latest = null;
 let captureStarted = false;
 page.on('console', m => {
   const text = m.text();
-  if (text.startsWith('[BrowserPump]') || text.startsWith('[fbprof]') || text.startsWith('[DIAG]')) { diagLines.push(text); return; }
+  if (text.startsWith('[BrowserPump]') || text.startsWith('[fbprof]') || text.startsWith('[DIAG]') || text.startsWith('[spacediag]')) { diagLines.push(text); return; }
   const mt = /^\[frame\] t=(\d+) ([A-Za-z0-9+/=]*)$/.exec(text);
   if (mt) {
     const sec = Number(mt[1]);
