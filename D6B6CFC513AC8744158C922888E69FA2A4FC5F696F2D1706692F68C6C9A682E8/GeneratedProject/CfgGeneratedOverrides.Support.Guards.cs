@@ -601,7 +601,6 @@ public partial class CfgGeneratedOverrides : CSharpOverrideHelper {
     private static readonly byte?[] Signature_B141_and = [0x24, 0xDF];
     private static readonly byte?[] Signature_B1E1_push = [0x50];
     private static readonly byte?[] Signature_B1E2_call = [0xE8, 0x0A, 0x02];
-    private static readonly byte?[] Signature_B262_inc = [0x40];
     private static readonly byte?[] Signature_B266_inc = [0x40];
     private static readonly byte?[] Signature_B26C_mov = [0xB0, 0x0A];
     private static readonly byte?[] Signature_B3EF_mov = [0xBE, 0xFE, 0xA7];
@@ -785,10 +784,10 @@ public partial class CfgGeneratedOverrides : CSharpOverrideHelper {
     private static readonly byte?[] Signature_12EF_call = [0xE8, 0xC1, 0xF8];
     private static readonly byte?[] Signature_13BD_pop = [0x5F];
     private static readonly byte?[] Signature_13BE_add = [0x81, 0xC7, 0x40, 0x01];
-    private static readonly byte?[] Signature_13C2_loop_17855 = [0xE2, 0xBE];
-    private static readonly byte?[] Signature_13C2_loop_17952 = [0xE2, 0x53];
-    private static readonly byte?[] Signature_13C2_loop_17976 = [0xE2, 0x47];
-    private static readonly byte?[] Signature_13C2_loop_19159 = [0xE2, 0x31];
+    private static readonly byte?[] Signature_13C2_loop_17776 = [0xE2, 0x47];
+    private static readonly byte?[] Signature_13C2_loop_17911 = [0xE2, 0x31];
+    private static readonly byte?[] Signature_13C2_loop_19070 = [0xE2, 0x53];
+    private static readonly byte?[] Signature_13C2_loop_19097 = [0xE2, 0xBE];
     private static readonly byte?[] Signature_13CA_shr = [0xD0, 0xE8];
     private static readonly byte?[] Signature_13CC_shr = [0xD0, 0xE8];
     private static readonly byte?[] Signature_13CE_shr = [0xD0, 0xE8];

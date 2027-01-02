@@ -8,52 +8,52 @@
     ".NETCoreApp,Version=v10.0": {
       "Spice86/16.1.0": {
         "dependencies": {
-          "Avalonia": "12.1.2",
-          "Avalonia.Desktop": "12.1.2",
-          "Avalonia.Fonts.Inter": "12.1.2",
-          "Avalonia.Headless": "12.1.2",
+          "Avalonia": "12.2.2",
+          "Avalonia.Desktop": "12.2.2",
+          "Avalonia.Fonts.Inter": "12.2.2",
+          "Avalonia.Headless": "12.2.2",
           "AvaloniaGraphControl": "0.8.0",
           "AvaloniaHex": "0.1.13",
           "CommunityToolkit.Mvvm": "8.4.2",
           "Deadpikle.AvaloniaProgressRing": "0.11.0",
-          "DialogHost.Avalonia": "0.12.3",
-          "Dock.Avalonia": "12.1.0.6",
-          "Dock.Avalonia.Themes.Fluent": "12.1.0.6",
-          "Dock.Model.Avalonia": "12.1.0.6",
-          "Dock.Model.Mvvm": "12.1.0.6",
-          "FluentIcons.Avalonia": "2.1.339.1",
-          "Iced": "1.21.0",
+          "DialogHost.Avalonia": "0.12.4",
+          "Dock.Avalonia": "12.2.0",
+          "Dock.Avalonia.Themes.Fluent": "12.2.0",
+          "Dock.Model.Avalonia": "12.2.0",
+          "Dock.Model.Mvvm": "12.2.0",
+          "FluentIcons.Avalonia": "2.1.348",
+          "Iced": "1.23.0",
           "JvE.Structurizer": "1.2.0",
-          "PanAndZoom": "12.1.1",
-          "Semi.Avalonia": "12.1.0.1",
+          "PanAndZoom": "12.2.0",
+          "Semi.Avalonia": "12.2.0",
           "Semi.Avalonia.Dock": "12.0.0.2",
           "Silk.NET.SDL": "2.23.0",
           "Spice86.Core": "16.1.0",
           "Spice86.DataGrid": "0.1.2",
           "Spice86.Logging": "16.1.0",
           "Spice86.Shared": "16.1.0",
-          "Xaml.Behaviors.Avalonia": "12.0.7",
-          "bodong.Avalonia.PropertyGrid": "12.1.1.1",
-          "bodong.PropertyModels": "12.0.0"
+          "Xaml.Behaviors.Avalonia": "12.2.0",
+          "bodong.Avalonia.PropertyGrid": "12.2.2.1",
+          "bodong.PropertyModels": "12.0.2"
         },
         "runtime": {
           "Spice86.dll": {}
         }
       },
-      "Avalonia/12.1.2": {
+      "Avalonia/12.2.2": {
         "dependencies": {
-          "Avalonia.Remote.Protocol": "12.1.2",
-          "MicroCom.Runtime": "0.11.6"
+          "Avalonia.Remote.Protocol": "12.2.2",
+          "MicroCom.Runtime": "0.11.7"
         },
         "runtime": {
           "lib/net10.0/Avalonia.Base.dll": {
-            "assemblyVersion": "12.1.2.0",
-            "fileVersion": "12.1.2.0",
+            "assemblyVersion": "12.2.2.0",
+            "fileVersion": "12.2.2.0",
             "localPath": "Avalonia.Base.dll"
           },
           "lib/net10.0/Avalonia.Controls.dll": {
-            "assemblyVersion": "12.1.2.0",
-            "fileVersion": "12.1.2.0",
+            "assemblyVersion": "12.2.2.0",
+            "fileVersion": "12.2.2.0",
             "localPath": "Avalonia.Controls.dll"
           },
           "lib/net10.0/Avalonia.DesignerSupport.dll": {
@@ -62,43 +62,43 @@
             "localPath": "Avalonia.DesignerSupport.dll"
           },
           "lib/net10.0/Avalonia.Dialogs.dll": {
-            "assemblyVersion": "12.1.2.0",
-            "fileVersion": "12.1.2.0",
+            "assemblyVersion": "12.2.2.0",
+            "fileVersion": "12.2.2.0",
             "localPath": "Avalonia.Dialogs.dll"
           },
           "lib/net10.0/Avalonia.Markup.Xaml.dll": {
-            "assemblyVersion": "12.1.2.0",
-            "fileVersion": "12.1.2.0",
+            "assemblyVersion": "12.2.2.0",
+            "fileVersion": "12.2.2.0",
             "localPath": "Avalonia.Markup.Xaml.dll"
           },
           "lib/net10.0/Avalonia.Markup.dll": {
-            "assemblyVersion": "12.1.2.0",
-            "fileVersion": "12.1.2.0",
+            "assemblyVersion": "12.2.2.0",
+            "fileVersion": "12.2.2.0",
             "localPath": "Avalonia.Markup.dll"
           },
           "lib/net10.0/Avalonia.Metal.dll": {
-            "assemblyVersion": "12.1.2.0",
-            "fileVersion": "12.1.2.0",
+            "assemblyVersion": "12.2.2.0",
+            "fileVersion": "12.2.2.0",
             "localPath": "Avalonia.Metal.dll"
           },
           "lib/net10.0/Avalonia.MicroCom.dll": {
-            "assemblyVersion": "12.1.2.0",
-            "fileVersion": "12.1.2.0",
+            "assemblyVersion": "12.2.2.0",
+            "fileVersion": "12.2.2.0",
             "localPath": "Avalonia.MicroCom.dll"
           },
           "lib/net10.0/Avalonia.OpenGL.dll": {
-            "assemblyVersion": "12.1.2.0",
-            "fileVersion": "12.1.2.0",
+            "assemblyVersion": "12.2.2.0",
+            "fileVersion": "12.2.2.0",
             "localPath": "Avalonia.OpenGL.dll"
           },
           "lib/net10.0/Avalonia.Vulkan.dll": {
-            "assemblyVersion": "12.1.2.0",
-            "fileVersion": "12.1.2.0",
+            "assemblyVersion": "12.2.2.0",
+            "fileVersion": "12.2.2.0",
             "localPath": "Avalonia.Vulkan.dll"
           },
           "lib/net10.0/Avalonia.dll": {
-            "assemblyVersion": "12.1.2.0",
-            "fileVersion": "12.1.2.0",
+            "assemblyVersion": "12.2.2.0",
+            "fileVersion": "12.2.2.0",
             "localPath": "Avalonia.dll"
           }
         }
@@ -125,109 +125,108 @@
           }
         }
       },
-      "Avalonia.Controls.ColorPicker/12.1.1": {
+      "Avalonia.Controls.ColorPicker/12.2.2": {
         "dependencies": {
-          "Avalonia": "12.1.2",
-          "Avalonia.Remote.Protocol": "12.1.2"
+          "Avalonia": "12.2.2"
         },
         "runtime": {
           "lib/net10.0/Avalonia.Controls.ColorPicker.dll": {
-            "assemblyVersion": "12.1.1.0",
-            "fileVersion": "12.1.1.0",
+            "assemblyVersion": "12.2.2.0",
+            "fileVersion": "12.2.2.0",
             "localPath": "Avalonia.Controls.ColorPicker.dll"
           }
         }
       },
-      "Avalonia.Desktop/12.1.2": {
+      "Avalonia.Desktop/12.2.2": {
         "dependencies": {
-          "Avalonia": "12.1.2",
-          "Avalonia.HarfBuzz": "12.1.2",
-          "Avalonia.Native": "12.1.2",
-          "Avalonia.Skia": "12.1.2",
-          "Avalonia.Win32": "12.1.2",
-          "Avalonia.X11": "12.1.2"
+          "Avalonia": "12.2.2",
+          "Avalonia.HarfBuzz": "12.2.2",
+          "Avalonia.Native": "12.2.2",
+          "Avalonia.Skia": "12.2.2",
+          "Avalonia.Win32": "12.2.2",
+          "Avalonia.X11": "12.2.2"
         },
         "runtime": {
           "lib/net10.0/Avalonia.Desktop.dll": {
-            "assemblyVersion": "12.1.2.0",
-            "fileVersion": "12.1.2.0",
+            "assemblyVersion": "12.2.2.0",
+            "fileVersion": "12.2.2.0",
             "localPath": "Avalonia.Desktop.dll"
           }
         }
       },
-      "Avalonia.Fonts.Inter/12.1.2": {
+      "Avalonia.Fonts.Inter/12.2.2": {
         "dependencies": {
-          "Avalonia": "12.1.2"
+          "Avalonia": "12.2.2"
         },
         "runtime": {
           "lib/net10.0/Avalonia.Fonts.Inter.dll": {
-            "assemblyVersion": "12.1.2.0",
-            "fileVersion": "12.1.2.0",
+            "assemblyVersion": "12.2.2.0",
+            "fileVersion": "12.2.2.0",
             "localPath": "Avalonia.Fonts.Inter.dll"
           }
         }
       },
-      "Avalonia.FreeDesktop/12.1.2": {
+      "Avalonia.FreeDesktop/12.2.2": {
         "dependencies": {
-          "Avalonia": "12.1.2",
+          "Avalonia": "12.2.2",
           "Tmds.DBus.Protocol": "0.94.1"
         },
         "runtime": {
           "lib/net10.0/Avalonia.FreeDesktop.dll": {
-            "assemblyVersion": "12.1.2.0",
-            "fileVersion": "12.1.2.0",
+            "assemblyVersion": "12.2.2.0",
+            "fileVersion": "12.2.2.0",
             "localPath": "Avalonia.FreeDesktop.dll"
           }
         }
       },
-      "Avalonia.FreeDesktop.AtSpi/12.1.2": {
+      "Avalonia.FreeDesktop.AtSpi/12.2.2": {
         "dependencies": {
-          "Avalonia": "12.1.2"
+          "Avalonia": "12.2.2"
         },
         "runtime": {
           "lib/net10.0/Avalonia.FreeDesktop.AtSpi.dll": {
-            "assemblyVersion": "12.1.2.0",
-            "fileVersion": "12.1.2.0",
+            "assemblyVersion": "12.2.2.0",
+            "fileVersion": "12.2.2.0",
             "localPath": "Avalonia.FreeDesktop.AtSpi.dll"
           }
         }
       },
-      "Avalonia.HarfBuzz/12.1.2": {
+      "Avalonia.HarfBuzz/12.2.2": {
         "dependencies": {
-          "Avalonia": "12.1.2",
+          "Avalonia": "12.2.2",
           "HarfBuzzSharp": "8.3.1.3",
           "HarfBuzzSharp.NativeAssets.Linux": "8.3.1.3"
         },
         "runtime": {
           "lib/net10.0/Avalonia.HarfBuzz.dll": {
-            "assemblyVersion": "12.1.2.0",
-            "fileVersion": "12.1.2.0",
+            "assemblyVersion": "12.2.2.0",
+            "fileVersion": "12.2.2.0",
             "localPath": "Avalonia.HarfBuzz.dll"
           }
         }
       },
-      "Avalonia.Headless/12.1.2": {
+      "Avalonia.Headless/12.2.2": {
         "dependencies": {
-          "Avalonia": "12.1.2",
-          "Avalonia.Fonts.Inter": "12.1.2",
-          "Avalonia.HarfBuzz": "12.1.2"
+          "Avalonia": "12.2.2",
+          "Avalonia.Fonts.Inter": "12.2.2",
+          "Avalonia.HarfBuzz": "12.2.2"
         },
         "runtime": {
           "lib/net10.0/Avalonia.Headless.dll": {
-            "assemblyVersion": "12.1.2.0",
-            "fileVersion": "12.1.2.0",
+            "assemblyVersion": "12.2.2.0",
+            "fileVersion": "12.2.2.0",
             "localPath": "Avalonia.Headless.dll"
           }
         }
       },
-      "Avalonia.Native/12.1.2": {
+      "Avalonia.Native/12.2.2": {
         "dependencies": {
-          "Avalonia": "12.1.2"
+          "Avalonia": "12.2.2"
         },
         "runtime": {
           "lib/net10.0/Avalonia.Native.dll": {
-            "assemblyVersion": "12.1.2.0",
-            "fileVersion": "12.1.2.0",
+            "assemblyVersion": "12.2.2.0",
+            "fileVersion": "12.2.2.0",
             "localPath": "Avalonia.Native.dll"
           }
         },
@@ -240,67 +239,65 @@
           }
         }
       },
-      "Avalonia.Remote.Protocol/12.1.2": {
+      "Avalonia.Remote.Protocol/12.2.2": {
         "runtime": {
           "lib/net10.0/Avalonia.Remote.Protocol.dll": {
-            "assemblyVersion": "12.1.2.0",
-            "fileVersion": "12.1.2.0",
+            "assemblyVersion": "12.2.2.0",
+            "fileVersion": "12.2.2.0",
             "localPath": "Avalonia.Remote.Protocol.dll"
           }
         }
       },
-      "Avalonia.Skia/12.1.2": {
+      "Avalonia.Skia/12.2.2": {
         "dependencies": {
-          "Avalonia": "12.1.2",
-          "HarfBuzzSharp": "8.3.1.3",
-          "HarfBuzzSharp.NativeAssets.Linux": "8.3.1.3",
-          "SkiaSharp": "4.151.2",
-          "SkiaSharp.NativeAssets.Linux": "4.151.2"
+          "Avalonia": "12.2.2",
+          "SkiaSharp": "4.159.0",
+          "SkiaSharp.NativeAssets.Linux": "4.159.0"
         },
         "runtime": {
           "lib/net10.0/Avalonia.Skia.dll": {
-            "assemblyVersion": "12.1.2.0",
-            "fileVersion": "12.1.2.0",
+            "assemblyVersion": "12.2.2.0",
+            "fileVersion": "12.2.2.0",
             "localPath": "Avalonia.Skia.dll"
           }
         }
       },
-      "Avalonia.Win32/12.1.2": {
+      "Avalonia.Win32/12.2.2": {
         "dependencies": {
-          "Avalonia": "12.1.2",
+          "Avalonia": "12.2.2",
           "Avalonia.Angle.Windows.Natives": "2.1.27548.20260419"
         },
         "runtime": {
           "lib/net10.0/Avalonia.Win32.Automation.dll": {
-            "assemblyVersion": "12.1.2.0",
-            "fileVersion": "12.1.2.0",
+            "assemblyVersion": "12.2.2.0",
+            "fileVersion": "12.2.2.0",
             "localPath": "Avalonia.Win32.Automation.dll"
           },
           "lib/net10.0/Avalonia.Win32.dll": {
-            "assemblyVersion": "12.1.2.0",
-            "fileVersion": "12.1.2.0",
+            "assemblyVersion": "12.2.2.0",
+            "fileVersion": "12.2.2.0",
             "localPath": "Avalonia.Win32.dll"
           }
         }
       },
-      "Avalonia.X11/12.1.2": {
+      "Avalonia.X11/12.2.2": {
         "dependencies": {
-          "Avalonia": "12.1.2",
-          "Avalonia.FreeDesktop": "12.1.2",
-          "Avalonia.FreeDesktop.AtSpi": "12.1.2",
-          "Avalonia.Skia": "12.1.2"
+          "Avalonia": "12.2.2",
+          "Avalonia.FreeDesktop": "12.2.2",
+          "Avalonia.FreeDesktop.AtSpi": "12.2.2",
+          "Avalonia.Skia": "12.2.2"
         },
         "runtime": {
           "lib/net10.0/Avalonia.X11.dll": {
-            "assemblyVersion": "12.1.2.0",
-            "fileVersion": "12.1.2.0",
+            "assemblyVersion": "12.2.2.0",
+            "fileVersion": "12.2.2.0",
             "localPath": "Avalonia.X11.dll"
           }
         }
       },
       "AvaloniaGraphControl/0.8.0": {
         "dependencies": {
-          "Avalonia": "12.1.2"
+          "Avalonia": "12.2.2"
         },
         "runtime": {
           "lib/net8.0/AutomaticGraphLayout.Drawing.dll": {
@@ -322,7 +319,7 @@
       },
       "AvaloniaHex/0.1.13": {
         "dependencies": {
-          "Avalonia": "12.1.2"
+          "Avalonia": "12.2.2"
         },
         "runtime": {
           "lib/net10.0/AvaloniaHex.dll": {
@@ -332,25 +329,25 @@
           }
         }
       },
-      "bodong.Avalonia.PropertyGrid/12.1.1.1": {
+      "bodong.Avalonia.PropertyGrid/12.2.2.1": {
         "dependencies": {
-          "Avalonia": "12.1.2",
-          "Avalonia.Controls.ColorPicker": "12.1.1",
-          "bodong.PropertyModels": "12.0.0"
+          "Avalonia": "12.2.2",
+          "Avalonia.Controls.ColorPicker": "12.2.2",
+          "bodong.PropertyModels": "12.0.2"
         },
         "runtime": {
           "lib/net10.0/Avalonia.PropertyGrid.dll": {
-            "assemblyVersion": "12.1.1.1",
-            "fileVersion": "12.1.1.1",
+            "assemblyVersion": "12.2.2.1",
+            "fileVersion": "12.2.2.1",
             "localPath": "Avalonia.PropertyGrid.dll"
           }
         }
       },
-      "bodong.PropertyModels/12.0.0": {
+      "bodong.PropertyModels/12.0.2": {
         "runtime": {
           "lib/net10.0/PropertyModels.dll": {
-            "assemblyVersion": "12.0.0.0",
-            "fileVersion": "12.0.0.0",
+            "assemblyVersion": "12.0.2.0",
+            "fileVersion": "12.0.2.0",
             "localPath": "PropertyModels.dll"
           }
         }
@@ -375,7 +372,7 @@
       },
       "Deadpikle.AvaloniaProgressRing/0.11.0": {
         "dependencies": {
-          "Avalonia": "12.1.2"
+          "Avalonia": "12.2.2"
         },
         "runtime": {
           "lib/net10.0/AvaloniaProgressRing.dll": {
@@ -385,156 +382,156 @@
           }
         }
       },
-      "DialogHost.Avalonia/0.12.3": {
+      "DialogHost.Avalonia/0.12.4": {
         "dependencies": {
-          "Avalonia": "12.1.2"
+          "Avalonia": "12.2.2"
         },
         "runtime": {
           "lib/net8.0/DialogHost.Avalonia.dll": {
-            "assemblyVersion": "0.12.3.0",
-            "fileVersion": "0.12.3.0",
+            "assemblyVersion": "0.12.4.0",
+            "fileVersion": "0.12.4.0",
             "localPath": "DialogHost.Avalonia.dll"
           }
         }
       },
-      "Dock.Avalonia/12.1.0.6": {
+      "Dock.Avalonia/12.2.0": {
         "dependencies": {
-          "Avalonia": "12.1.2",
-          "Dock.Controls.DeferredContentControl": "12.1.0.6",
-          "Dock.Controls.ProportionalStackPanel": "12.1.0.6",
-          "Dock.Controls.Recycling": "12.1.0.6",
-          "Dock.MarkupExtension": "12.1.0.6",
-          "Dock.Model": "12.1.0.6",
-          "Dock.Settings": "12.1.0.6"
+          "Avalonia": "12.2.2",
+          "Dock.Controls.DeferredContentControl": "12.2.0",
+          "Dock.Controls.ProportionalStackPanel": "12.2.0",
+          "Dock.Controls.Recycling": "12.2.0",
+          "Dock.MarkupExtension": "12.2.0",
+          "Dock.Model": "12.2.0",
+          "Dock.Settings": "12.2.0"
         },
         "runtime": {
           "lib/net10.0/Dock.Avalonia.dll": {
-            "assemblyVersion": "12.1.0.6",
-            "fileVersion": "12.1.0.6",
+            "assemblyVersion": "12.2.0.0",
+            "fileVersion": "12.2.0.0",
             "localPath": "Dock.Avalonia.dll"
           }
         }
       },
-      "Dock.Avalonia.Themes.Fluent/12.1.0.6": {
+      "Dock.Avalonia.Themes.Fluent/12.2.0": {
         "dependencies": {
-          "Avalonia": "12.1.2",
-          "Dock.Avalonia": "12.1.0.6"
+          "Avalonia": "12.2.2",
+          "Dock.Avalonia": "12.2.0"
         },
         "runtime": {
           "lib/net10.0/Dock.Avalonia.Themes.Fluent.dll": {
-            "assemblyVersion": "12.1.0.6",
-            "fileVersion": "12.1.0.6",
+            "assemblyVersion": "12.2.0.0",
+            "fileVersion": "12.2.0.0",
             "localPath": "Dock.Avalonia.Themes.Fluent.dll"
           }
         }
       },
-      "Dock.Controls.DeferredContentControl/12.1.0.6": {
+      "Dock.Controls.DeferredContentControl/12.2.0": {
         "dependencies": {
-          "Avalonia": "12.1.2"
+          "Avalonia": "12.2.2"
         },
         "runtime": {
           "lib/net10.0/Dock.Controls.DeferredContentControl.dll": {
-            "assemblyVersion": "12.1.0.6",
-            "fileVersion": "12.1.0.6",
+            "assemblyVersion": "12.2.0.0",
+            "fileVersion": "12.2.0.0",
             "localPath": "Dock.Controls.DeferredContentControl.dll"
           }
         }
       },
-      "Dock.Controls.ProportionalStackPanel/12.1.0.6": {
+      "Dock.Controls.ProportionalStackPanel/12.2.0": {
         "dependencies": {
-          "Avalonia": "12.1.2"
+          "Avalonia": "12.2.2"
         },
         "runtime": {
           "lib/net10.0/Dock.Controls.ProportionalStackPanel.dll": {
-            "assemblyVersion": "12.1.0.6",
-            "fileVersion": "12.1.0.6",
+            "assemblyVersion": "12.2.0.0",
+            "fileVersion": "12.2.0.0",
             "localPath": "Dock.Controls.ProportionalStackPanel.dll"
           }
         }
       },
-      "Dock.Controls.Recycling/12.1.0.6": {
+      "Dock.Controls.Recycling/12.2.0": {
         "dependencies": {
-          "Avalonia": "12.1.2",
-          "Dock.Controls.Recycling.Model": "12.1.0.6"
+          "Avalonia": "12.2.2",
+          "Dock.Controls.Recycling.Model": "12.2.0"
         },
         "runtime": {
           "lib/net10.0/Dock.Controls.Recycling.dll": {
-            "assemblyVersion": "12.1.0.6",
-            "fileVersion": "12.1.0.6",
+            "assemblyVersion": "12.2.0.0",
+            "fileVersion": "12.2.0.0",
             "localPath": "Dock.Controls.Recycling.dll"
           }
         }
       },
-      "Dock.Controls.Recycling.Model/12.1.0.6": {
+      "Dock.Controls.Recycling.Model/12.2.0": {
         "runtime": {
           "lib/net10.0/Dock.Controls.Recycling.Model.dll": {
-            "assemblyVersion": "12.1.0.6",
-            "fileVersion": "12.1.0.6",
+            "assemblyVersion": "12.2.0.0",
+            "fileVersion": "12.2.0.0",
             "localPath": "Dock.Controls.Recycling.Model.dll"
           }
         }
       },
-      "Dock.MarkupExtension/12.1.0.6": {
+      "Dock.MarkupExtension/12.2.0": {
         "dependencies": {
-          "Avalonia": "12.1.2"
+          "Avalonia": "12.2.2"
         },
         "runtime": {
           "lib/net10.0/Dock.MarkupExtension.dll": {
-            "assemblyVersion": "12.1.0.6",
-            "fileVersion": "12.1.0.6",
+            "assemblyVersion": "12.2.0.0",
+            "fileVersion": "12.2.0.0",
             "localPath": "Dock.MarkupExtension.dll"
           }
         }
       },
-      "Dock.Model/12.1.0.6": {
+      "Dock.Model/12.2.0": {
         "dependencies": {
-          "Dock.Controls.Recycling.Model": "12.1.0.6"
+          "Dock.Controls.Recycling.Model": "12.2.0"
         },
         "runtime": {
           "lib/net10.0/Dock.Model.dll": {
-            "assemblyVersion": "12.1.0.6",
-            "fileVersion": "12.1.0.6",
+            "assemblyVersion": "12.2.0.0",
+            "fileVersion": "12.2.0.0",
             "localPath": "Dock.Model.dll"
           }
         }
       },
-      "Dock.Model.Avalonia/12.1.0.6": {
+      "Dock.Model.Avalonia/12.2.0": {
         "dependencies": {
-          "Avalonia": "12.1.2",
-          "Dock.Avalonia": "12.1.0.6",
-          "Dock.Model": "12.1.0.6",
-          "Dock.Settings": "12.1.0.6"
+          "Avalonia": "12.2.2",
+          "Dock.Avalonia": "12.2.0",
+          "Dock.Model": "12.2.0",
+          "Dock.Settings": "12.2.0"
         },
         "runtime": {
           "lib/net10.0/Dock.Model.Avalonia.dll": {
-            "assemblyVersion": "12.1.0.6",
-            "fileVersion": "12.1.0.6",
+            "assemblyVersion": "12.2.0.0",
+            "fileVersion": "12.2.0.0",
             "localPath": "Dock.Model.Avalonia.dll"
           }
         }
       },
-      "Dock.Model.Mvvm/12.1.0.6": {
+      "Dock.Model.Mvvm/12.2.0": {
         "dependencies": {
           "CommunityToolkit.Mvvm": "8.4.2",
-          "Dock.Model": "12.1.0.6"
+          "Dock.Model": "12.2.0"
         },
         "runtime": {
           "lib/net10.0/Dock.Model.Mvvm.dll": {
-            "assemblyVersion": "12.1.0.6",
-            "fileVersion": "12.1.0.6",
+            "assemblyVersion": "12.2.0.0",
+            "fileVersion": "12.2.0.0",
             "localPath": "Dock.Model.Mvvm.dll"
           }
         }
       },
-      "Dock.Settings/12.1.0.6": {
+      "Dock.Settings/12.2.0": {
         "dependencies": {
-          "Avalonia": "12.1.2",
-          "Dock.Model": "12.1.0.6"
+          "Avalonia": "12.2.2",
+          "Dock.Model": "12.2.0"
         },
         "runtime": {
           "lib/net10.0/Dock.Settings.dll": {
-            "assemblyVersion": "12.1.0.6",
-            "fileVersion": "12.1.0.6",
+            "assemblyVersion": "12.2.0.0",
+            "fileVersion": "12.2.0.0",
             "localPath": "Dock.Settings.dll"
           }
         }
@@ -548,38 +545,38 @@
           }
         }
       },
-      "FluentIcons.Avalonia/2.1.339.1": {
+      "FluentIcons.Avalonia/2.1.348": {
         "dependencies": {
-          "Avalonia": "12.1.2",
-          "FluentIcons.Common": "2.1.339.1",
-          "FluentIcons.Resources.Avalonia": "2.1.339.1"
+          "Avalonia": "12.2.2",
+          "FluentIcons.Common": "2.1.348",
+          "FluentIcons.Resources.Avalonia": "2.1.348"
         },
         "runtime": {
           "lib/net10.0/FluentIcons.Avalonia.dll": {
-            "assemblyVersion": "2.1.339.1",
-            "fileVersion": "2.1.339.1",
+            "assemblyVersion": "2.1.348.0",
+            "fileVersion": "2.1.348.0",
             "localPath": "FluentIcons.Avalonia.dll"
           }
         }
       },
-      "FluentIcons.Common/2.1.339.1": {
+      "FluentIcons.Common/2.1.348": {
         "runtime": {
           "lib/net6.0/FluentIcons.Common.dll": {
-            "assemblyVersion": "2.1.339.1",
-            "fileVersion": "2.1.339.1",
+            "assemblyVersion": "2.1.348.0",
+            "fileVersion": "2.1.348.0",
             "localPath": "FluentIcons.Common.dll"
           }
         }
       },
-      "FluentIcons.Resources.Avalonia/2.1.339.1": {
+      "FluentIcons.Resources.Avalonia/2.1.348": {
         "dependencies": {
-          "Avalonia": "12.1.2",
-          "FluentIcons.Common": "2.1.339.1"
+          "Avalonia": "12.2.2",
+          "FluentIcons.Common": "2.1.348"
         },
         "runtime": {
           "lib/net8.0/FluentIcons.Resources.Avalonia.dll": {
-            "assemblyVersion": "2.1.339.1",
-            "fileVersion": "2.1.339.1",
+            "assemblyVersion": "2.1.348.0",
+            "fileVersion": "2.1.348.0",
             "localPath": "FluentIcons.Resources.Avalonia.dll"
           }
         }
@@ -717,18 +714,18 @@
           }
         }
       },
-      "Iced/1.21.0": {
+      "Iced/1.23.0": {
         "runtime": {
           "lib/netstandard2.1/Iced.dll": {
-            "assemblyVersion": "1.21.0.0",
-            "fileVersion": "1.21.0.0",
+            "assemblyVersion": "1.23.0.0",
+            "fileVersion": "1.23.0.0",
             "localPath": "Iced.dll"
           }
         }
       },
       "Irihi.Avalonia.Shared/0.5.0": {
         "dependencies": {
-          "Avalonia": "12.1.2"
+          "Avalonia": "12.2.2"
         },
         "runtime": {
           "lib/net10.0/Irihi.Avalonia.Shared.dll": {
@@ -765,11 +762,11 @@
           }
         }
       },
-      "MicroCom.Runtime/0.11.6": {
+      "MicroCom.Runtime/0.11.7": {
         "runtime": {
           "lib/net8.0/MicroCom.Runtime.dll": {
-            "assemblyVersion": "0.11.6.0",
-            "fileVersion": "0.11.6.0",
+            "assemblyVersion": "0.11.7.0",
+            "fileVersion": "0.11.7.0",
             "localPath": "MicroCom.Runtime.dll"
           }
         }
@@ -795,12 +792,57 @@
           }
         }
       },
-      "Microsoft.Extensions.AI.Abstractions/10.8.3": {
+      "Microsoft.Extensions.AI.Abstractions/11.1.0": {
         "runtime": {
           "lib/net10.0/Microsoft.Extensions.AI.Abstractions.dll": {
-            "assemblyVersion": "10.8.0.0",
-            "fileVersion": "10.800.326.37702",
+            "assemblyVersion": "11.1.0.0",
+            "fileVersion": "11.100.26.60712",
             "localPath": "Microsoft.Extensions.AI.Abstractions.dll"
+          }
+        }
+      },
+      "Microsoft.Extensions.Caching.Abstractions/11.0.1": {
+        "dependencies": {
+          "Microsoft.Extensions.Primitives": "11.0.1"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.Caching.Abstractions.dll": {
+            "assemblyVersion": "11.0.0.0",
+            "fileVersion": "11.0.126.57004",
+            "localPath": "Microsoft.Extensions.Caching.Abstractions.dll"
+          }
+        }
+      },
+      "Microsoft.Extensions.Configuration.Abstractions/11.0.1": {
+        "dependencies": {
+          "Microsoft.Extensions.Primitives": "11.0.1"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.Configuration.Abstractions.dll": {
+            "assemblyVersion": "11.0.0.0",
+            "fileVersion": "11.0.126.57004",
+            "localPath": "Microsoft.Extensions.Configuration.Abstractions.dll"
+          }
+        }
+      },
+      "Microsoft.Extensions.DependencyInjection/11.0.0": {
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "11.0.1"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.DependencyInjection.dll": {
+            "assemblyVersion": "11.0.0.0",
+            "fileVersion": "11.0.26.53018",
+            "localPath": "Microsoft.Extensions.DependencyInjection.dll"
+          }
+        }
+      },
+      "Microsoft.Extensions.DependencyInjection.Abstractions/11.0.1": {
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.DependencyInjection.Abstractions.dll": {
+            "assemblyVersion": "11.0.0.0",
+            "fileVersion": "11.0.126.57004",
+            "localPath": "Microsoft.Extensions.DependencyInjection.Abstractions.dll"
           }
         }
       },
@@ -813,6 +855,97 @@
           }
         }
       },
+      "Microsoft.Extensions.Diagnostics.Abstractions/11.0.1": {
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "11.0.1",
+          "Microsoft.Extensions.Options": "11.0.1",
+          "System.Diagnostics.DiagnosticSource": "11.0.1"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.Diagnostics.Abstractions.dll": {
+            "assemblyVersion": "11.0.0.0",
+            "fileVersion": "11.0.126.57004",
+            "localPath": "Microsoft.Extensions.Diagnostics.Abstractions.dll"
+          }
+        }
+      },
+      "Microsoft.Extensions.FileProviders.Abstractions/11.0.1": {
+        "dependencies": {
+          "Microsoft.Extensions.Primitives": "11.0.1"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.FileProviders.Abstractions.dll": {
+            "assemblyVersion": "11.0.0.0",
+            "fileVersion": "11.0.126.57004",
+            "localPath": "Microsoft.Extensions.FileProviders.Abstractions.dll"
+          }
+        }
+      },
+      "Microsoft.Extensions.Hosting.Abstractions/11.0.1": {
+        "dependencies": {
+          "Microsoft.Extensions.Configuration.Abstractions": "11.0.1",
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "11.0.1",
+          "Microsoft.Extensions.Diagnostics.Abstractions": "11.0.1",
+          "Microsoft.Extensions.FileProviders.Abstractions": "11.0.1",
+          "Microsoft.Extensions.Logging.Abstractions": "11.0.1"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.Hosting.Abstractions.dll": {
+            "assemblyVersion": "11.0.0.0",
+            "fileVersion": "11.0.126.57004",
+            "localPath": "Microsoft.Extensions.Hosting.Abstractions.dll"
+          }
+        }
+      },
+      "Microsoft.Extensions.Logging/11.0.0": {
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection": "11.0.0",
+          "Microsoft.Extensions.Logging.Abstractions": "11.0.1",
+          "Microsoft.Extensions.Options": "11.0.1"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.Logging.dll": {
+            "assemblyVersion": "11.0.0.0",
+            "fileVersion": "11.0.26.53018",
+            "localPath": "Microsoft.Extensions.Logging.dll"
+          }
+        }
+      },
+      "Microsoft.Extensions.Logging.Abstractions/11.0.1": {
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "11.0.1",
+          "System.Diagnostics.DiagnosticSource": "11.0.1"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.Logging.Abstractions.dll": {
+            "assemblyVersion": "11.0.0.0",
+            "fileVersion": "11.0.126.57004",
+            "localPath": "Microsoft.Extensions.Logging.Abstractions.dll"
+          }
+        }
+      },
+      "Microsoft.Extensions.Options/11.0.1": {
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "11.0.1",
+          "Microsoft.Extensions.Primitives": "11.0.1"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.Options.dll": {
+            "assemblyVersion": "11.0.0.0",
+            "fileVersion": "11.0.126.57004",
+            "localPath": "Microsoft.Extensions.Options.dll"
+          }
+        }
+      },
+      "Microsoft.Extensions.Primitives/11.0.1": {
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.Primitives.dll": {
+            "assemblyVersion": "11.0.0.0",
+            "fileVersion": "11.0.126.57004",
+            "localPath": "Microsoft.Extensions.Primitives.dll"
+          }
+        }
+      },
       "Microsoft.OpenApi/2.7.5": {
         "runtime": {
           "lib/net8.0/Microsoft.OpenApi.dll": {
@@ -822,38 +955,41 @@
           }
         }
       },
-      "ModelContextProtocol/2.2.0": {
+      "ModelContextProtocol/2.5.0": {
         "dependencies": {
-          "ModelContextProtocol.Core": "2.2.0"
+          "Microsoft.Extensions.Caching.Abstractions": "11.0.1",
+          "Microsoft.Extensions.Hosting.Abstractions": "11.0.1",
+          "ModelContextProtocol.Core": "2.5.0"
         },
         "runtime": {
           "lib/net10.0/ModelContextProtocol.dll": {
-            "assemblyVersion": "2.2.0.0",
-            "fileVersion": "2.2.0.0",
+            "assemblyVersion": "2.5.0.0",
+            "fileVersion": "2.5.0.0",
             "localPath": "ModelContextProtocol.dll"
           }
         }
       },
-      "ModelContextProtocol.AspNetCore/2.2.0": {
+      "ModelContextProtocol.AspNetCore/2.5.0": {
         "dependencies": {
-          "ModelContextProtocol": "2.2.0"
+          "ModelContextProtocol": "2.5.0"
         },
         "runtime": {
           "lib/net10.0/ModelContextProtocol.AspNetCore.dll": {
-            "assemblyVersion": "2.2.0.0",
-            "fileVersion": "2.2.0.0",
+            "assemblyVersion": "2.5.0.0",
+            "fileVersion": "2.5.0.0",
             "localPath": "ModelContextProtocol.AspNetCore.dll"
           }
         }
       },
-      "ModelContextProtocol.Core/2.2.0": {
+      "ModelContextProtocol.Core/2.5.0": {
         "dependencies": {
-          "Microsoft.Extensions.AI.Abstractions": "10.8.3"
+          "Microsoft.Extensions.AI.Abstractions": "11.1.0",
+          "Microsoft.Extensions.Logging.Abstractions": "11.0.1"
         },
         "runtime": {
           "lib/net10.0/ModelContextProtocol.Core.dll": {
-            "assemblyVersion": "2.2.0.0",
-            "fileVersion": "2.2.0.0",
+            "assemblyVersion": "2.5.0.0",
+            "fileVersion": "2.5.0.0",
             "localPath": "ModelContextProtocol.Core.dll"
           }
         }
@@ -890,34 +1026,34 @@
           }
         }
       },
-      "PanAndZoom/12.1.1": {
+      "PanAndZoom/12.2.0": {
         "dependencies": {
-          "Avalonia": "12.1.2"
+          "Avalonia": "12.2.2"
         },
         "runtime": {
           "lib/net10.0/PanAndZoom.dll": {
-            "assemblyVersion": "12.1.1.0",
-            "fileVersion": "12.1.1.0",
+            "assemblyVersion": "12.2.0.0",
+            "fileVersion": "12.2.0.0",
             "localPath": "PanAndZoom.dll"
           }
         }
       },
-      "Semi.Avalonia/12.1.0.1": {
+      "Semi.Avalonia/12.2.0": {
         "dependencies": {
-          "Avalonia": "12.1.2",
+          "Avalonia": "12.2.2",
           "Irihi.Avalonia.Shared": "0.5.0"
         },
         "runtime": {
           "lib/net10.0/Semi.Avalonia.dll": {
-            "assemblyVersion": "12.1.0.1",
-            "fileVersion": "12.1.0.1",
+            "assemblyVersion": "12.2.0.0",
+            "fileVersion": "12.2.0.0",
             "localPath": "Semi.Avalonia.dll"
           }
         }
       },
       "Semi.Avalonia.Dock/12.0.0.2": {
         "dependencies": {
-          "Dock.Avalonia": "12.1.0.6",
+          "Dock.Avalonia": "12.2.0",
           "Irihi.Avalonia.Shared": "0.5.0"
         },
         "runtime": {
@@ -928,7 +1064,7 @@
           }
         }
       },
-      "Serilog/4.4.0": {
+      "Serilog/4.4.2": {
         "runtime": {
           "lib/net10.0/Serilog.dll": {
             "assemblyVersion": "4.4.0.0",
@@ -937,75 +1073,79 @@
           }
         }
       },
-      "Serilog.Extensions.Hosting/10.0.0": {
+      "Serilog.Extensions.Hosting/11.0.1": {
         "dependencies": {
-          "Serilog": "4.4.0",
-          "Serilog.Extensions.Logging": "10.0.0"
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "11.0.1",
+          "Microsoft.Extensions.Hosting.Abstractions": "11.0.1",
+          "Microsoft.Extensions.Logging.Abstractions": "11.0.1",
+          "Serilog": "4.4.2",
+          "Serilog.Extensions.Logging": "11.0.1"
         },
         "runtime": {
           "lib/net10.0/Serilog.Extensions.Hosting.dll": {
-            "assemblyVersion": "10.0.0.0",
-            "fileVersion": "10.0.0.0",
+            "assemblyVersion": "11.0.1.0",
+            "fileVersion": "11.0.1.0",
             "localPath": "Serilog.Extensions.Hosting.dll"
           }
         }
       },
-      "Serilog.Extensions.Logging/10.0.0": {
+      "Serilog.Extensions.Logging/11.0.1": {
         "dependencies": {
-          "Serilog": "4.4.0"
+          "Microsoft.Extensions.Logging": "11.0.0",
+          "Serilog": "4.4.2"
         },
         "runtime": {
           "lib/net10.0/Serilog.Extensions.Logging.dll": {
-            "assemblyVersion": "10.0.0.0",
-            "fileVersion": "10.0.0.0",
+            "assemblyVersion": "11.0.1.0",
+            "fileVersion": "11.0.1.0",
             "localPath": "Serilog.Extensions.Logging.dll"
           }
         }
       },
-      "Serilog.Sinks.Async/2.1.0": {
+      "Serilog.Sinks.Async/2.2.0": {
         "dependencies": {
-          "Serilog": "4.4.0"
+          "Serilog": "4.4.2"
         },
         "runtime": {
-          "lib/net8.0/Serilog.Sinks.Async.dll": {
-            "assemblyVersion": "2.1.0.0",
-            "fileVersion": "2.1.0.0",
+          "lib/net10.0/Serilog.Sinks.Async.dll": {
+            "assemblyVersion": "2.2.0.0",
+            "fileVersion": "2.2.0.0",
             "localPath": "Serilog.Sinks.Async.dll"
           }
         }
       },
-      "Serilog.Sinks.Console/6.1.1": {
+      "Serilog.Sinks.Console/6.1.2": {
         "dependencies": {
-          "Serilog": "4.4.0"
+          "Serilog": "4.4.2"
         },
         "runtime": {
-          "lib/net8.0/Serilog.Sinks.Console.dll": {
-            "assemblyVersion": "6.1.1.0",
-            "fileVersion": "6.1.1.0",
+          "lib/net10.0/Serilog.Sinks.Console.dll": {
+            "assemblyVersion": "6.1.2.0",
+            "fileVersion": "6.1.2.0",
             "localPath": "Serilog.Sinks.Console.dll"
           }
         }
       },
-      "Serilog.Sinks.Debug/3.0.0": {
+      "Serilog.Sinks.Debug/3.0.1": {
         "dependencies": {
-          "Serilog": "4.4.0"
+          "Serilog": "4.4.2"
         },
         "runtime": {
-          "lib/net8.0/Serilog.Sinks.Debug.dll": {
-            "assemblyVersion": "3.0.0.0",
-            "fileVersion": "3.0.0.0",
+          "lib/net10.0/Serilog.Sinks.Debug.dll": {
+            "assemblyVersion": "3.0.1.0",
+            "fileVersion": "3.0.1.0",
             "localPath": "Serilog.Sinks.Debug.dll"
           }
         }
       },
-      "Serilog.Sinks.File/7.0.0": {
+      "Serilog.Sinks.File/8.0.0": {
         "dependencies": {
-          "Serilog": "4.4.0"
+          "Serilog": "4.4.2"
         },
         "runtime": {
-          "lib/net9.0/Serilog.Sinks.File.dll": {
-            "assemblyVersion": "7.0.0.0",
-            "fileVersion": "7.0.0.0",
+          "lib/net10.0/Serilog.Sinks.File.dll": {
+            "assemblyVersion": "8.0.0.0",
+            "fileVersion": "8.0.0.0",
             "localPath": "Serilog.Sinks.File.dll"
           }
         }
@@ -1046,20 +1186,20 @@
           }
         }
       },
-      "SkiaSharp/4.151.2": {
+      "SkiaSharp/4.159.0": {
         "dependencies": {
-          "SkiaSharp.NativeAssets.Win32": "4.151.2",
-          "SkiaSharp.NativeAssets.macOS": "4.151.2"
+          "SkiaSharp.NativeAssets.Win32": "4.159.0",
+          "SkiaSharp.NativeAssets.macOS": "4.159.0"
         },
         "runtime": {
           "lib/net10.0/SkiaSharp.dll": {
-            "assemblyVersion": "4.151.0.0",
-            "fileVersion": "4.151.2.0",
+            "assemblyVersion": "4.159.0.0",
+            "fileVersion": "4.159.0.0",
             "localPath": "SkiaSharp.dll"
           }
         }
       },
-      "SkiaSharp.NativeAssets.Linux/4.151.2": {
+      "SkiaSharp.NativeAssets.Linux/4.159.0": {
         "runtimeTargets": {
           "runtimes/linux-arm/native/libSkiaSharp.so": {
             "rid": "linux-arm",
@@ -1132,16 +1272,10 @@
             "assetType": "native",
             "fileVersion": "0.0.0.0",
             "localPath": "runtimes/linux-x64/native/libSkiaSharp.so"
-          },
-          "runtimes/linux-x86/native/libSkiaSharp.so": {
-            "rid": "linux-x86",
-            "assetType": "native",
-            "fileVersion": "0.0.0.0",
-            "localPath": "runtimes/linux-x86/native/libSkiaSharp.so"
           }
         }
       },
-      "SkiaSharp.NativeAssets.macOS/4.151.2": {
+      "SkiaSharp.NativeAssets.macOS/4.159.0": {
         "runtimeTargets": {
           "runtimes/osx/native/libSkiaSharp.dylib": {
             "rid": "osx",
@@ -1151,7 +1285,7 @@
           }
         }
       },
-      "SkiaSharp.NativeAssets.Win32/4.151.2": {
+      "SkiaSharp.NativeAssets.Win32/4.159.0": {
         "runtimeTargets": {
           "runtimes/win-arm64/native/libSkiaSharp.dll": {
             "rid": "win-arm64",
@@ -1191,35 +1325,35 @@
           }
         }
       },
-      "Spectre.Console/0.55.0": {
+      "Spectre.Console/0.58.0": {
         "dependencies": {
-          "Spectre.Console.Ansi": "0.55.0"
+          "Spectre.Console.Ansi": "0.58.0"
         },
         "runtime": {
           "lib/net10.0/Spectre.Console.dll": {
             "assemblyVersion": "0.0.0.0",
-            "fileVersion": "0.55.0.0",
+            "fileVersion": "0.58.0.0",
             "localPath": "Spectre.Console.dll"
           }
         }
       },
-      "Spectre.Console.Ansi/0.55.0": {
+      "Spectre.Console.Ansi/0.58.0": {
         "runtime": {
           "lib/net10.0/Spectre.Console.Ansi.dll": {
             "assemblyVersion": "0.0.0.0",
-            "fileVersion": "0.55.0.0",
+            "fileVersion": "0.58.0.0",
             "localPath": "Spectre.Console.Ansi.dll"
           }
         }
       },
-      "Spectre.Console.Cli/0.55.0": {
+      "Spectre.Console.Cli/0.58.0": {
         "dependencies": {
-          "Spectre.Console": "0.55.0"
+          "Spectre.Console": "0.58.0"
         },
         "runtime": {
           "lib/net10.0/Spectre.Console.Cli.dll": {
             "assemblyVersion": "0.0.0.0",
-            "fileVersion": "0.55.0.0",
+            "fileVersion": "0.58.0.0",
             "localPath": "Spectre.Console.Cli.dll"
           }
         },
@@ -1266,21 +1400,21 @@
           }
         }
       },
-      "Spice86.Audio/11.4.0": {
+      "Spice86.Audio/14.0.0": {
         "dependencies": {
           "Spice86.Shared": "16.1.0"
         },
         "runtime": {
           "lib/net10.0/Spice86.Audio.dll": {
-            "assemblyVersion": "11.4.0.0",
-            "fileVersion": "11.4.0.0",
+            "assemblyVersion": "14.0.0.0",
+            "fileVersion": "14.0.0.0",
             "localPath": "Spice86.Audio.dll"
           }
         }
       },
       "Spice86.DataGrid/0.1.2": {
         "dependencies": {
-          "Avalonia": "12.1.2"
+          "Avalonia": "12.2.2"
         },
         "runtime": {
           "lib/net10.0/Spice86.DataGrid.dll": {
@@ -1327,6 +1461,15 @@
             "assemblyVersion": "10.2.3.0",
             "fileVersion": "10.2.3.2721",
             "localPath": "Swashbuckle.AspNetCore.SwaggerUI.dll"
+          }
+        }
+      },
+      "System.Diagnostics.DiagnosticSource/11.0.1": {
+        "runtime": {
+          "lib/net10.0/System.Diagnostics.DiagnosticSource.dll": {
+            "assemblyVersion": "11.0.0.0",
+            "fileVersion": "11.0.126.57004",
+            "localPath": "System.Diagnostics.DiagnosticSource.dll"
           }
         }
       },
@@ -1409,118 +1552,118 @@
           }
         }
       },
-      "Xaml.Behaviors.Animations/12.0.7": {
+      "Xaml.Behaviors.Animations/12.2.0": {
         "dependencies": {
-          "Avalonia": "12.1.2"
+          "Avalonia": "12.2.2"
         },
         "runtime": {
           "lib/net10.0/Xaml.Behaviors.Animations.dll": {
-            "assemblyVersion": "12.0.7.0",
-            "fileVersion": "12.0.7.0",
+            "assemblyVersion": "12.2.0.0",
+            "fileVersion": "12.2.0.0",
             "localPath": "Xaml.Behaviors.Animations.dll"
           }
         }
       },
-      "Xaml.Behaviors.Avalonia/12.0.7": {
+      "Xaml.Behaviors.Avalonia/12.2.0": {
         "dependencies": {
-          "Avalonia": "12.1.2",
-          "Xaml.Behaviors.Animations": "12.0.7",
-          "Xaml.Behaviors.Interactions": "12.0.7",
-          "Xaml.Behaviors.Interactions.Custom": "12.0.7",
-          "Xaml.Behaviors.Interactions.DragAndDrop": "12.0.7",
-          "Xaml.Behaviors.Interactions.Draggable": "12.0.7",
-          "Xaml.Behaviors.Interactions.Events": "12.0.7",
-          "Xaml.Behaviors.Interactions.Responsive": "12.0.7",
-          "Xaml.Behaviors.Interactivity": "12.0.7"
+          "Avalonia": "12.2.2",
+          "Xaml.Behaviors.Animations": "12.2.0",
+          "Xaml.Behaviors.Interactions": "12.2.0",
+          "Xaml.Behaviors.Interactions.Custom": "12.2.0",
+          "Xaml.Behaviors.Interactions.DragAndDrop": "12.2.0",
+          "Xaml.Behaviors.Interactions.Draggable": "12.2.0",
+          "Xaml.Behaviors.Interactions.Events": "12.2.0",
+          "Xaml.Behaviors.Interactions.Responsive": "12.2.0",
+          "Xaml.Behaviors.Interactivity": "12.2.0"
         }
       },
-      "Xaml.Behaviors.Interactions/12.0.7": {
+      "Xaml.Behaviors.Interactions/12.2.0": {
         "dependencies": {
-          "Avalonia": "12.1.2",
-          "Xaml.Behaviors.Interactivity": "12.0.7"
+          "Avalonia": "12.2.2",
+          "Xaml.Behaviors.Interactivity": "12.2.0"
         },
         "runtime": {
           "lib/net10.0/Xaml.Behaviors.Interactions.dll": {
-            "assemblyVersion": "12.0.7.0",
-            "fileVersion": "12.0.7.0",
+            "assemblyVersion": "12.2.0.0",
+            "fileVersion": "12.2.0.0",
             "localPath": "Xaml.Behaviors.Interactions.dll"
           }
         }
       },
-      "Xaml.Behaviors.Interactions.Custom/12.0.7": {
+      "Xaml.Behaviors.Interactions.Custom/12.2.0": {
         "dependencies": {
-          "Avalonia": "12.1.2",
-          "Xaml.Behaviors.Animations": "12.0.7",
-          "Xaml.Behaviors.Interactivity": "12.0.7"
+          "Avalonia": "12.2.2",
+          "Xaml.Behaviors.Animations": "12.2.0",
+          "Xaml.Behaviors.Interactivity": "12.2.0"
         },
         "runtime": {
           "lib/net10.0/Xaml.Behaviors.Interactions.Custom.dll": {
-            "assemblyVersion": "12.0.7.0",
-            "fileVersion": "12.0.7.0",
+            "assemblyVersion": "12.2.0.0",
+            "fileVersion": "12.2.0.0",
             "localPath": "Xaml.Behaviors.Interactions.Custom.dll"
           }
         }
       },
-      "Xaml.Behaviors.Interactions.DragAndDrop/12.0.7": {
+      "Xaml.Behaviors.Interactions.DragAndDrop/12.2.0": {
         "dependencies": {
-          "Avalonia": "12.1.2",
-          "Xaml.Behaviors.Interactivity": "12.0.7"
+          "Avalonia": "12.2.2",
+          "Xaml.Behaviors.Interactivity": "12.2.0"
         },
         "runtime": {
           "lib/net10.0/Xaml.Behaviors.Interactions.DragAndDrop.dll": {
-            "assemblyVersion": "12.0.7.0",
-            "fileVersion": "12.0.7.0",
+            "assemblyVersion": "12.2.0.0",
+            "fileVersion": "12.2.0.0",
             "localPath": "Xaml.Behaviors.Interactions.DragAndDrop.dll"
           }
         }
       },
-      "Xaml.Behaviors.Interactions.Draggable/12.0.7": {
+      "Xaml.Behaviors.Interactions.Draggable/12.2.0": {
         "dependencies": {
-          "Avalonia": "12.1.2",
-          "Xaml.Behaviors.Interactivity": "12.0.7"
+          "Avalonia": "12.2.2",
+          "Xaml.Behaviors.Interactivity": "12.2.0"
         },
         "runtime": {
           "lib/net10.0/Xaml.Behaviors.Interactions.Draggable.dll": {
-            "assemblyVersion": "12.0.7.0",
-            "fileVersion": "12.0.7.0",
+            "assemblyVersion": "12.2.0.0",
+            "fileVersion": "12.2.0.0",
             "localPath": "Xaml.Behaviors.Interactions.Draggable.dll"
           }
         }
       },
-      "Xaml.Behaviors.Interactions.Events/12.0.7": {
+      "Xaml.Behaviors.Interactions.Events/12.2.0": {
         "dependencies": {
-          "Avalonia": "12.1.2",
-          "Xaml.Behaviors.Interactivity": "12.0.7"
+          "Avalonia": "12.2.2",
+          "Xaml.Behaviors.Interactivity": "12.2.0"
         },
         "runtime": {
           "lib/net10.0/Xaml.Behaviors.Interactions.Events.dll": {
-            "assemblyVersion": "12.0.7.0",
-            "fileVersion": "12.0.7.0",
+            "assemblyVersion": "12.2.0.0",
+            "fileVersion": "12.2.0.0",
             "localPath": "Xaml.Behaviors.Interactions.Events.dll"
           }
         }
       },
-      "Xaml.Behaviors.Interactions.Responsive/12.0.7": {
+      "Xaml.Behaviors.Interactions.Responsive/12.2.0": {
         "dependencies": {
-          "Avalonia": "12.1.2",
-          "Xaml.Behaviors.Interactivity": "12.0.7"
+          "Avalonia": "12.2.2",
+          "Xaml.Behaviors.Interactivity": "12.2.0"
         },
         "runtime": {
           "lib/net10.0/Xaml.Behaviors.Interactions.Responsive.dll": {
-            "assemblyVersion": "12.0.7.0",
-            "fileVersion": "12.0.7.0",
+            "assemblyVersion": "12.2.0.0",
+            "fileVersion": "12.2.0.0",
             "localPath": "Xaml.Behaviors.Interactions.Responsive.dll"
           }
         }
       },
-      "Xaml.Behaviors.Interactivity/12.0.7": {
+      "Xaml.Behaviors.Interactivity/12.2.0": {
         "dependencies": {
-          "Avalonia": "12.1.2"
+          "Avalonia": "12.2.2"
         },
         "runtime": {
           "lib/net10.0/Xaml.Behaviors.Interactivity.dll": {
-            "assemblyVersion": "12.0.7.0",
-            "fileVersion": "12.0.7.0",
+            "assemblyVersion": "12.2.0.0",
+            "fileVersion": "12.2.0.0",
             "localPath": "Xaml.Behaviors.Interactivity.dll"
           }
         }
@@ -1532,17 +1675,17 @@
           "JetBrains.Annotations": "2026.2.0",
           "MeltySynth": "2.4.1",
           "Microsoft.AspNetCore.OpenApi": "10.0.11",
-          "ModelContextProtocol.AspNetCore": "2.2.0",
-          "ModelContextProtocol.Core": "2.2.0",
+          "ModelContextProtocol.AspNetCore": "2.5.0",
+          "ModelContextProtocol.Core": "2.5.0",
           "Mt32emu.net": "1.0.0",
           "NukedOPL3Sharp": "1.3.1",
-          "Serilog": "4.4.0",
-          "Serilog.Extensions.Hosting": "10.0.0",
-          "Serilog.Sinks.File": "7.0.0",
-          "SkiaSharp": "4.151.2",
-          "SkiaSharp.NativeAssets.Linux": "4.151.2",
-          "Spectre.Console.Cli": "0.55.0",
-          "Spice86.Audio": "11.4.0",
+          "Serilog": "4.4.2",
+          "Serilog.Extensions.Hosting": "11.0.1",
+          "Serilog.Sinks.File": "8.0.0",
+          "SkiaSharp": "4.159.0",
+          "SkiaSharp.NativeAssets.Linux": "4.159.0",
+          "Spectre.Console.Cli": "0.58.0",
+          "Spice86.Audio": "14.0.0",
           "Spice86.Logging": "16.1.0",
           "Spice86.Shared": "16.1.0",
           "Spice86.Storage.Cd": "16.1.0",
@@ -1558,12 +1701,13 @@
       },
       "Spice86.Logging/16.1.0": {
         "dependencies": {
-          "Serilog": "4.4.0",
-          "Serilog.Extensions.Logging": "10.0.0",
-          "Serilog.Sinks.Async": "2.1.0",
-          "Serilog.Sinks.Console": "6.1.1",
-          "Serilog.Sinks.Debug": "3.0.0",
-          "Serilog.Sinks.File": "7.0.0",
+          "Microsoft.Extensions.Logging.Abstractions": "11.0.1",
+          "Serilog": "4.4.2",
+          "Serilog.Extensions.Logging": "11.0.1",
+          "Serilog.Sinks.Async": "2.2.0",
+          "Serilog.Sinks.Console": "6.1.2",
+          "Serilog.Sinks.Debug": "3.0.1",
+          "Serilog.Sinks.File": "8.0.0",
           "Spice86.Shared": "16.1.0"
         },
         "runtime": {
@@ -1575,8 +1719,9 @@
       },
       "Spice86.Shared/16.1.0": {
         "dependencies": {
-          "Avalonia": "12.1.2",
-          "Serilog": "4.4.0"
+          "Avalonia": "12.2.2",
+          "Microsoft.Extensions.Logging.Abstractions": "11.0.1",
+          "Serilog": "4.4.2"
         },
         "runtime": {
           "Spice86.Shared.dll": {
@@ -1595,6 +1740,7 @@
       },
       "Spice86.Storage.Fat/16.1.0": {
         "dependencies": {
+          "Microsoft.Extensions.Logging.Abstractions": "11.0.1",
           "Spice86.Shared": "16.1.0"
         },
         "runtime": {
@@ -1612,12 +1758,12 @@
       "serviceable": false,
       "sha512": ""
     },
-    "Avalonia/12.1.2": {
+    "Avalonia/12.2.2": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-GHSe4qxjbqqxB570xuB4KtoD+Qhk3uKXJUXbelGYhGz/ti8xEoL7e5DGun8hcsXHondszPPBEdcC68szw7vUKg==",
-      "path": "avalonia/12.1.2",
-      "hashPath": "avalonia.12.1.2.nupkg.sha512"
+      "sha512": "sha512-QQqkyzVA9f/jr01WP502B/2qIK77BVAGwW76Rzi2D4RgTO+0QOcN1udbmE2wCDxUg1yE1sko7xSQXBxqTyLd+A==",
+      "path": "avalonia/12.2.2",
+      "hashPath": "avalonia.12.2.2.nupkg.sha512"
     },
     "Avalonia.Angle.Windows.Natives/2.1.27548.20260419": {
       "type": "package",
@@ -1626,89 +1772,89 @@
       "path": "avalonia.angle.windows.natives/2.1.27548.20260419",
       "hashPath": "avalonia.angle.windows.natives.2.1.27548.20260419.nupkg.sha512"
     },
-    "Avalonia.Controls.ColorPicker/12.1.1": {
+    "Avalonia.Controls.ColorPicker/12.2.2": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-OZzmYVmbYhegdGjvrHeSQVbqINY6g0OMv5HFDiu7lAuaoNcydC5lkmdd+Wn1W+wDjICM488vUkI6xhxy0xbfJQ==",
-      "path": "avalonia.controls.colorpicker/12.1.1",
-      "hashPath": "avalonia.controls.colorpicker.12.1.1.nupkg.sha512"
+      "sha512": "sha512-Fu+cBdj139V3eI/5yVJDKaCE3VnMp4fSjDePEDts1CbWo2Tl7UgwOvabF5O0UonF0yxDrU/K/AeHUJ4EuwWSAg==",
+      "path": "avalonia.controls.colorpicker/12.2.2",
+      "hashPath": "avalonia.controls.colorpicker.12.2.2.nupkg.sha512"
     },
-    "Avalonia.Desktop/12.1.2": {
+    "Avalonia.Desktop/12.2.2": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-ghG7UVnLVhCyWm/74xh24gAkXgEZ41oJTUr7c0VI9BiVSqhpukvU5vm8l8ZY35BZX8VPx1YtXUI1+VbhDTOLMw==",
-      "path": "avalonia.desktop/12.1.2",
-      "hashPath": "avalonia.desktop.12.1.2.nupkg.sha512"
+      "sha512": "sha512-0Zv6D3e2xFy/QDENdrvZjbEtTKhFwRyYKJBBLtoeMxrXuvBr/7S+QclIoIEQR2V7diGLfcZCQXpJ20tl3YLj4A==",
+      "path": "avalonia.desktop/12.2.2",
+      "hashPath": "avalonia.desktop.12.2.2.nupkg.sha512"
     },
-    "Avalonia.Fonts.Inter/12.1.2": {
+    "Avalonia.Fonts.Inter/12.2.2": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-pFkrNWecSX3wP9kTsMyLKyP29/8T7cYywKuE+DC9HN+BstmcIx5iOi6ZZLYAK1HkNTAGjF+oQf5wpTj3gnkWXA==",
-      "path": "avalonia.fonts.inter/12.1.2",
-      "hashPath": "avalonia.fonts.inter.12.1.2.nupkg.sha512"
+      "sha512": "sha512-6soWy1h8qtxmfeB1PsSB1UPcQdCbTXCWOZlHGb3brSk+ePC6SzG9ROX7BLc4v2AqYAUw+IMnc8E2OXp1/AnW+Q==",
+      "path": "avalonia.fonts.inter/12.2.2",
+      "hashPath": "avalonia.fonts.inter.12.2.2.nupkg.sha512"
     },
-    "Avalonia.FreeDesktop/12.1.2": {
+    "Avalonia.FreeDesktop/12.2.2": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-RJqKF7djK/lyDBdj24+HKELGe+7I/86NIA57aeiod5k340svbcb9hs1RYkIF8Nga4Xa2Jd/Pzxpkmvdjb1ASiw==",
-      "path": "avalonia.freedesktop/12.1.2",
-      "hashPath": "avalonia.freedesktop.12.1.2.nupkg.sha512"
+      "sha512": "sha512-my9DqQcSdSCGEcS9Eyen8XWfrr/QCoNmiJ5ik8I2EBHtipDFhDAD0CrOJqj5gf2VeH6hPi1zs5yDxJZX4eJdDw==",
+      "path": "avalonia.freedesktop/12.2.2",
+      "hashPath": "avalonia.freedesktop.12.2.2.nupkg.sha512"
     },
-    "Avalonia.FreeDesktop.AtSpi/12.1.2": {
+    "Avalonia.FreeDesktop.AtSpi/12.2.2": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-632PfHnqe7OkzStmDOW2ghXfCcTapGhT46HZGMMOIZFr+I0biyxUk7felBQwNzEk5LJ54y4VfIoiWKTgZK8FnA==",
-      "path": "avalonia.freedesktop.atspi/12.1.2",
-      "hashPath": "avalonia.freedesktop.atspi.12.1.2.nupkg.sha512"
+      "sha512": "sha512-doDcfyIBqZdMK7JXaTV9GROykRbSSgi4x07A/cn+4I9qFHOXjWdQZyxdZ8G6uy3Kc81pnIizIljCptOd0uYrzA==",
+      "path": "avalonia.freedesktop.atspi/12.2.2",
+      "hashPath": "avalonia.freedesktop.atspi.12.2.2.nupkg.sha512"
     },
-    "Avalonia.HarfBuzz/12.1.2": {
+    "Avalonia.HarfBuzz/12.2.2": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-CqYTMnOLuAXjGldTEMdEf5/ozMY1z5ZshpE4YF0i2s2o4ycsYq855BD/eQS0iBt5PbjtlJgk8njILrBwW0HteQ==",
-      "path": "avalonia.harfbuzz/12.1.2",
-      "hashPath": "avalonia.harfbuzz.12.1.2.nupkg.sha512"
+      "sha512": "sha512-sjAKlDSR7ja5KSTqqP82H5Uiio8CrH5Is0mThRZgsnvCj0B1pz0qNu7NHuDLK5L1to5KPhmzJoTKARZE44EfLQ==",
+      "path": "avalonia.harfbuzz/12.2.2",
+      "hashPath": "avalonia.harfbuzz.12.2.2.nupkg.sha512"
     },
-    "Avalonia.Headless/12.1.2": {
+    "Avalonia.Headless/12.2.2": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-yKOcUtIOWuGLtGRo0/6KvQYSEKQpii0CGTJqelAwip6C/UAlzAWp/LE/YvKFhUYMyjJSunyyBu/qrLddqZQ0tw==",
-      "path": "avalonia.headless/12.1.2",
-      "hashPath": "avalonia.headless.12.1.2.nupkg.sha512"
+      "sha512": "sha512-JKdnNJGdzOYXmrEIXOhzcvR2BVgY7MXpfsIIC0pW44ZjbKw9h8tBNVFAGLg0i7WX/1VOGrrAFjzP1GRXwXNf4g==",
+      "path": "avalonia.headless/12.2.2",
+      "hashPath": "avalonia.headless.12.2.2.nupkg.sha512"
     },
-    "Avalonia.Native/12.1.2": {
+    "Avalonia.Native/12.2.2": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-Co60A3FhDiCR022en90e/nUJqn2GtYal353cSUB0lWAd0qb/AuVRdScz9i0QCyglYw+PBfUXSP+9OfI2XvnfCg==",
-      "path": "avalonia.native/12.1.2",
-      "hashPath": "avalonia.native.12.1.2.nupkg.sha512"
+      "sha512": "sha512-IlhQHJfcuzU/kMPInk0HCOcFjgbkKKXuktbE1PZzTSswhb3vQi+CUU4LUhi7ZI4wMIqaPILIznG8zL9/IDD6zQ==",
+      "path": "avalonia.native/12.2.2",
+      "hashPath": "avalonia.native.12.2.2.nupkg.sha512"
     },
-    "Avalonia.Remote.Protocol/12.1.2": {
+    "Avalonia.Remote.Protocol/12.2.2": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-DdLTe9xKXxxfRcXmUw1trXZpBpz1YiZYWXx0DfMVPFAnkCszKsHLi67kaZfGJqtfQq2EySKd2qgRYX2QYkSxcg==",
-      "path": "avalonia.remote.protocol/12.1.2",
-      "hashPath": "avalonia.remote.protocol.12.1.2.nupkg.sha512"
+      "sha512": "sha512-B9GkI3TUEINRPs+zUWSZP9Qw2U9GWRb4KYNgcvy/V5s4yuPUDRfWGFwc/eq72oYAAaWjOGO0LgXYZE7zoEyvgw==",
+      "path": "avalonia.remote.protocol/12.2.2",
+      "hashPath": "avalonia.remote.protocol.12.2.2.nupkg.sha512"
     },
-    "Avalonia.Skia/12.1.2": {
+    "Avalonia.Skia/12.2.2": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-x0TDDdZgNepbxRd6gSQyv3A/hHoVJk3kYqjRa1baI43XPGPuO87lArf4DRKAERgWUxUp1ad28aTvVsE3x0JM0g==",
-      "path": "avalonia.skia/12.1.2",
-      "hashPath": "avalonia.skia.12.1.2.nupkg.sha512"
+      "sha512": "sha512-6WOPZDozQJRd+HL+fKrFUMartftxMfx+1ArS0V3V+Hfc2XdKNS9lImk7VY4OoahJQUdANpW/3/gkaUg5ZCJE4g==",
+      "path": "avalonia.skia/12.2.2",
+      "hashPath": "avalonia.skia.12.2.2.nupkg.sha512"
     },
-    "Avalonia.Win32/12.1.2": {
+    "Avalonia.Win32/12.2.2": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-MjHc5aKNs7Hp/fiX13wTQ3pg+kG9lh+NfqSQGx6/SkfvdO1Hbmribk7Bt0pwFTxcJ6HGlzwGKp1Ur3Ib/tv0ew==",
-      "path": "avalonia.win32/12.1.2",
-      "hashPath": "avalonia.win32.12.1.2.nupkg.sha512"
+      "sha512": "sha512-Hw5xSljFSFpvMM9eS4KDb5SyYIfUVhsHX4acsx0S1pyOZq+53Vvr2Mu3F0OPzoKsR22KVtK/vcKYjefuh6OO6A==",
+      "path": "avalonia.win32/12.2.2",
+      "hashPath": "avalonia.win32.12.2.2.nupkg.sha512"
     },
-    "Avalonia.X11/12.1.2": {
+    "Avalonia.X11/12.2.2": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-wtCAY9k90yrvhzKmesDGGFxYHsgejmLaR7HY36A4VYJ+E1R8AguNZc3hFaVKywnQLpf/eLhAwQWUxoNVFu9h/w==",
-      "path": "avalonia.x11/12.1.2",
-      "hashPath": "avalonia.x11.12.1.2.nupkg.sha512"
+      "sha512": "sha512-GgONmCSD+gVj3WwCatYf0hPc/kue6AHoDpbZ2mR8z8BAwlXuhSaAsEOfRrffb3zRs/jy3ubJO9zWypSwwG9CQw==",
+      "path": "avalonia.x11/12.2.2",
+      "hashPath": "avalonia.x11.12.2.2.nupkg.sha512"
     },
     "AvaloniaGraphControl/0.8.0": {
       "type": "package",
@@ -1724,19 +1870,19 @@
       "path": "avaloniahex/0.1.13",
       "hashPath": "avaloniahex.0.1.13.nupkg.sha512"
     },
-    "bodong.Avalonia.PropertyGrid/12.1.1.1": {
+    "bodong.Avalonia.PropertyGrid/12.2.2.1": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-t1Aee8bEmv2/LUbfZtslX2FF24qqS0/b2LvsOndVKQjuR2lEMu+9jBDJ8WoCdlXx3f1tukQfkkZSB1OFS9cBMw==",
-      "path": "bodong.avalonia.propertygrid/12.1.1.1",
-      "hashPath": "bodong.avalonia.propertygrid.12.1.1.1.nupkg.sha512"
+      "sha512": "sha512-m+l13QnshfcP8WGWMVjdCnr5NIPq/ZgPNwgpIMlRHudf4Ui84uYstdQnP9xtGpF38vhVCtWinOjAs6Y+1s3Uqg==",
+      "path": "bodong.avalonia.propertygrid/12.2.2.1",
+      "hashPath": "bodong.avalonia.propertygrid.12.2.2.1.nupkg.sha512"
     },
-    "bodong.PropertyModels/12.0.0": {
+    "bodong.PropertyModels/12.0.2": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-tUhF3c1tMzMVykXqzU4cCOIx3Onw0nywnshbRSjyQIyRv8cjkXt21MaLih0DzVaoVheELaDaw3wHCLjUBFiC6Q==",
-      "path": "bodong.propertymodels/12.0.0",
-      "hashPath": "bodong.propertymodels.12.0.0.nupkg.sha512"
+      "sha512": "sha512-vC9JgDIy9b78xSnVW0/+gD+keTG8YZsWwBDY8iZGEoIJxDF0JIV0dExb+WswYEI/ELB/RzCISy3drqUOAKq/Eg==",
+      "path": "bodong.propertymodels/12.0.2",
+      "hashPath": "bodong.propertymodels.12.0.2.nupkg.sha512"
     },
     "CommunityToolkit.HighPerformance/8.4.2": {
       "type": "package",
@@ -1759,89 +1905,89 @@
       "path": "deadpikle.avaloniaprogressring/0.11.0",
       "hashPath": "deadpikle.avaloniaprogressring.0.11.0.nupkg.sha512"
     },
-    "DialogHost.Avalonia/0.12.3": {
+    "DialogHost.Avalonia/0.12.4": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-vKro74xGIqug59Ku/JO7Y+qdx8Z0DRvcDRbJvQYrnII1CEbaUPLvsd1tN59XomZnsrCi8DnTANXXDvldWJlENA==",
-      "path": "dialoghost.avalonia/0.12.3",
-      "hashPath": "dialoghost.avalonia.0.12.3.nupkg.sha512"
+      "sha512": "sha512-jRFqi8/fPhZzYsK2uV9n2GEwzxUz7jJMUAhzfxiXX6s1BSMD6bXu+yE7nK40TF3Ji/lrwUxBCpodzH/Id34Zmg==",
+      "path": "dialoghost.avalonia/0.12.4",
+      "hashPath": "dialoghost.avalonia.0.12.4.nupkg.sha512"
     },
-    "Dock.Avalonia/12.1.0.6": {
+    "Dock.Avalonia/12.2.0": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-Y5kTyQtxKHXoUEQfSn9nxsUk+9shIavU/C6ub3Dxs/Sxz4VSlGuTdfRI4mGLO4MJwWetb96xKxhrtCzufg2NrQ==",
-      "path": "dock.avalonia/12.1.0.6",
-      "hashPath": "dock.avalonia.12.1.0.6.nupkg.sha512"
+      "sha512": "sha512-7k/qFomU5G9wzqpDQJEQk1DonuHjzObGTwqukADlGfhkuAADg4S33mbDXqV0zkAY8Sikp8cDyWnhxhRhCbmaWA==",
+      "path": "dock.avalonia/12.2.0",
+      "hashPath": "dock.avalonia.12.2.0.nupkg.sha512"
     },
-    "Dock.Avalonia.Themes.Fluent/12.1.0.6": {
+    "Dock.Avalonia.Themes.Fluent/12.2.0": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-7HRdEiulxBAR2DVw8k1GlIdt4/jjYvpv6oc5ctxZVagl7ldaXIYBTubAueUMilJtzYygkHMMax41IAGtgYmx4Q==",
-      "path": "dock.avalonia.themes.fluent/12.1.0.6",
-      "hashPath": "dock.avalonia.themes.fluent.12.1.0.6.nupkg.sha512"
+      "sha512": "sha512-9Y3maOPFRK+NRiFmyMEtHmME+hWD2E9cRpAspcBFp6MJPgaeTnIPhaCafuvhABx3YR/0wryJQ5CwuAnoc5K3lw==",
+      "path": "dock.avalonia.themes.fluent/12.2.0",
+      "hashPath": "dock.avalonia.themes.fluent.12.2.0.nupkg.sha512"
     },
-    "Dock.Controls.DeferredContentControl/12.1.0.6": {
+    "Dock.Controls.DeferredContentControl/12.2.0": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-4wwHEYUg4TfUfJxCOjiV8BJINZfFVlSbmPmi9S+hCOR17ouqg65j1hD6oqj43R+bt4V8NVpsp64HKkadVo+lug==",
-      "path": "dock.controls.deferredcontentcontrol/12.1.0.6",
-      "hashPath": "dock.controls.deferredcontentcontrol.12.1.0.6.nupkg.sha512"
+      "sha512": "sha512-CNgLlQRQeaVdN6YYOxRfGuFKQP4fa3YZy9E1NIJd3cpwhxewXwJ+5C4/7A022EyId+e6gWKRI4hU0QaPDUyAWg==",
+      "path": "dock.controls.deferredcontentcontrol/12.2.0",
+      "hashPath": "dock.controls.deferredcontentcontrol.12.2.0.nupkg.sha512"
     },
-    "Dock.Controls.ProportionalStackPanel/12.1.0.6": {
+    "Dock.Controls.ProportionalStackPanel/12.2.0": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-poJrxZZlCZ7D+nv/eVgB7MyS36VWpDWOl07wmlBGPE2FVsimE8DiUTOlh0GwtOMkB785BN7/sMdp3JyHHMVq4w==",
-      "path": "dock.controls.proportionalstackpanel/12.1.0.6",
-      "hashPath": "dock.controls.proportionalstackpanel.12.1.0.6.nupkg.sha512"
+      "sha512": "sha512-9evqYEgWcnMWTSSYPB9DcLBibtjwLWou+vQhWaghJRthuU9sj4ffmqZPxO6lum+AQyosGoj4pzN1Y36EdGs+cw==",
+      "path": "dock.controls.proportionalstackpanel/12.2.0",
+      "hashPath": "dock.controls.proportionalstackpanel.12.2.0.nupkg.sha512"
     },
-    "Dock.Controls.Recycling/12.1.0.6": {
+    "Dock.Controls.Recycling/12.2.0": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-I6xRruBunK7UOZuCfk8hPh5F0dGhAOTtFk8UDCtYX3223ETdiDqcJk9cvrMdWmPQl3FfdqeZjgkywPeSWFh9UA==",
-      "path": "dock.controls.recycling/12.1.0.6",
-      "hashPath": "dock.controls.recycling.12.1.0.6.nupkg.sha512"
+      "sha512": "sha512-GPFMzReKjqlq3JGPsmtrfBzncKfZ0Magd1ArX5VIY4kotfNE4O7sPP58wG4eXjcLovfEw6/buIQZC2bbovLu9w==",
+      "path": "dock.controls.recycling/12.2.0",
+      "hashPath": "dock.controls.recycling.12.2.0.nupkg.sha512"
     },
-    "Dock.Controls.Recycling.Model/12.1.0.6": {
+    "Dock.Controls.Recycling.Model/12.2.0": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-aUSZtGzyhR8LQFBnZkwvzy8MCt2KGcntR6ei0Gn1e4b38NRAxkbyI9GasGOPsv0H1CJJRSmDCuqjQ1bGjdYNqg==",
-      "path": "dock.controls.recycling.model/12.1.0.6",
-      "hashPath": "dock.controls.recycling.model.12.1.0.6.nupkg.sha512"
+      "sha512": "sha512-yBe1Ms1C5oo2mg1jcRsKqw+X0uR9Bc7wkfNwFFUGMaWNMbakTC2LV+Ozn1S3h/+LIyBgGRyK3VUtOh/YqCPU6Q==",
+      "path": "dock.controls.recycling.model/12.2.0",
+      "hashPath": "dock.controls.recycling.model.12.2.0.nupkg.sha512"
     },
-    "Dock.MarkupExtension/12.1.0.6": {
+    "Dock.MarkupExtension/12.2.0": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-MQ0VCKT37hrCH8Fan8/eXttKtrYA0DKN0z1Du2+529p3mbBk2iTNz9s4PHXWFBfBj3JG+yMsXcxU9mje9butAg==",
-      "path": "dock.markupextension/12.1.0.6",
-      "hashPath": "dock.markupextension.12.1.0.6.nupkg.sha512"
+      "sha512": "sha512-hpwO7OqiDuYTqLk6mSik808jI5mVp+RNNQ4jsN/TGca8jkMkFpqddR88BbIqJ7LF8RHdEqUgqsDZbA51iGPF8w==",
+      "path": "dock.markupextension/12.2.0",
+      "hashPath": "dock.markupextension.12.2.0.nupkg.sha512"
     },
-    "Dock.Model/12.1.0.6": {
+    "Dock.Model/12.2.0": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-eyptYTadJbhdGnT/9qkbTquFZpPBiRcr6yJvzMv5tLQB56JgbUlVAR1816ILuSeyN8wGPPW3im8g3gdGCp0lIA==",
-      "path": "dock.model/12.1.0.6",
-      "hashPath": "dock.model.12.1.0.6.nupkg.sha512"
+      "sha512": "sha512-flDHrJl7WsNdwoGUJnhe06IhT2mEQDYOQmpfma6FNRoM/G8mythB/QkUzIsP0zCw7ayfdL8RPXnVq0K6DsP4pQ==",
+      "path": "dock.model/12.2.0",
+      "hashPath": "dock.model.12.2.0.nupkg.sha512"
     },
-    "Dock.Model.Avalonia/12.1.0.6": {
+    "Dock.Model.Avalonia/12.2.0": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-c1rKOyFqpJDJiSiW0jeq4C8s5fMKwv0raZpxFzZNNnmeJ+UgYhyVi0xdCnR77b9azSKZMhtQEAOPJOd+XYYutQ==",
-      "path": "dock.model.avalonia/12.1.0.6",
-      "hashPath": "dock.model.avalonia.12.1.0.6.nupkg.sha512"
+      "sha512": "sha512-fC0L27MVgtKFPrf2Z7q4ZKMaXURixexT0s2RZAPLM3MRecY3nhCYFemCjxHrDiJQPARm0yO+Qy0Cq/8Pba8Sfw==",
+      "path": "dock.model.avalonia/12.2.0",
+      "hashPath": "dock.model.avalonia.12.2.0.nupkg.sha512"
     },
-    "Dock.Model.Mvvm/12.1.0.6": {
+    "Dock.Model.Mvvm/12.2.0": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-JEKzUjFeqXjFfKXTWBqb2DTtHmigcogVXYaKihUGc316NhJa8Qth+GLL+Pgl0AqqQr+zbVx8vmZearStH3vCfQ==",
-      "path": "dock.model.mvvm/12.1.0.6",
-      "hashPath": "dock.model.mvvm.12.1.0.6.nupkg.sha512"
+      "sha512": "sha512-U71tJMdP6TxayHR+Sm8zisHsU4m4lsElMtJ6ZmPMrVdRXc/zgib5FR0J7shRSQZY9KsH+9k/bQeRI0ZaXLBNeg==",
+      "path": "dock.model.mvvm/12.2.0",
+      "hashPath": "dock.model.mvvm.12.2.0.nupkg.sha512"
     },
-    "Dock.Settings/12.1.0.6": {
+    "Dock.Settings/12.2.0": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-n3fBTNxeCt+t0v62OdhiE9CTBeqR/5y6MBfJ/ma9rSw2PXHLf1NFzodq38mX4HKm1sF8JaX4Y8YZw8IqaxUDBw==",
-      "path": "dock.settings/12.1.0.6",
-      "hashPath": "dock.settings.12.1.0.6.nupkg.sha512"
+      "sha512": "sha512-NDwd20jHsaMFmQQPy+Ts+JpwIcwrHJjUFX0M+EPL8pETIFFeWZqaXXWDb3oULmEDbAdhd0zVD3DOdCmFhbuwLg==",
+      "path": "dock.settings/12.2.0",
+      "hashPath": "dock.settings.12.2.0.nupkg.sha512"
     },
     "FastExpressionCompiler/6.0.0": {
       "type": "package",
@@ -1850,26 +1996,26 @@
       "path": "fastexpressioncompiler/6.0.0",
       "hashPath": "fastexpressioncompiler.6.0.0.nupkg.sha512"
     },
-    "FluentIcons.Avalonia/2.1.339.1": {
+    "FluentIcons.Avalonia/2.1.348": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-0jXRkR9SB0bvNLGwwstcfEv4sj45Uft+PVng9pWXfgNpGgdQd5dEnTkNH8y40aQbaQuLJzfD9oGkQjIZz4/M2Q==",
-      "path": "fluenticons.avalonia/2.1.339.1",
-      "hashPath": "fluenticons.avalonia.2.1.339.1.nupkg.sha512"
+      "sha512": "sha512-c1tNkGcxVRhdHjH+SYnAnQMxVCilaB8rJaHylFu8gOg/ZPFqW5/+lQ/NYUNDlaTeKCgMgDtS4lzaYnubZc0/AA==",
+      "path": "fluenticons.avalonia/2.1.348",
+      "hashPath": "fluenticons.avalonia.2.1.348.nupkg.sha512"
     },
-    "FluentIcons.Common/2.1.339.1": {
+    "FluentIcons.Common/2.1.348": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-LL6+MUNV5l8dg4UMbCd0Zayt0lxCVa/CnK1N4h9R35Ootcpt0O6NNCfH/0h9veMTlquuh95HqplVbnTFBw9ktQ==",
-      "path": "fluenticons.common/2.1.339.1",
-      "hashPath": "fluenticons.common.2.1.339.1.nupkg.sha512"
+      "sha512": "sha512-LLb8HEbHBgmsxQ/952qmSKuaox0eG2/JFb3Ug6A3T/cattzm44+aOp8UMKUdgXUqTeI+oMGxFo5C1pwjdfd//w==",
+      "path": "fluenticons.common/2.1.348",
+      "hashPath": "fluenticons.common.2.1.348.nupkg.sha512"
     },
-    "FluentIcons.Resources.Avalonia/2.1.339.1": {
+    "FluentIcons.Resources.Avalonia/2.1.348": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-6erItsu21yBXmbXPppWhe0RD0+YvZ5dx+YUgYi2n4QNaWyHVFDJEtt3BVEkxy7ShhwzL4J0lo6zJ9AOiwNThGg==",
-      "path": "fluenticons.resources.avalonia/2.1.339.1",
-      "hashPath": "fluenticons.resources.avalonia.2.1.339.1.nupkg.sha512"
+      "sha512": "sha512-LZ4x7riVeubJhWsvHlxovKcCPhK1iA+lLiy4qXZqNKqONdgskxGFd9iSiU7wXe10opGmFRtHZUTWi3/Z/t/I9Q==",
+      "path": "fluenticons.resources.avalonia/2.1.348",
+      "hashPath": "fluenticons.resources.avalonia.2.1.348.nupkg.sha512"
     },
     "HarfBuzzSharp/8.3.1.3": {
       "type": "package",
@@ -1899,12 +2045,12 @@
       "path": "harfbuzzsharp.nativeassets.win32/8.3.1.3",
       "hashPath": "harfbuzzsharp.nativeassets.win32.8.3.1.3.nupkg.sha512"
     },
-    "Iced/1.21.0": {
+    "Iced/1.23.0": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-dv5+81Q1TBQvVMSOOOmRcjJmvWcX3BZPZsIq31+RLc5cNft0IHAyNlkdb7ZarOWG913PyBoFDsDXoCIlKmLclg==",
-      "path": "iced/1.21.0",
-      "hashPath": "iced.1.21.0.nupkg.sha512"
+      "sha512": "sha512-WThK6TGbx6vAZ5ptohSDm8NSYGjsmN3t1CwStpifVlvaV3Ioo3hAa10wZsvM8kB5MIu2tzYc9P/xLtOii86VbA==",
+      "path": "iced/1.23.0",
+      "hashPath": "iced.1.23.0.nupkg.sha512"
     },
     "Irihi.Avalonia.Shared/0.5.0": {
       "type": "package",
@@ -1934,12 +2080,12 @@
       "path": "meltysynth/2.4.1",
       "hashPath": "meltysynth.2.4.1.nupkg.sha512"
     },
-    "MicroCom.Runtime/0.11.6": {
+    "MicroCom.Runtime/0.11.7": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-NdNWGDiZ6eS/Mf/9+QHR91cj1K7Hy+PX9yrHI/zM7xFYuj9IWT2uxtB6sCHjrnxAeLV9fut1R6zHDUGKX6f9lQ==",
-      "path": "microcom.runtime/0.11.6",
-      "hashPath": "microcom.runtime.0.11.6.nupkg.sha512"
+      "sha512": "sha512-zCwrbHqXE77aR5+fMh+WVDBfnAFSqwsC69pM9iutyuuxGWXAB0KeAhhX7akWsqRcXSbgRNvRsVweXP2zVeVaEg==",
+      "path": "microcom.runtime/0.11.7",
+      "hashPath": "microcom.runtime.0.11.7.nupkg.sha512"
     },
     "Microsoft.AspNetCore.OpenApi/10.0.11": {
       "type": "package",
@@ -1955,12 +2101,40 @@
       "path": "microsoft.dotnet.platformabstractions/3.1.6",
       "hashPath": "microsoft.dotnet.platformabstractions.3.1.6.nupkg.sha512"
     },
-    "Microsoft.Extensions.AI.Abstractions/10.8.3": {
+    "Microsoft.Extensions.AI.Abstractions/11.1.0": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-K0B05oApxmviWalNHPMBBcRC7erKiDATz3ENNR/jqTR9JwIwLRefgDhj2jCRwL1aca99pXUe0qyQC73/xIuZig==",
-      "path": "microsoft.extensions.ai.abstractions/10.8.3",
-      "hashPath": "microsoft.extensions.ai.abstractions.10.8.3.nupkg.sha512"
+      "sha512": "sha512-LM+MEQoOk7r+QPXSWPePg6WY9qYKLa2kDyzsV6lkpoMCSifrrO5+XlqFmOPKRnqRQKjssVznBtRc2KkAC9U23A==",
+      "path": "microsoft.extensions.ai.abstractions/11.1.0",
+      "hashPath": "microsoft.extensions.ai.abstractions.11.1.0.nupkg.sha512"
+    },
+    "Microsoft.Extensions.Caching.Abstractions/11.0.1": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-irqICUrhTeHEyP6X9+TkNUO5ycKbgOIkZRRSAHdQzmSMVkfCRLCW1d1eGH1Vqc884xBFqjZRtazu6q+mW8K+kw==",
+      "path": "microsoft.extensions.caching.abstractions/11.0.1",
+      "hashPath": "microsoft.extensions.caching.abstractions.11.0.1.nupkg.sha512"
+    },
+    "Microsoft.Extensions.Configuration.Abstractions/11.0.1": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-CI0iTr43i1xSmieuS8CqlQ/8zDM8vqMaa2j7kIM7yAodxqVuC+t8J1B9WCqbJ7EGOMwSWg0lQVAP6xAANuVuVg==",
+      "path": "microsoft.extensions.configuration.abstractions/11.0.1",
+      "hashPath": "microsoft.extensions.configuration.abstractions.11.0.1.nupkg.sha512"
+    },
+    "Microsoft.Extensions.DependencyInjection/11.0.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-KygQMITBDDPXw7+AAgdwQvVAaTXuDsc1iCAuvhO73ERxKX+d92cdbgZmpoYF7DIUq2hfs/yO2KD87uIreRy3MA==",
+      "path": "microsoft.extensions.dependencyinjection/11.0.0",
+      "hashPath": "microsoft.extensions.dependencyinjection.11.0.0.nupkg.sha512"
+    },
+    "Microsoft.Extensions.DependencyInjection.Abstractions/11.0.1": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-mvuQFlzKlwR+g6igrL1So6G1IpOCDwbAHe46fMoynN1nE9G9QS8v6AZYiefkUYS0wq91kr69AgMufn0MuvvDig==",
+      "path": "microsoft.extensions.dependencyinjection.abstractions/11.0.1",
+      "hashPath": "microsoft.extensions.dependencyinjection.abstractions.11.0.1.nupkg.sha512"
     },
     "Microsoft.Extensions.DependencyModel/9.0.9": {
       "type": "package",
@@ -1969,6 +2143,55 @@
       "path": "microsoft.extensions.dependencymodel/9.0.9",
       "hashPath": "microsoft.extensions.dependencymodel.9.0.9.nupkg.sha512"
     },
+    "Microsoft.Extensions.Diagnostics.Abstractions/11.0.1": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-H3uU/Gro38Mipeq9/fXmOdaN9dECn36OM+KI1EbGspdAGsA532yXmjbJjbi15SMBxQKWUsFT8lfVbZq8UArJGg==",
+      "path": "microsoft.extensions.diagnostics.abstractions/11.0.1",
+      "hashPath": "microsoft.extensions.diagnostics.abstractions.11.0.1.nupkg.sha512"
+    },
+    "Microsoft.Extensions.FileProviders.Abstractions/11.0.1": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-VDaQcup3yB36H7Yn9hfc6zwY1fWNNk/3rwNUpe/AzrvBUDTlIGVhsepzJkQe9iuHMwAZKjMkLrE3T+H34qr6eQ==",
+      "path": "microsoft.extensions.fileproviders.abstractions/11.0.1",
+      "hashPath": "microsoft.extensions.fileproviders.abstractions.11.0.1.nupkg.sha512"
+    },
+    "Microsoft.Extensions.Hosting.Abstractions/11.0.1": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-VTtIzYt2ktNtdznfFQdEMMzGYZ9F0h+MPy5scfTjWKj3dIYb6EX5GNcbpK7XHoFl/SxQ+0RpLHo8T4h9Ar5org==",
+      "path": "microsoft.extensions.hosting.abstractions/11.0.1",
+      "hashPath": "microsoft.extensions.hosting.abstractions.11.0.1.nupkg.sha512"
+    },
+    "Microsoft.Extensions.Logging/11.0.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-zsse8MOgo0bj2KAEsSkg9WtNAfZbHbTlGeqfhy5PGozomM3zQM0XzumSQzQ0451IWNSJWLqYaSIQEpCi2j1sCA==",
+      "path": "microsoft.extensions.logging/11.0.0",
+      "hashPath": "microsoft.extensions.logging.11.0.0.nupkg.sha512"
+    },
+    "Microsoft.Extensions.Logging.Abstractions/11.0.1": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-j+PCC0f+zoadnp5WKUi3nEXgKRzT9YngpHyxxcYeWyf9HnJIbnOYRKXfLnrUwtDhwuBvIiBcNMTNxs7tdeWo/A==",
+      "path": "microsoft.extensions.logging.abstractions/11.0.1",
+      "hashPath": "microsoft.extensions.logging.abstractions.11.0.1.nupkg.sha512"
+    },
+    "Microsoft.Extensions.Options/11.0.1": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-MQAQINdGDKuq+vblUVlk+og3IvZJcrMW7ZsFwEIJpjH3sDnexYcDSN5Uwan1buKbqe/YENtZOqqVQDZhrNk+4Q==",
+      "path": "microsoft.extensions.options/11.0.1",
+      "hashPath": "microsoft.extensions.options.11.0.1.nupkg.sha512"
+    },
+    "Microsoft.Extensions.Primitives/11.0.1": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-zaBYNedf9nbR/cezCxCbkvAanHcvonSnqZLnp0NbcxrRF4QrweXNVcJdzYgDdy17GjB8hu3D4sMWb0IOw+lh4Q==",
+      "path": "microsoft.extensions.primitives/11.0.1",
+      "hashPath": "microsoft.extensions.primitives.11.0.1.nupkg.sha512"
+    },
     "Microsoft.OpenApi/2.7.5": {
       "type": "package",
       "serviceable": true,
@@ -1976,26 +2199,26 @@
       "path": "microsoft.openapi/2.7.5",
       "hashPath": "microsoft.openapi.2.7.5.nupkg.sha512"
     },
-    "ModelContextProtocol/2.2.0": {
+    "ModelContextProtocol/2.5.0": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-4Pb9u02Nwsp0poueDsqNdyGRojFxOYpljB7zDBsq+aHL+Afou3OgxlBc3GWFVnsRMRJrUtWqDh3s6k2JgPzmrQ==",
-      "path": "modelcontextprotocol/2.2.0",
-      "hashPath": "modelcontextprotocol.2.2.0.nupkg.sha512"
+      "sha512": "sha512-hydlspxh+1M1DcSS0Ayag6XP2/91zi9dHvhlahilul0U1tRIsDGVHQeTappiY8+c+ICPBWha8k85nwCbKwGH7Q==",
+      "path": "modelcontextprotocol/2.5.0",
+      "hashPath": "modelcontextprotocol.2.5.0.nupkg.sha512"
     },
-    "ModelContextProtocol.AspNetCore/2.2.0": {
+    "ModelContextProtocol.AspNetCore/2.5.0": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-3JelDMuFIwFzXybsh6K30G6wXu5gmqKnuRnieqgBMuR0FkqqXRv4B+NYZuPgthSyNq5UwRyvv2U2VJBE3RD3PQ==",
-      "path": "modelcontextprotocol.aspnetcore/2.2.0",
-      "hashPath": "modelcontextprotocol.aspnetcore.2.2.0.nupkg.sha512"
+      "sha512": "sha512-lRyNbh5CJ4Emyr8ddaAQQKIxnclpg+troV4+HRfwTpxhbBPwKJl8jLgT3RYX4tbFkJayQyz8+Pn/ComoBwtKuA==",
+      "path": "modelcontextprotocol.aspnetcore/2.5.0",
+      "hashPath": "modelcontextprotocol.aspnetcore.2.5.0.nupkg.sha512"
     },
-    "ModelContextProtocol.Core/2.2.0": {
+    "ModelContextProtocol.Core/2.5.0": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-FeBfXU6T8k+jw4afg4sfxdEX2rL/e5oKOk9ROOGztu9k47+7Bz08sdaToYt2XvMY1opNbwxYQOFMj6wH9TInhA==",
-      "path": "modelcontextprotocol.core/2.2.0",
-      "hashPath": "modelcontextprotocol.core.2.2.0.nupkg.sha512"
+      "sha512": "sha512-GoiMvkmhSmjaE8ZpxbVjCXvtbPV7iR8bqmNZ+GwtGA9t17MXzXv2lEsy6BW1JhivkXFAJYhJ5Ph8cd+rc11FTw==",
+      "path": "modelcontextprotocol.core/2.5.0",
+      "hashPath": "modelcontextprotocol.core.2.5.0.nupkg.sha512"
     },
     "Mt32emu.net/1.0.0": {
       "type": "package",
@@ -2011,19 +2234,19 @@
       "path": "nukedopl3sharp/1.3.1",
       "hashPath": "nukedopl3sharp.1.3.1.nupkg.sha512"
     },
-    "PanAndZoom/12.1.1": {
+    "PanAndZoom/12.2.0": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-8mDi5ebUUGumEoISiL8CDcthW9kRYiVR6Q+PDngfwLQOR5uRxqPcXVHw7Pcop77qrIBog4PUKgxkl1m9OZigbA==",
-      "path": "panandzoom/12.1.1",
-      "hashPath": "panandzoom.12.1.1.nupkg.sha512"
+      "sha512": "sha512-8tPN4dgOA9zYS8ab/JJ2Y2lP0x9f7Pghct/qnjw70xznasZA5xoPlE/tB92+5ALt8xxnmEw5E8a6z5CxFaDOIQ==",
+      "path": "panandzoom/12.2.0",
+      "hashPath": "panandzoom.12.2.0.nupkg.sha512"
     },
-    "Semi.Avalonia/12.1.0.1": {
+    "Semi.Avalonia/12.2.0": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-8wSI5jaGOpnWRurYGyaPjccnimVUa2xAsuKqYjJBLXSMbAiYB3QkCtJ/zrWnOVh/wXY4nSKQA1sWqZpcF7pE3g==",
-      "path": "semi.avalonia/12.1.0.1",
-      "hashPath": "semi.avalonia.12.1.0.1.nupkg.sha512"
+      "sha512": "sha512-y19hHgLbQFIZFX46rBO+9nPKX6W5ATeKTTale/0qjQ0Ba1ChU58q507SZPFRvkCjfk5+HwJ93GwbdhNCm51dDg==",
+      "path": "semi.avalonia/12.2.0",
+      "hashPath": "semi.avalonia.12.2.0.nupkg.sha512"
     },
     "Semi.Avalonia.Dock/12.0.0.2": {
       "type": "package",
@@ -2032,54 +2255,54 @@
       "path": "semi.avalonia.dock/12.0.0.2",
       "hashPath": "semi.avalonia.dock.12.0.0.2.nupkg.sha512"
     },
-    "Serilog/4.4.0": {
+    "Serilog/4.4.2": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-ZC6Le3rr4TVJJjS4KsQAesxeF1EhW9qcZmmG7eP5Y2G3+gTGkJEUXkq4+tZNPtyp05I0wWOxnIjwtxFweJsObw==",
-      "path": "serilog/4.4.0",
-      "hashPath": "serilog.4.4.0.nupkg.sha512"
+      "sha512": "sha512-EHiwlKBDv4JwehMjA9PAFyWVLAuWaxQIwj22mDsBuNC4CQlSWNld7G4b/zI945Im/sgcW+IcBzljCGg8D9kkng==",
+      "path": "serilog/4.4.2",
+      "hashPath": "serilog.4.4.2.nupkg.sha512"
     },
-    "Serilog.Extensions.Hosting/10.0.0": {
+    "Serilog.Extensions.Hosting/11.0.1": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-E7juuIc+gzoGxgzFooFgAV8g9BfiSXNKsUok9NmEpyAXg2odkcPsMa/Yo4axkJRlh0se7mkYQ1GXDaBemR+b6w==",
-      "path": "serilog.extensions.hosting/10.0.0",
-      "hashPath": "serilog.extensions.hosting.10.0.0.nupkg.sha512"
+      "sha512": "sha512-eaujW9NF3vVNcarouq0FbwjOpAVtEMj9tzBKJxFspgLtXej+oJLoI9GfsCrmyGWzzDwjUXBf7iq+QNEJOw+APw==",
+      "path": "serilog.extensions.hosting/11.0.1",
+      "hashPath": "serilog.extensions.hosting.11.0.1.nupkg.sha512"
     },
-    "Serilog.Extensions.Logging/10.0.0": {
+    "Serilog.Extensions.Logging/11.0.1": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-vx0kABKl2dWbBhhqAfTOk53/i8aV/5VaT3a6il9gn72Wqs2pM7EK2OB6No6xdqK2IaY6Zf9gdjLuK9BVa2rT+Q==",
-      "path": "serilog.extensions.logging/10.0.0",
-      "hashPath": "serilog.extensions.logging.10.0.0.nupkg.sha512"
+      "sha512": "sha512-yOHX3lLRqGeajJAGxP4/fYXhRAvKt3nLY8L5LX6GXIvTdn0vJExDuK0XKRBI5gvfPUphNLKCCeq7XGYL32f6/Q==",
+      "path": "serilog.extensions.logging/11.0.1",
+      "hashPath": "serilog.extensions.logging.11.0.1.nupkg.sha512"
     },
-    "Serilog.Sinks.Async/2.1.0": {
+    "Serilog.Sinks.Async/2.2.0": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-SnmRknWsSMgyo9wDXeZZCqSp48kkQYy44taSM6vcpxfiRICzSf09oLKEmVr0RCwQnfd8mJQ2WNN6nvhqf0RowQ==",
-      "path": "serilog.sinks.async/2.1.0",
-      "hashPath": "serilog.sinks.async.2.1.0.nupkg.sha512"
+      "sha512": "sha512-UrpqD3EA/+o958hGde85V5Nxc9O6d7RGwIPkq8Cemd2RNN9I4kB8ZJ9JnyjfLhwenPeA3I4fpCnZIOpaMkSakA==",
+      "path": "serilog.sinks.async/2.2.0",
+      "hashPath": "serilog.sinks.async.2.2.0.nupkg.sha512"
     },
-    "Serilog.Sinks.Console/6.1.1": {
+    "Serilog.Sinks.Console/6.1.2": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-8jbqgjUyZlfCuSTaJk6lOca465OndqOz3KZP6Cryt/IqZYybyBu7GP0fE/AXBzrrQB3EBmQntBFAvMVz1COvAA==",
-      "path": "serilog.sinks.console/6.1.1",
-      "hashPath": "serilog.sinks.console.6.1.1.nupkg.sha512"
+      "sha512": "sha512-+TfoBGhzjA8nfC2zvhOC44RuHPHjqNzSQcmlamH0G12T5gu0uRjg3xqwbD4BbYwMkXisK89IVowBnj4R++klwQ==",
+      "path": "serilog.sinks.console/6.1.2",
+      "hashPath": "serilog.sinks.console.6.1.2.nupkg.sha512"
     },
-    "Serilog.Sinks.Debug/3.0.0": {
+    "Serilog.Sinks.Debug/3.0.1": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-4BzXcdrgRX7wde9PmHuYd9U6YqycCC28hhpKonK7hx0wb19eiuRj16fPcPSVp0o/Y1ipJuNLYQ00R3q2Zs8FDA==",
-      "path": "serilog.sinks.debug/3.0.0",
-      "hashPath": "serilog.sinks.debug.3.0.0.nupkg.sha512"
+      "sha512": "sha512-NLdYA9uzcfvHSKNq86/ytj9DhxTPsiIfZe6VBpX1fPbSXDJgMC9BBBacx94SquuDiiVOa7rWBBHmYajZELbj2A==",
+      "path": "serilog.sinks.debug/3.0.1",
+      "hashPath": "serilog.sinks.debug.3.0.1.nupkg.sha512"
     },
-    "Serilog.Sinks.File/7.0.0": {
+    "Serilog.Sinks.File/8.0.0": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-fKL7mXv7qaiNBUC71ssvn/dU0k9t0o45+qm2XgKAlSt19xF+ijjxyA3R6HmCgfKEKwfcfkwWjayuQtRueZFkYw==",
-      "path": "serilog.sinks.file/7.0.0",
-      "hashPath": "serilog.sinks.file.7.0.0.nupkg.sha512"
+      "sha512": "sha512-qqLAP6BHLoOLsrwC/zsAFu/D60EyCUNyeYKtXkfF1nP6wVcJIlWRrE8hSZhpjeRrHgpL53lB+BSd1iKgITJ6AA==",
+      "path": "serilog.sinks.file/8.0.0",
+      "hashPath": "serilog.sinks.file.8.0.0.nupkg.sha512"
     },
     "Silk.NET.Core/2.23.0": {
       "type": "package",
@@ -2102,61 +2325,61 @@
       "path": "silk.net.sdl/2.23.0",
       "hashPath": "silk.net.sdl.2.23.0.nupkg.sha512"
     },
-    "SkiaSharp/4.151.2": {
+    "SkiaSharp/4.159.0": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-zqcEy5E17Tqoh2tEvb4uC2G3ulli5YdsljzZuf93pCc/9gQDMx9VrUInxiqkLMGt+MjQi8hNrf1Uxmq25yyU3A==",
-      "path": "skiasharp/4.151.2",
-      "hashPath": "skiasharp.4.151.2.nupkg.sha512"
+      "sha512": "sha512-8vtRQYuOVdK9PzZ4R9bdyc9JCDclakO1JmMMSR90ODDaLnPRd1+7R3nAjCNWMIBJfsmPZ9hJNK356o3TETE6RQ==",
+      "path": "skiasharp/4.159.0",
+      "hashPath": "skiasharp.4.159.0.nupkg.sha512"
     },
-    "SkiaSharp.NativeAssets.Linux/4.151.2": {
+    "SkiaSharp.NativeAssets.Linux/4.159.0": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-TSeXS5j73N9+avlMn72Q8DC+EGi2LW7Gh7INHTkTo4bVpkEQu32D7tTWvP5LhZ+Fto9Ld6lih7UMwm+V3AQyCQ==",
-      "path": "skiasharp.nativeassets.linux/4.151.2",
-      "hashPath": "skiasharp.nativeassets.linux.4.151.2.nupkg.sha512"
+      "sha512": "sha512-gnBYeymB1iHntdZJEDEOcELRGjZnXRypMLTvL2xVg73AOFJpasPsdhhjd+eZNuhougZTfUeMty1SqW4Zrafz5A==",
+      "path": "skiasharp.nativeassets.linux/4.159.0",
+      "hashPath": "skiasharp.nativeassets.linux.4.159.0.nupkg.sha512"
     },
-    "SkiaSharp.NativeAssets.macOS/4.151.2": {
+    "SkiaSharp.NativeAssets.macOS/4.159.0": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-hDGy20k1DJZuKcdbHjwaOfsPeQYY9ty8wJeG1qzJWidPUzrwwvVtTLpDdTiP1M89UWbEYyWAhZo9qOaoYae6iQ==",
-      "path": "skiasharp.nativeassets.macos/4.151.2",
-      "hashPath": "skiasharp.nativeassets.macos.4.151.2.nupkg.sha512"
+      "sha512": "sha512-s3n/xJPxbEFISW9bd+MJFtzpMxuKkF5LLEeFPQndhaC3m2FmAAJ9mvmpPBecCdzQc/r9GOv1eYgwSkd41vimVw==",
+      "path": "skiasharp.nativeassets.macos/4.159.0",
+      "hashPath": "skiasharp.nativeassets.macos.4.159.0.nupkg.sha512"
     },
-    "SkiaSharp.NativeAssets.Win32/4.151.2": {
+    "SkiaSharp.NativeAssets.Win32/4.159.0": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-sTUHSfWXVYThf/lTG81n8y1gMnr0TiN/2zrApwd0jbGfbsEt9g4+GPsj6UVjjgNLXCI9l5CyzxQ6Zh4fP9ZoVQ==",
-      "path": "skiasharp.nativeassets.win32/4.151.2",
-      "hashPath": "skiasharp.nativeassets.win32.4.151.2.nupkg.sha512"
+      "sha512": "sha512-CaXGpYyLv7z3NDnZXmT2p+NeDJXFhjmcunNH9Q0rYS98iRYF2cNNK44YoF63oVYarFSNJzIPE+IyobGHG3TzsA==",
+      "path": "skiasharp.nativeassets.win32/4.159.0",
+      "hashPath": "skiasharp.nativeassets.win32.4.159.0.nupkg.sha512"
     },
-    "Spectre.Console/0.55.0": {
+    "Spectre.Console/0.58.0": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-2TVhUHFsDux0Z+y2Hv4bFsOMuON4SuotEEKkMparFkp5Rm259naaaEQrN4Sv6C1cbsiGKPjfkJDGgUp+hZPjTw==",
-      "path": "spectre.console/0.55.0",
-      "hashPath": "spectre.console.0.55.0.nupkg.sha512"
+      "sha512": "sha512-Vcij9YZHIoHGc5TS9f+UerUr3aAl0L4L8L10m9slHX10fEdNG4QEM2hurXvg6QHPc+vZJ89nr3igdEr6vQOuOw==",
+      "path": "spectre.console/0.58.0",
+      "hashPath": "spectre.console.0.58.0.nupkg.sha512"
     },
-    "Spectre.Console.Ansi/0.55.0": {
+    "Spectre.Console.Ansi/0.58.0": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-GIfgOvuF8MpU52bprhwtDEtx0gmVIGOepM8bw0lH/TSMD0rg1Xp+5Y53kPG8rFVdcpbNANlhDQ5mEVVPO3/2Tg==",
-      "path": "spectre.console.ansi/0.55.0",
-      "hashPath": "spectre.console.ansi.0.55.0.nupkg.sha512"
+      "sha512": "sha512-/RslyMLwA0JZXsd+gXmeyOe38JUpxSaGy4fHoIFr1Z7DzfC1iRBqeIb+PfiH1Z+XL7Y81xycG8bhK6FujmNdHA==",
+      "path": "spectre.console.ansi/0.58.0",
+      "hashPath": "spectre.console.ansi.0.58.0.nupkg.sha512"
     },
-    "Spectre.Console.Cli/0.55.0": {
+    "Spectre.Console.Cli/0.58.0": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-cFJTB1te4eaAICd4Zp+8T/kiRn1ikQxgGqmoNarb1qoQ/7LzHAvVQ62x5U9GW3E0QI7sZLcXIIoq4CpqgTx42Q==",
-      "path": "spectre.console.cli/0.55.0",
-      "hashPath": "spectre.console.cli.0.55.0.nupkg.sha512"
+      "sha512": "sha512-dRsXeeVkPfTZrmHEVvs33UwReH+krIIfu6v8R9/vpYw7vt09ePPK5EaDqZ0W0velVbPUyLOnYsX7llPWeQ54CQ==",
+      "path": "spectre.console.cli/0.58.0",
+      "hashPath": "spectre.console.cli.0.58.0.nupkg.sha512"
     },
-    "Spice86.Audio/11.4.0": {
+    "Spice86.Audio/14.0.0": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-3SHfPNHFbkSVvoBvi54mxHrL29J2AVjBWSdHAPqupY2QwofsYxRk2RMS7oEtr6AOV6JTtmh6SEKCwkwqFXvnVQ==",
-      "path": "spice86.audio/11.4.0",
-      "hashPath": "spice86.audio.11.4.0.nupkg.sha512"
+      "sha512": "sha512-HF+732WtuiJ1aUa89NpodBhhL23GcTdpYFZkHsX5AS6ab1peF+Si0FRInYkObT/46dYIhweL7/FMeI6hMH2hog==",
+      "path": "spice86.audio/14.0.0",
+      "hashPath": "spice86.audio.14.0.0.nupkg.sha512"
     },
     "Spice86.DataGrid/0.1.2": {
       "type": "package",
@@ -2193,6 +2416,13 @@
       "path": "swashbuckle.aspnetcore.swaggerui/10.2.3",
       "hashPath": "swashbuckle.aspnetcore.swaggerui.10.2.3.nupkg.sha512"
     },
+    "System.Diagnostics.DiagnosticSource/11.0.1": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-ZoXxzRlqESIeIQTa849ROokip2026g20rvyfA5ogrOmhrxXqn7Sqs8Y2iI2vlVVBxACbKlGmIdxGGeRYlauikA==",
+      "path": "system.diagnostics.diagnosticsource/11.0.1",
+      "hashPath": "system.diagnostics.diagnosticsource.11.0.1.nupkg.sha512"
+    },
     "Tmds.DBus.Protocol/0.94.1": {
       "type": "package",
       "serviceable": true,
@@ -2207,68 +2437,68 @@
       "path": "ultz.native.sdl/2.32.10",
       "hashPath": "ultz.native.sdl.2.32.10.nupkg.sha512"
     },
-    "Xaml.Behaviors.Animations/12.0.7": {
+    "Xaml.Behaviors.Animations/12.2.0": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-4bZF2H+0Fno6iYXwIrpbQisi8JlFfBpPIezWytljHP87C0PA21bnugtmP7cfgPAI6JZn0A6Ae9+JK3POKN1+Pg==",
-      "path": "xaml.behaviors.animations/12.0.7",
-      "hashPath": "xaml.behaviors.animations.12.0.7.nupkg.sha512"
+      "sha512": "sha512-kv7bEQ2JfueNigytWXyEQNN3/pltQ1SEJSB/v2PB8CVXawpNExEO1/L8Iz0qwyEl7wRsUcds7+3Jvq3tXldjww==",
+      "path": "xaml.behaviors.animations/12.2.0",
+      "hashPath": "xaml.behaviors.animations.12.2.0.nupkg.sha512"
     },
-    "Xaml.Behaviors.Avalonia/12.0.7": {
+    "Xaml.Behaviors.Avalonia/12.2.0": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-vSBI0io5gFhhH6J5b0oCvQfoBYUR86S86cIticuyWvEnm9miAkRcAHZs7QS1vcWeVFVnlVqDy90zOK/l4USr6Q==",
-      "path": "xaml.behaviors.avalonia/12.0.7",
-      "hashPath": "xaml.behaviors.avalonia.12.0.7.nupkg.sha512"
+      "sha512": "sha512-WO/Szzs8tQOSfmJOhi24WmR2NRCGfRfvOKALqhYXqfAsMBLkR4zQpgy4meoFC9DWQsYP405Rr8QJ4UKJY5zqNg==",
+      "path": "xaml.behaviors.avalonia/12.2.0",
+      "hashPath": "xaml.behaviors.avalonia.12.2.0.nupkg.sha512"
     },
-    "Xaml.Behaviors.Interactions/12.0.7": {
+    "Xaml.Behaviors.Interactions/12.2.0": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-o1PwBW7NUWLkktvuSmM52z2OBH1w1yo2dc+NetP8PLWC0/QsTVql/dE56B8IjPJzmpGb3Y9XSitTKh7R+EL2cA==",
-      "path": "xaml.behaviors.interactions/12.0.7",
-      "hashPath": "xaml.behaviors.interactions.12.0.7.nupkg.sha512"
+      "sha512": "sha512-nRGuOb1/V5578xS9l/JVSNI85Hv2SyGfIdWqua61wIWGeUgY/pgMxgyUmtW4ReKw1ScacreLgrIiU5krvW6wPg==",
+      "path": "xaml.behaviors.interactions/12.2.0",
+      "hashPath": "xaml.behaviors.interactions.12.2.0.nupkg.sha512"
     },
-    "Xaml.Behaviors.Interactions.Custom/12.0.7": {
+    "Xaml.Behaviors.Interactions.Custom/12.2.0": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-RCmhJa8ps+ML1e5rXr91k6ETS4xAjmkHOM5XN2q6rI/Tbx74SEiAKzC4rzKZ+SX1/BLOlE47nMpMNuxrkkzk+A==",
-      "path": "xaml.behaviors.interactions.custom/12.0.7",
-      "hashPath": "xaml.behaviors.interactions.custom.12.0.7.nupkg.sha512"
+      "sha512": "sha512-2arnJasTLu6uBPpwsq0tdRtcLhbQUd9wK5PySijJbawXM+SxtG8DljTSvwLHqX1fd3Uz2ZZ/IRJB/Sh7gjb15A==",
+      "path": "xaml.behaviors.interactions.custom/12.2.0",
+      "hashPath": "xaml.behaviors.interactions.custom.12.2.0.nupkg.sha512"
     },
-    "Xaml.Behaviors.Interactions.DragAndDrop/12.0.7": {
+    "Xaml.Behaviors.Interactions.DragAndDrop/12.2.0": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-l0PsZ3U2Nwsap9srbuPTdkHk10ipjeNBI9eZELW6jNgO8+thV7BsW6mk/Z5D5Hh3Fq6YDrj3KKyJ6CD3ECtHDg==",
-      "path": "xaml.behaviors.interactions.draganddrop/12.0.7",
-      "hashPath": "xaml.behaviors.interactions.draganddrop.12.0.7.nupkg.sha512"
+      "sha512": "sha512-lNTxG3uy8aXXoNpbURplQm/t+5YvN8CS2h8RKkRG37pfHC3lbnyUWhg9naFTrWsWBp7m3BER5fUHVXkP0sxQLQ==",
+      "path": "xaml.behaviors.interactions.draganddrop/12.2.0",
+      "hashPath": "xaml.behaviors.interactions.draganddrop.12.2.0.nupkg.sha512"
     },
-    "Xaml.Behaviors.Interactions.Draggable/12.0.7": {
+    "Xaml.Behaviors.Interactions.Draggable/12.2.0": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-cm9h+vFKCTgpxCsi7Bp4KHEXVbQ4QH8WrrqE/81kN5U7roWVW+JVnGZ+k67HP2LOhyt+eIEQokLVMcipv9cFpw==",
-      "path": "xaml.behaviors.interactions.draggable/12.0.7",
-      "hashPath": "xaml.behaviors.interactions.draggable.12.0.7.nupkg.sha512"
+      "sha512": "sha512-TVxtkueTNr94Fuz4o/Q1YYSgDuu5V4p8Ad7knMTVicivi7i6TYjTAJp7LC5+ltlSIEN9qq4xyeM3LclP1fKsSQ==",
+      "path": "xaml.behaviors.interactions.draggable/12.2.0",
+      "hashPath": "xaml.behaviors.interactions.draggable.12.2.0.nupkg.sha512"
     },
-    "Xaml.Behaviors.Interactions.Events/12.0.7": {
+    "Xaml.Behaviors.Interactions.Events/12.2.0": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-0JwzoIOX21dj9geo+st+RSxl/7bU4Wb35P1YjKD4IeUw6mIf8EMQkB7PKGPy+hibeOnmSDTbLoNoCY0EdvTNgg==",
-      "path": "xaml.behaviors.interactions.events/12.0.7",
-      "hashPath": "xaml.behaviors.interactions.events.12.0.7.nupkg.sha512"
+      "sha512": "sha512-0xsuI31/cTx3TbI89ci9Bc+TTcyVRg3nYC4K04P4KSPQQMioStenzBY/jr/eHbYPnW/w1m6bFIg+j7Lj0yvlEQ==",
+      "path": "xaml.behaviors.interactions.events/12.2.0",
+      "hashPath": "xaml.behaviors.interactions.events.12.2.0.nupkg.sha512"
     },
-    "Xaml.Behaviors.Interactions.Responsive/12.0.7": {
+    "Xaml.Behaviors.Interactions.Responsive/12.2.0": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-9h9hncn2OcxYMbDUQSNzJs7SY6YVb6dDp2W3W64ns9Xqza3FpCZITGFeJKBZQEhqeS/vvUKbtpRIC6MrQSh3Yg==",
-      "path": "xaml.behaviors.interactions.responsive/12.0.7",
-      "hashPath": "xaml.behaviors.interactions.responsive.12.0.7.nupkg.sha512"
+      "sha512": "sha512-qHwnOAsrUaOzKXRFzcPB76EnmI93QuBLlXvfxUvJlAAd6afKG9juzIP/F0bzwpaYgwxb1GBmom7vfGISl2vfKA==",
+      "path": "xaml.behaviors.interactions.responsive/12.2.0",
+      "hashPath": "xaml.behaviors.interactions.responsive.12.2.0.nupkg.sha512"
     },
-    "Xaml.Behaviors.Interactivity/12.0.7": {
+    "Xaml.Behaviors.Interactivity/12.2.0": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-PzWwozUtizvnNYuCJhlbl+EwuRpva0+qYWYlGkyNKMjyrTxujBWBBr1g6o1PtauVTLPCkX5+lGNK6JHImYDJAQ==",
-      "path": "xaml.behaviors.interactivity/12.0.7",
-      "hashPath": "xaml.behaviors.interactivity.12.0.7.nupkg.sha512"
+      "sha512": "sha512-he6wkcAm5CWzNpBfUMIqB/THYTAvxzEOBNxvGKlINe8SXwoUyE0U3gO6fWiJ5T4TTTVJaVUZo46aFxJm1tBFRg==",
+      "path": "xaml.behaviors.interactivity/12.2.0",
+      "hashPath": "xaml.behaviors.interactivity.12.2.0.nupkg.sha512"
     },
     "Spice86.Core/16.1.0": {
       "type": "project",

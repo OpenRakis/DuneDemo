@@ -157,14 +157,14 @@ public partial class CfgGeneratedOverrides {
             BP = UInt16[0x0001DB98];
             DI = (ushort)(DI - BP - BP);
             if (SelectorSignatureMatches(cs2, 0x0BDE, Signature_0BDE_add)) {
-                goto L_0BDE_4592;
+                goto L_0BDE_4593;
             }
             if (!SelectorSignatureMatches(cs2, 0x0BDE, Signature_0BDE_sub)) {
                 throw FailAsUntested("Untested code variant at 1CFC:0BDE");
             }
             DI = Alu16.Sub(DI, 0x0140);
             continue;
-        L_0BDE_4592:
+        L_0BDE_4593:
             DI = Alu16.Add(DI, 0x0140);
         }
     L_0C10:
@@ -233,7 +233,7 @@ public partial class CfgGeneratedOverrides {
                 AL = index2;
                 AL &= 0x0F;
                 if (AL == 0) {
-                    goto L_0DC2_14207;
+                    goto L_0DC2_14154;
                 }
                 AL += AH;
                 UInt8[ES, DI] = AL;
@@ -246,7 +246,7 @@ public partial class CfgGeneratedOverrides {
                 else {
                     goto L_0DAB;
                 }
-            L_0DC2_14207:
+            L_0DC2_14154:
                 if (SelectorSignatureMatches(cs2, 0x0DC2, Signature_0DC2_inc)) {
                     DI++;
                 }

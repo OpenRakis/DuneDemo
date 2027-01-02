@@ -1,8 +1,0 @@
-{
-  "profiles": {
-    "Spice86.Generated": {
-      "commandName": "Project",
-      "commandLineArgs": "--Debug -e C:\\Users\\noalm\\source\\repos\\DuneDemo\\dunedemo\\DUNE.BAT --UseCodeOverride true -s"
-    }
-  }
-}

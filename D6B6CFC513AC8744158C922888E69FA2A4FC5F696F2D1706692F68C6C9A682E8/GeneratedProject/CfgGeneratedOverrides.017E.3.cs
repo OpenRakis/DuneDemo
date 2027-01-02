@@ -473,7 +473,6 @@ public partial class CfgGeneratedOverrides {
                 (AX, DX) = Div16(divisor: 0x1745, dividend: (uint)AX);
                 DX <<= 1;
                 if (DX >= 0x1745) {
-                    VerifySpeculativeEntryOrFail(cs1, 0xB262, Signature_B262_inc);
                     AX++;
                 }
                 AX--;

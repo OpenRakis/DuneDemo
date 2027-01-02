@@ -316,14 +316,14 @@ public partial class CfgGeneratedOverrides {
             BP = UInt16[0x0001DC32];
             DI = (ushort)(DI + BP + BP);
             if (SelectorSignatureMatches(cs2, 0x0C78, Signature_0C78_add)) {
-                goto L_0C78_4656;
+                goto L_0C78_4657;
             }
             if (!SelectorSignatureMatches(cs2, 0x0C78, Signature_0C78_sub)) {
                 throw FailAsUntested("Untested code variant at 1CFC:0C78");
             }
             DI = Alu16.Sub(DI, 0x0140);
             continue;
-        L_0C78_4656:
+        L_0C78_4657:
             DI = Alu16.Add(DI, 0x0140);
         }
         DirectionFlag = false;
@@ -1259,30 +1259,30 @@ public partial class CfgGeneratedOverrides {
             CheckExternalEvents(cs2, 0x13E1);
             DI = Stack.Pop16();
             DI = Alu16.Add(DI, 0x0140);
-        L_13C2_17956:
+        L_13C2_17915:
             CheckExternalEvents(cs2, 0x13C2);
-            if (SelectorSignatureMatches(cs2, 0x13C2, Signature_13C2_loop_19159)) {
+            if (SelectorSignatureMatches(cs2, 0x13C2, Signature_13C2_loop_17911)) {
                 CX--;
                 if (CX != 0) {
                     goto L_13F5;
                 }
             }
             else {
-                if (SelectorSignatureMatches(cs2, 0x13C2, Signature_13C2_loop_17976)) {
+                if (SelectorSignatureMatches(cs2, 0x13C2, Signature_13C2_loop_17776)) {
                     CX--;
                     if (CX != 0) {
                         goto L_140B;
                     }
                 }
                 else {
-                    if (SelectorSignatureMatches(cs2, 0x13C2, Signature_13C2_loop_17952)) {
+                    if (SelectorSignatureMatches(cs2, 0x13C2, Signature_13C2_loop_19070)) {
                         CX--;
                         if (CX != 0) {
                             goto L_1417;
                         }
                     }
                     else {
-                        if (!SelectorSignatureMatches(cs2, 0x13C2, Signature_13C2_loop_17855)) {
+                        if (!SelectorSignatureMatches(cs2, 0x13C2, Signature_13C2_loop_19097)) {
                             throw FailAsUntested("Untested code variant at 1CFC:13C2");
                         }
                         CX--;
@@ -1293,11 +1293,6 @@ public partial class CfgGeneratedOverrides {
                 }
             }
             return FarRet();
-        L_1382:
-            SI += (ushort)(short)Int8[0x0001E344];
-            BP = UInt16[0x0001E346];
-            Stack.Push16(DI);
-            goto L_1389;
         L_140B:
             SI = Alu16.Add(SI, (ushort)(short)Int8[0x0001E3CD]);
             BP = UInt16[0x0001E3CF];
@@ -1328,7 +1323,7 @@ public partial class CfgGeneratedOverrides {
             VerifySpeculativeRunOrFail(cs2, 0x13BD, SpeculativeRun_13BD);
             DI = Stack.Pop16();
             DI = Alu16.Add(DI, 0x0140);
-            goto L_13C2_17956;
+            goto L_13C2_17915;
         L_13EF:
             DI++;
             BP = Alu16.Dec(BP);
@@ -1336,6 +1331,10 @@ public partial class CfgGeneratedOverrides {
                 goto L_1389;
             }
             goto L_13E1;
+        L_1382:
+            SI += (ushort)(short)Int8[0x0001E344];
+            BP = UInt16[0x0001E346];
+            Stack.Push16(DI);
         L_1389:
             AX = UInt16[DS, SI];
             SI += (ushort)(DirectionFlag ? -2 : 2);

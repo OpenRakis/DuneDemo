@@ -48,9 +48,14 @@ There is no conventional unit-test project or lint config. Run focused checks in
 the dispatch checker above is a single targeted regression check. Other useful checks include
 the byte-exact build, documentation coverage, and SQZ decoder comparison. There is no general
 `dotnet test` or lint command. The generated
-`A43A6F7F…\GeneratedProject\Spice86.Generated.csproj` (net10.0) is a dotnet-build byproduct
-that is expected to fail against the NuGet `Spice86` 16.1.0 package (`GeneratedStackFrame`
-not found) — the generator comes from a newer Spice86 master than the published package.
+`D6B6CFC5…\GeneratedProject\Spice86.Generated.csproj` (net10.0) is a dotnet-build byproduct
+scaffolded by `dump_all` with a NuGet `Spice86` 16.1.0 package reference that **fails to
+compile** (`GeneratedStackFrame` not found) — the master generator emits APIs the published
+package lacks. Per owner directive the DLL/API source of truth is the local `Spice86-master`
+clone: run `python -X utf8 wasm\tools\capture\sync_generated_project.py` after every
+`dump_all` to copy the fresh sources in, rewrite the csproj to a ProjectReference into the
+master clone, and build. The generated overrides then compile and run DUNEDEM.EXE directly
+(no EMS) with zero FailAsUntested throws over full demo loops.
 
 ## Architecture (big picture)
 
