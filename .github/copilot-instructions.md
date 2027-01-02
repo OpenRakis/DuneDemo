@@ -42,7 +42,7 @@ replica of the target `DUNEDEM.EXE` (SHA256 `5acf35ec9ca478783f7e3a8278140082cb2
 | Capture browser telemetry/screenshot | `node wasm\tools\capture\visprobe.mjs [url] [waitMs]` |
 | Start the oracle | `python wasm\tools\capture\restart_oracle_py.py` — kills old oracle/Chrome, launches Spice86 on the target with `--McpHttpPort 3778` (no EMS/XMS tokens), waits for `/health`, resumes via MCP |
 | Sample oracle IP + fb nz | `python -X utf8 wasm\tools\capture\sample_ip_poll.py <port> <seconds> <out.jsonl> [hz] [fbHz]` — 10Hz IP poll + 2s framebuffer nz sampler; used to map demo phases over full loops |
-| Capture WASM frames (visible Chrome) | `node wasm\tools\capture\framegrab.mjs [url] [waitMs]` — all `wasm\tools\capture\*.mjs` probes are patched `headless:false`; NEVER run headless |
+| Capture WASM frames (visible Chrome) | `node wasm\tools\capture\framegrab.mjs <url> [durationSec] [outDir] [--single]` — the second arg is **SECONDS**, not ms (a stale `[waitMs]` doc once caused a 16.7-hour capture); fb_*/pal_* files are written only AFTER the window elapses. All `wasm\tools\capture\*.mjs` probes are patched `headless:false`; NEVER run headless |
 
 There is no conventional unit-test project or lint config. Run focused checks individually;
 the dispatch checker above is a single targeted regression check. Other useful checks include
@@ -66,6 +66,11 @@ not found) — the generator comes from a newer Spice86 master than the publishe
   `A000:FA00–A000:FFFF`, and a 256-entry, 6-bit-per-channel DAC palette. Desktop and browser
   frontends present this shared screen state; visual fixes belong in the asset, palette,
   blitter, or presentation path that first diverges, not in a parallel renderer.
+- **Visual assets are SQZ files.** Each scene visual is a file (or part of one) in
+  `dunedemo\` — e.g. PAUL, FEYD, STARS — decoded through the heap/RLE resource loader;
+  palette/DAC information may live in the assets themselves, so a wrong palette can be an
+  unported loader/DAC-write path, not a blitter bug. Check the asset side first when a scene
+  renders black or with wrong colors.
 - **File-offset mapping.** For the 017E segment, file offset = 0x200 + segment offset. Each
   `asm-re\NN_tile.asm` covers one contiguous file-offset-aligned range (its `org` equals its
   first file offset), and concatenating them in `order.txt` order reproduces the target exactly.
@@ -115,6 +120,14 @@ not found) — the generator comes from a newer Spice86 master than the publishe
   canary trace files (`m-canary.txt`, `oracle-canary.txt`) feed the trace-diff scripts in
   `wasm\tools\capture\` and `wasm\tools\mcpcompare\`. MCP port varies by launch script (3777 in
   older clients, 3778 in `restart_oracle_py.py`) — read the launcher, don't hardcode.
+- **Paused-oracle gate (recurred twice — treat as hard):** a freshly launched oracle sits
+  PAUSED at reset. After EVERY launch/resume, verify IP actually moves (sample twice) before
+  ANY analysis. Any "this code never executes / is dead weight" conclusion is INVALID until
+  that check is done — a paused oracle produces exactly those false negatives.
+- **Tooling quirks:** `_mcp_json_call.py` prints spurious `HTTP 500:` lines on success paths,
+  and its remove_breakpoint fails server-side — use the direct `oracle-*` MCP tools for
+  breakpoint add/remove. Session-store queries: full session UUIDs are required (8-char
+  prefixes match nothing); cloud backend is DuckDB (ILIKE), `source:"local"` is SQLite (LIKE).
 - **No EMS/XMS (owner directive):** the DuneRepro engine must not emulate or even implement
   XMS or EMS; never launch the demo or oracle with `EMS 386`;
   the option-word table in `OptionFlags.cs` deliberately omits the EMS/XMS keywords.
@@ -170,6 +183,12 @@ Settled ground truth (2027-01-01, MCP BP probes + dump analysis):
 
 Do not add CPU/emulator functionality; the only emulated hardware in scope is the
 OPL3FM chip. Leave already-matching logo/text/desk scenes intact (nz profiles match).
+
+**Timing fidelity (owner directive):** all demo timings/animations must be the SAME CODE
+as the original — port the original's wait/delay loops literally and let timing emerge from
+ported code. There is NO emulation of PIT/PIC/CPU/clock/timers in the WASM engine, and no
+invented pacing constants. Owner ceiling: no wait may exceed 15 seconds; if a ported wait
+runs longer, the port is wrong, not the original.
 
 ## Project skills (`.agents\skills\`)
 Load the matching skill before engine work: `dunededemo-repro` (mission, method, owner

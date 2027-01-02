@@ -45,8 +45,11 @@ PowerShell. Known oracle nz bands (2027-01-01 capture):
 ## WASM capture
 
 ```
-node wasm\tools\capture\framegrab.mjs <url> <waitMs>
+node wasm\tools\capture\framegrab.mjs <url> <durationSec> [outDir] [--single]
 ```
+
+The second arg is **SECONDS** (not ms — a stale `<waitMs>` doc once caused a 16.7-hour
+capture window). fb_*/pal_* files are written only AFTER the window elapses.
 
 All capture `.mjs` probes are patched `headless:false` — Chrome must stay
 visible (owner directive). Serve `bldout\browserpub` (e.g.
