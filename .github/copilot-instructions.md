@@ -17,8 +17,10 @@ replica of the target `DUNEDEM.EXE` (SHA256 `5acf35ec9ca478783f7e3a8278140082cb2
 4. **`wasm\DuneRepro\` — the active working tree: faithful managed port.** A C# re-implementation
    of the demo engine: flat 1 MB real-mode 8086 state (`Engine\Virtual8086\Machine16.cs`), VGA
    blitter, OPL music, scene/script logic. Ported routines transcribe the Spice86 CFG-generated
-   override bodies operation-for-operation and cite their target address; unported regions have no
-   code (never guess). Solution `wasm\DuneRepro\DuneRepro.slnx` = `DuneRepro` (Avalonia desktop,
+   override bodies operation-for-operation and cite their target address. Half-ported functions
+   are allowed; approximations are forbidden — every line of ported code must come from ground
+   truth (live oracle disasm/CFG or `asm-re\`), never from plausible invention. Solution
+   `wasm\DuneRepro\DuneRepro.slnx` = `DuneRepro` (Avalonia desktop,
    net11.0) + `DuneRepro.Browser` (WebAssembly) + `DuneRepro.Audio`. Engine subsystems live under
    `wasm\DuneRepro\DuneRepro\Engine\{Core,Runtime,Video,Audio,Music,Resources}`.
 
@@ -78,6 +80,11 @@ not found) — the generator comes from a newer Spice86 master than the publishe
 
 ## Conventions
 
+- **Porting rule (owner directive):** half-ported functions are allowed — port incrementally and
+  keep unported callees as explicit reporting stubs (`Seam()` in the WASM tree, address-printing
+  stubs in `c-re\`) — but approximations are forbidden: never write code that was not read from
+  ground truth (live oracle disasm/CFG, `asm-re\`, the dump). Every ported routine cites its
+  target `SSSS:OOOO`; the live oracle wins on any disagreement with static bytes or docs.
 - **Byte-exact invariant:** comments, NASM labels, and `org`/`bits` directives never affect
   emitted bytes; operand encodings, `db` content, and concat order do.
 - **Function naming:** `f_017E_<offset>` until a semantic name is proven; the address stays
@@ -128,24 +135,36 @@ not found) — the generator comes from a newer Spice86 master than the publishe
   Beware self-modifying code: check live memory/disasm before trusting static bytes.
 - **Visible Chrome only (owner directive):** every capture/probe `.mjs` is patched
   `headless:false`; the user watches the browser. Never revert to headless.
-## Next focus: space-scene starfield is black in WASM
-Established mismatch (2027-01-01): the oracle renders the space/starfield scene
-(LFSR stars + ringed planet + sun, fb nz≈2906) in windows at t≈131–139, 309–319,
-489–497 s; WASM produces zero space-range frames. Root cause found via MCP BP probe:
-- The far-table slots 0x4410/0x4414 (→1CFC:156F scroll clamp / 1CFC:1627 strided blit)
-  are NEVER called by the original during the space window (zero BP hits at 1CFC:156F,
-  1CFC:1627, veneer 0109/010C, call sites 017E:A732/A740 across 2 full loops).
-  The WASM `ScrollWindow.cs` port + far registration for those slots is dead weight
-  for this scene.
-- Oracle stars reach the display through WriteDacPixels (1CFC:0B12, hot loop) — a DAC
-  palette write path with vsync gating — not the framebuffer row-blit path. WASM
-  `LfsrFill.cs` writes stars to the ES=0x30D4 heap window and nothing copies them out.
-Next steps:
-1. Port the WriteDacPixels path (1CFC:0AE8 entry, hot loop 0B12) from live oracle
-   CFG/disasm; trace the space-scene script dispatch that drives DAC writes.
-2. Check live ES staging during the space window (oracle showed ES=1CFC there, not
-   0x30D4 — the demo re-stages ES dynamically).
-3. Verify with paired capture: WASM must produce nz≈2906 frames in the space window
-   at the same loop checkpoints as the oracle. Report scenes/frames actually compared.
+
+## Next focus: post-desert scene cascade — the 39 triplets
+Settled ground truth (2027-01-01, MCP BP probes + dump analysis):
+- **The space-scene starfield (oracle fb nz≈2906; windows t≈131–139, 309–319, 489–497 s)
+  is the `dunedemo\STARS.SQZ` resource**: a loaded set element staged into heap 30D4 and
+  row-copied to the framebuffer by the 1CFC:1822 family (`rep movsw`, ES=A000).
+  Disproven theories, do not resurrect: `LfsrFill.cs` (1CFC:39AE–39C9) is the *desert
+  dither* generator (dense output), not the sparse stars; 1CFC:0B12 (WriteDacPixels)
+  writes DAC ports only and is invisible to FB watchpoints; far slots 0x4410/0x4414 are
+  never called during the space window. WriteDacPixels still needs porting — for DAC
+  palette animation correctness — but it is not the star producer.
+- **The WASM's post-desert rendering diverges** because the scene cascade
+  (`wasm\DuneRepro\DuneRepro\Engine\Runtime\SceneCascade.cs`, a faithful port) depends on
+  ~23 unported `Seam()` callees (98AE, 22DE, 7C9B, 9F40, 21BC, 2218, 2354, 22CD, A30F,
+  44D4, 16F8, 893E, 567E, BA15, 83C7, 99FB, 9439, 2C7E, 805A, 51F4, 202E, W1, far…).
+  That is why WASM emits over-full frames (nz 49138/49860/50184) and never reaches the
+  oracle's purple (48723) / space (2906) states. The palette divergence (green maxG 243
+  vs oracle 186) is a symptom of the same divergence, not a separate bug.
+- **Approved plan:** a loop-order 39-triplet port (scene+animation+transition triplets,
+  each closed by paired-capture parity against the live oracle). Phase 0 freezes the
+  triplet catalog from one full-loop paired sample; Phase 1 ports foundational seams
+  (first: BP-probe `FetchSetElement` 017E:94A7 during the space window to identify the
+  STARS set-element id); Phase 2 works the triplets in loop order; Phase 3 is full-loop
+  regression. See `.agents\skills\dunededemo-visual-parity\SKILL.md`.
+
 Do not add CPU/emulator functionality; the only emulated hardware in scope is the
 OPL3FM chip. Leave already-matching logo/text/desk scenes intact (nz profiles match).
+
+## Project skills (`.agents\skills\`)
+Load the matching skill before engine work: `dunededemo-repro` (mission, method, owner
+directives), `dunededemo-visual-parity` (paired oracle-vs-WASM capture workflow + open
+mismatch), `spice86-config` / `spice86-mcp-debug` / `spice86-mcp-iterate` /
+`spice86-override` (oracle lifecycle, breakpoints, C# overrides).
