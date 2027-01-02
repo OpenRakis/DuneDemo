@@ -1,0 +1,43 @@
+HTTP 500: 
+write-BP linear [54BD] = 76093 0x1293d
+clear: {"Success": true, "Message": "0 breakpoints removed."}
+add BP: {"Id": "8", "Address": 76093, "Type": "MEMORY_WRITE", "Condition": null, "IsEnabled": true}
+resume: {"Success": true, "Message": "Resumed"}
+
+=== RESULT ===
+polls: 83 bp hits: 30 elapsed: 402.9
+id sequence (elapsed, id):
+  t=   45.19  id=0x37
+  t=   80.20  id=0x30
+  t=   86.33  id=0x2f
+  t=   92.47  id=0x2e
+  t=  110.98  id=0x9
+  t=  137.76  id=0x8
+  t=  156.36  id=0x28
+  t=  162.49  id=0x2d
+  t=  168.65  id=0x1a
+  t=  174.85  id=0x26
+  t=  205.70  id=0x7
+  t=  215.95  id=0x24
+  t=  226.21  id=0x42
+  t=  232.38  id=0x17
+  t=  242.68  id=0x2
+  t=  252.96  id=0x3
+  t=  259.09  id=0x30
+  t=  265.19  id=0x2f
+  t=  271.34  id=0x2e
+  t=  289.82  id=0xb
+  t=  300.08  id=0xc
+  t=  318.65  id=0x2b
+  t=  341.32  id=0x2f
+  t=  347.45  id=0x28
+  t=  353.60  id=0x24
+  t=  359.72  id=0x27
+  t=  378.22  id=0x41
+  t=  384.41  id=0x19
+  t=  390.56  id=0x33
+  t=  400.85  id=0x2a
+distinct ids: ['0x2', '0x3', '0x7', '0x8', '0x9', '0xb', '0xc', '0x17', '0x19', '0x1a', '0x24', '0x26', '0x27', '0x28', '0x2a', '0x2b', '0x2d', '0x2e', '0x2f', '0x30', '0x33', '0x37', '0x41', '0x42']
+0x10 present: False
+0x11 present: False
+0x12 present: False

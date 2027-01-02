@@ -1,0 +1,144 @@
+HTTP 500: 
+=== 1CFC:0A00 (lead-in) ===
+1CFC:0A00  C3                       ret near
+1CFC:0A01  B90001                   mov CX,0x0100
+1CFC:0A04  5A                       pop DX
+1CFC:0A05  C3                       ret near
+1CFC:0A06  51                       push CX
+1CFC:0A07  56                       push SI
+1CFC:0A08  57                       push DI
+1CFC:0A09  1E                       push DS
+1CFC:0A0A  06                       push ES
+1CFC:0A0B  06                       push ES
+1CFC:0A0C  1F                       pop DS
+1CFC:0A0D  0E                       push CS
+1CFC:0A0E  07                       pop ES
+1CFC:0A0F  BFB402                   mov DI,0x02B4
+1CFC:0A12  03FB                     add DI,BX
+1CFC:0A14  8BF2                     mov SI,DX
+1CFC:0A16  F3A4                     rep movs byte ptr ES:[DI],byte ptr DS:[SI]
+1CFC:0A18  07                       pop ES
+1CFC:0A19  1F                       pop DS
+1CFC:0A1A  5F                       pop DI
+1CFC:0A1B  5E                       pop SI
+1CFC:0A1C  59                       pop CX
+1CFC:0A1D  CB                       ret far
+1CFC:0A1E  0E                       push CS
+1CFC:0A1F  0E                       push CS
+1CFC:0A20  1F                       pop DS
+1CFC:0A21  07                       pop ES
+1CFC:0A22  BEB405                   mov SI,0x05B4
+1CFC:0A25  BFB402                   mov DI,0x02B4
+1CFC:0A28  B98001                   mov CX,0x0180
+1CFC:0A2B  F3A5                     rep movs word ptr ES:[DI],word ptr DS:[SI]
+1CFC:0A2D  C3                       ret near
+1CFC:0A2E  51                       push CX
+1CFC:0A2F  56                       push SI
+1CFC:0A30  57                       push DI
+1CFC:0A31  1E                       push DS
+1CFC:0A32  06                       push ES
+1CFC:0A33  E8E8FF                   call near 0x0A1E
+1CFC:0A36  07                       pop ES
+1CFC:0A37  1F                       pop DS
+1CFC:0A38  5F                       pop DI
+1CFC:0A39  5E                       pop SI
+1CFC:0A3A  59                       pop CX
+1CFC:0A3B  CB                       ret far
+1CFC:0A3C  50                       push AX
+1CFC:0A3D  53                       push BX
+1CFC:0A3E  51                       push CX
+1CFC:0A3F  52                       push DX
+1CFC:0A40  56                       push SI
+1CFC:0A41  57                       push DI
+1CFC:0A42  55                       push BP
+1CFC:0A43  06                       push ES
+1CFC:0A44  1E                       push DS
+1CFC:0A45  0E                       push CS
+1CFC:0A46  1F                       pop DS
+1CFC:0A47  0E                       push CS
+1CFC:0A48  07                       pop ES
+1CFC:0A49  BEB405                   mov SI,0x05B4
+1CFC:0A4C  03F3                     add SI,BX
+1CFC:0A4E  8DBC00FD                 lea DI,SI-768
+=== 1CFC:0AE8 (WriteDacPixels vicinity) ===
+1CFC:0AE8  59                       pop CX
+1CFC:0AE9  0BC9                     or CX,CX
+1CFC:0AEB  75D5                     jne short 0x0AC2
+1CFC:0AED  BFB401                   mov DI,0x01B4
+1CFC:0AF0  B98000                   mov CX,0x0080
+1CFC:0AF3  33C0                     xor AX,AX
+1CFC:0AF5  F3AB                     rep stos word ptr ES:[DI],AX
+1CFC:0AF7  07                       pop ES
+1CFC:0AF8  5D                       pop BP
+1CFC:0AF9  5F                       pop DI
+1CFC:0AFA  5E                       pop SI
+1CFC:0AFB  5A                       pop DX
+1CFC:0AFC  59                       pop CX
+1CFC:0AFD  5B                       pop BX
+1CFC:0AFE  58                       pop AX
+1CFC:0AFF  CB                       ret far
+1CFC:0B00  56                       push SI
+1CFC:0B01  1E                       push DS
+1CFC:0B02  06                       push ES
+1CFC:0B03  1F                       pop DS
+1CFC:0B04  8BF2                     mov SI,DX
+1CFC:0B06  9C                       pushf
+1CFC:0B07  803E960100               cmp byte ptr DS:[0x0196],0
+1CFC:0B0C  740D                     je short 0x0B1B
+1CFC:0B0E  8B169401                 mov DX,word ptr DS:[0x0194]
+1CFC:0B12  EC                       in AL,DX
+1CFC:0B13  2408                     and AL,8
+1CFC:0B15  3A069701                 cmp AL,byte ptr DS:[0x0197]
+1CFC:0B19  75F7                     jne short 0x0B12
+1CFC:0B1B  FA                       cli
+1CFC:0B1C  BAC803                   mov DX,0x03C8
+1CFC:0B1F  8AC3                     mov AL,BL
+1CFC:0B21  EE                       out DX,AL
+1CFC:0B22  EB00                     jmp short 0x0B24
+1CFC:0B24  EB00                     jmp short 0x0B26
+1CFC:0B26  EB00                     jmp short 0x0B28
+1CFC:0B28  EB00                     jmp short 0x0B2A
+1CFC:0B2A  42                       inc DX
+1CFC:0B2B  2E803EB20100             cmp byte ptr CS:[0x01B2],0
+1CFC:0B31  750E                     jne short 0x0B41
+=== 1CFC:0B39 (after 0B39) ===
+1CFC:0B39  AC                       lods AL,byte ptr DS:[SI]
+1CFC:0B3A  EE                       out DX,AL
+1CFC:0B3B  E2FC                     loop 0x0B39
+1CFC:0B3D  9D                       popf
+1CFC:0B3E  1F                       pop DS
+1CFC:0B3F  5E                       pop SI
+1CFC:0B40  C3                       ret near
+1CFC:0B41  52                       push DX
+1CFC:0B42  AC                       lods AL,byte ptr DS:[SI]
+1CFC:0B43  253F00                   and AX,0x003F
+1CFC:0B46  BA6626                   mov DX,0x2666
+1CFC:0B49  F7E2                     mul DX
+1CFC:0B4B  8BE8                     mov BP,AX
+1CFC:0B4D  8BDA                     mov BX,DX
+1CFC:0B4F  AC                       lods AL,byte ptr DS:[SI]
+1CFC:0B50  253F00                   and AX,0x003F
+1CFC:0B53  BA854B                   mov DX,0x4B85
+1CFC:0B56  F7E2                     mul DX
+1CFC:0B58  03E8                     add BP,AX
+1CFC:0B5A  13DA                     adc BX,DX
+1CFC:0B5C  AC                       lods AL,byte ptr DS:[SI]
+1CFC:0B5D  253F00                   and AX,0x003F
+1CFC:0B60  BA140E                   mov DX,0x0E14
+1CFC:0B63  F7E2                     mul DX
+1CFC:0B65  03E8                     add BP,AX
+1CFC:0B67  13DA                     adc BX,DX
+1CFC:0B69  D1E5                     shl BP,1
+1CFC:0B6B  D1D3                     rcl BX,1
+1CFC:0B6D  81C50080                 add BP,0x8000
+1CFC:0B71  80D300                   adc BL,0
+1CFC:0B74  8AC3                     mov AL,BL
+1CFC:0B76  5A                       pop DX
+1CFC:0B77  EE                       out DX,AL
+1CFC:0B78  EE                       out DX,AL
+1CFC:0B79  EE                       out DX,AL
+1CFC:0B7A  E2C5                     loop 0x0B41
+1CFC:0B7C  9D                       popf
+1CFC:0B7D  1F                       pop DS
+1CFC:0B7E  5E                       pop SI
+1CFC:0B7F  C3                       ret near

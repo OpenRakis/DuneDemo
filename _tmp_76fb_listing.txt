@@ -1,0 +1,701 @@
+line 1672
+1673:     mov byte [0x540f], ah
+1674: ; 078F5: 32e4
+1675:     db 0x32, 0xE4    ; xor ah, ah [raw: NASM encoding differs]
+1676: ; 078F7: c3
+1677:     ret
+1678: f_017E_76F8:
+1679: ; 078F8: a1e253
+1680:     mov ax, word [0x53e2]
+1681: f_017E_76FB:
+1682: ; 078FB: c706e4530000
+1683:     mov word [0x53e4], 0
+1684: ; 07901: 3d0c00
+1685:     db 0x3D, 0x0C, 0x00    ; cmp ax, 0xc [raw: NASM encoding differs]
+1686: ; 07904: 750d
+1687:     jne short 0x7913
+1688: ; 07906: f606171010
+1689:     test byte [0x1017], 0x10
+1690: ; 0790B: 7406
+1691:     je short 0x7913
+1692: ; 0790D: c706e4530a00
+1693:     mov word [0x53e4], 0xa
+1694: ; 07913: e896ff
+1695:     call 0x78ac
+1696: ; 07916: 3b06983a
+1697:     cmp ax, word [0x3a98]
+1698: ; 0791A: 7444
+1699:     je short 0x7960
+1700: ; 0791C: 50
+1701:     push ax
+1702: ; 0791D: e84e05
+1703:     call 0x7e6e
+1704: ; 07920: 58
+1705:     pop ax
+1706: ; 07921: a3983a
+1707:     mov word [0x3a98], ax
+1708: ; 07924: 8bf0
+1709:     db 0x8B, 0xF0    ; mov si, ax [raw: NASM encoding differs]
+1710: ; 07926: e83700
+1711:     call 0x7960
+1712: ; 07929: 8a849a3a
+1713:     mov al, byte [si + 0x3a9a]
+1714: ; 0792D: 32e4
+1715:     db 0x32, 0xE4    ; xor ah, ah [raw: NASM encoding differs]
+1716: ; 0792F: a31d39
+1717:     mov word [0x391d], ax
+1718: ; 07932: a32539
+1719:     mov word [0x3925], ax
+1720: ; 07935: a32d39
+1721:     mov word [0x392d], ax
+1722: ; 07938: 1e
+1723:     push ds
+1724: ; 07939: 1e
+1725:     push ds
+1726: ; 0793A: 07
+1727:     pop es
+1728: ; 0793B: c536d75f
+1729:     lds si, [0x5fd7]
+1730: ; 0793F: 8b1c
+1731:     mov bx, word [si]
+1732: ; 07941: 0370fe
+1733:     add si, word [bx + si - 2]
+1734: ; 07944: 83c604
+1735:     add si, 4
+1736: ; 07947: bfe933
+1737:     mov di, 0x33e9
+1738: ; 0794A: a5
+1739:     movsw
+1740: ; 0794B: a5
+1741:     movsw
+1742: ; 0794C: a5
+1743:     movsw
+1744: ; 0794D: a5
+1745:     movsw
+1746: ; 0794E: 8bc6
+1747:     db 0x8B, 0xC6    ; mov ax, si [raw: NASM encoding differs]
+1748: ; 07950: 050200
+1749:     db 0x05, 0x02, 0x00    ; add ax, 2 [raw: NASM encoding differs]
+1750: ; 07953: 36a30b54
+1751:     mov word ss:[0x540b], ax
+1752: ; 07957: 0334
+1753:     add si, word [si]
+1754: ; 07959: 3689360954
+1755:     mov word ss:[0x5409], si
+1756: ; 0795E: 1f
+1757:     pop ds
+1758: ; 0795F: c3
+1759:     ret
+1760: f_017E_7760:
+1761: ; 07960: 050200
+1762:     db 0x05, 0x02, 0x00    ; add ax, 2 [raw: NASM encoding differs]
+1763: ; 07963: e9411d
+1764:     jmp near 0x96a7
+1765: ; 07966: e8ba28
+1766:     call 0xa223
+1767: ; 07969: 81fd5936
+1768:     cmp bp, 0x3659
+1769: ; 0796D: 752a
+1770:     jne short 0x7999
+1771: ; 0796F: 803ed21100
+1772:     cmp byte [0x11d2], 0
+1773: ; 07974: 753e
+1774:     jne short 0x79b4
+1775: ; 07976: e83f00
+1776:     call 0x79b8
+1777: ; 07979: 7339
+1778:     jae short 0x79b4
+1779: ; 0797B: 80f927
+1780:     cmp cl, 0x27
+1781: ; 0797E: 7435
+1782:     je short 0x79b5
+1783: ; 07980: 80f90f
+1784:     cmp cl, 0xf
+1785: ; 07983: 730c
+1786:     jae short 0x7991
+1787: ; 07985: b010
+1788:     mov al, 0x10
+1789: ; 07987: f6e1
+1790:     mul cl
+1791: ; 07989: 05480f
+1792:     add ax, 0xf48
+1793: ; 0798C: 8bf0
+1794:     db 0x8B, 0xF0    ; mov si, ax [raw: NASM encoding differs]
+1795: ; 0798E: ff6404
+1796:     jmp word [si + 4]
+1797: ; 07991: 80e90f
+1798:     sub cl, 0xf
+1799: ; 07994: 8ac1
+1800:     db 0x8A, 0xC1    ; mov al, cl [raw: NASM encoding differs]
+1801: ; 07996: e90101
+1802:     jmp near 0x7a9a
+1803: ; 07999: 81fdc936
+1804:     cmp bp, 0x36c9
+1805: ; 0799D: 7515
+1806:     jne short 0x79b4
+1807: ; 0799F: e85a00
+1808:     call 0x79fc
+1809: ; 079A2: 7310
+1810:     jae short 0x79b4
+1811: ; 079A4: 3b0ee253
+1812:     cmp cx, word [0x53e2]
+1813: ; 079A8: 7503
+1814:     jne short 0x79ad
+1815: ; 079AA: e98701
+1816:     jmp near 0x7b34
+1817: ; 079AD: 51
+1818:     push cx
+1819: ; 079AE: e81b27
+1820:     call 0xa0cc
+1821: ; 079B1: 59
+1822:     pop cx
+1823: ; 079B2: ebd1
+1824:     jmp short 0x7985
+1825: ; 079B4: c3
+1826:     ret
+1827: ; 079B5: e947c3
+1828:     jmp near 0x3cff
+1829: ; 079B8: 81fb9800
+1830:     cmp bx, 0x98
+1831: ; 079BC: 733e
+1832:     jae short 0x79fc
+1833: ; 079BE: be2154
+1834:     mov si, 0x5421
+1835: ; 079C1: b91700
+1836:     mov cx, 0x17
+1837: ; 079C4: ad
+1838:     lodsw
+1839: ; 079C5: 8bf8
+1840:     db 0x8B, 0xF8    ; mov di, ax [raw: NASM encoding differs]
+1841: ; 079C7: ad
+1842:     lodsw
+1843: ; 079C8: 8be8
+1844:     db 0x8B, 0xE8    ; mov bp, ax [raw: NASM encoding differs]
+1845: ; 079CA: 0bff
+1846:     db 0x0B, 0xFF    ; or di, di [raw: NASM encoding differs]
+1847: ; 079CC: 780e
+1848:     js short 0x79dc
+1849: ; 079CE: 2bfa
+1850:     db 0x2B, 0xFA    ; sub di, dx [raw: NASM encoding differs]
+1851: ; 079D0: 83ffe0
+1852:     cmp di, -0x20
+1853: ; 079D3: 7207
+1854:     jb short 0x79dc
+1855: ; 079D5: 2beb
+1856:     db 0x2B, 0xEB    ; sub bp, bx [raw: NASM encoding differs]
+1857: ; 079D7: 83fdb0
+1858:     cmp bp, -0x50
+1859: ; 079DA: 7342
+1860:     jae short 0x7a1e
+1861: ; 079DC: e2e6
+1862:     loop short 0x79c4
+1863: ; 079DE: a17753
+1864:     mov ax, word [0x5377]
+1865: ; 079E1: 0bc0
+1866:     db 0x0B, 0xC0    ; or ax, ax [raw: NASM encoding differs]
+1867: ; 079E3: 7416
+1868:     je short 0x79fb
+1869: ; 079E5: 2bc2
+1870:     db 0x2B, 0xC2    ; sub ax, dx [raw: NASM encoding differs]
+1871: ; 079E7: 3db2ff
+1872:     db 0x3D, 0xB2, 0xFF    ; cmp ax, 0xffb2 [raw: NASM encoding differs]
+1873: ; 079EA: f5
+1874:     cmc
+1875: ; 079EB: 730e
+1876:     jae short 0x79fb
+1877: ; 079ED: 8bc3
+1878:     db 0x8B, 0xC3    ; mov ax, bx [raw: NASM encoding differs]
+1879: ; 079EF: 2b067953
+1880:     sub ax, word [0x5379]
+1881: ; 079F3: 3d3c00
+1882:     db 0x3D, 0x3C, 0x00    ; cmp ax, 0x3c [raw: NASM encoding differs]
+1883: ; 079F6: 7303
+1884:     jae short 0x79fb
+1885: ; 079F8: b92700
+1886:     mov cx, 0x27
+1887: ; 079FB: c3
+1888:     ret
+1889: ; 079FC: 33c9
+1890:     db 0x33, 0xC9    ; xor cx, cx [raw: NASM encoding differs]
+1891: ; 079FE: 8a0ec210
+1892:     mov cl, byte [0x10c2]
+1893: ; 07A02: 80f9ff
+1894:     cmp cl, 0xff
+1895: ; 07A05: 74ad
+1896:     je short 0x79b4
+1897: ; 07A07: bf0534
+1898:     mov di, 0x3405
+1899: ; 07A0A: e8a02a
+1900:     call 0xa4ad
+1901: ; 07A0D: 72a5
+1902:     jb short 0x79b4
+1903: ; 07A0F: 8a0ec310
+1904:     mov cl, byte [0x10c3]
+1905: ; 07A13: 80f9ff
+1906:     cmp cl, 0xff
+1907: ; 07A16: 749c
+1908:     je short 0x79b4
+1909: ; 07A18: bf1334
+1910:     mov di, 0x3413
+1911: ; 07A1B: e98f2a
+1912:     jmp near 0xa4ad
+1913: ; 07A1E: 83e917
+1914:     sub cx, 0x17
+1915: ; 07A21: f7d9
+1916:     neg cx
+1917: ; 07A23: f9
+1918:     stc
+1919: ; 07A24: c3
+1920:     ret
+1921:     db 0x32, 0xC0, 0xE9, 0x83, 0x00, 0xB0, 0x01, 0xEB, 0x7F, 0x90, 0xB0, 0x02, 0xEB, 0x7A, 0xB8, 0xC7    ; 07A25:
+1922:     db 0x19, 0x2E, 0xA3, 0xA5, 0x81, 0xB8, 0xD7, 0x1B, 0x2E, 0xA3, 0xA7, 0x81, 0xB0, 0x03, 0xEB, 0x68    ; 07A35:
+1923:     db 0xB0, 0x04, 0xEB, 0x64, 0xB8, 0xB5, 0x20, 0x2E, 0xA3, 0xA5, 0x81, 0xB0, 0x05, 0xEB, 0x59, 0xB0    ; 07A45:
+1924:     db 0x06, 0xEB, 0x55, 0xB0, 0x07, 0xEB, 0x51, 0xB0, 0x08, 0xEB, 0x4D, 0xB0, 0x09, 0xEB, 0x49, 0xB0    ; 07A55:
+1925:     db 0x0A, 0xEB, 0x45, 0xB0, 0x0B, 0xEB, 0x41, 0x8B, 0x36, 0xAF, 0x53, 0xE8, 0xDC, 0xAB, 0xB0, 0x0C    ; 07A65:
+1926:     db 0xEB, 0x36, 0xB8, 0xB7, 0x1A, 0x2E, 0xA3, 0xA5, 0x81, 0xB8, 0x44, 0x1B, 0x2E, 0xA3, 0xA7, 0x81    ; 07A75:
+1927:     db 0xB0, 0x0D, 0xEB, 0x24, 0x8B, 0x36, 0x9D, 0x53, 0xE8, 0xBF, 0xAB, 0xB0, 0x0E, 0xEB, 0x19, 0x2C    ; 07A85:
+1928:     db 0x60, 0x73, 0x02, 0x33, 0xC0    ; 07A95: "`s.3."
+1929: 
+1930: ; 07A9A: a2b253
+1931:     mov byte [0x53b2], al
+1932: ; 07A9D: be9f53
+1933:     mov si, 0x539f
+1934: ; 07AA0: 32e4
+1935:     db 0x32, 0xE4    ; xor ah, ah [raw: NASM encoding differs]
+1936: ; 07AA2: 03c0
+1937:     db 0x03, 0xC0    ; add ax, ax [raw: NASM encoding differs]
+1938: ; 07AA4: 03f0
+1939:     db 0x03, 0xF0    ; add si, ax [raw: NASM encoding differs]
+1940: ; 07AA6: 8b34
+1941:     mov si, word [si]
+1942: ; 07AA8: e8a4ab
+1943:     call 0x264f
+1944: ; 07AAB: b00f
+1945:     mov al, 0xf
+1946: ; 07AAD: 32e4
+1947:     db 0x32, 0xE4    ; xor ah, ah [raw: NASM encoding differs]
+1948: ; 07AAF: 50
+1949:     push ax
+1950: ; 07AB0: a3e253
+1951:     mov word [0x53e2], ax
+1952: ; 07AB3: e845fe
+1953:     call 0x78fb
+1954: ; 07AB6: e842b4
+1955:     call 0x2efb
+1956: ; 07AB9: e83cfe
+1957:     call 0x78f8
+1958: ; 07ABC: e8fa03
+1959:     call 0x7eb9
+1960: ; 07ABF: 8b360754
+1961:     mov si, word [0x5407]
+1962: ; 07AC3: c7064a500000
+1963:     mov word [0x504a], 0
+1964: ; 07AC9: e83f05
+1965:     call 0x800b
+1966: ; 07ACC: e86a1b
+1967:     call 0x9639
+1968: ; 07ACF: e8641f
+1969:     call 0x9a36
+1970: ; 07AD2: 58
+1971:     pop ax
+1972: ; 07AD3: e80200
+1973:     call 0x7ad8
+1974: ; 07AD6: eb73
+1975:     jmp short 0x7b4b
+1976: ; 07AD8: 8ac8
+1977:     db 0x8A, 0xC8    ; mov cl, al [raw: NASM encoding differs]
+1978: ; 07ADA: d0e0
+1979:     shl al, 1
+1980: ; 07ADC: d0e0
+1981:     shl al, 1
+1982: ; 07ADE: d0e0
+1983:     shl al, 1
+1984: ; 07AE0: a30054
+1985:     mov word [0x5400], ax
+1986: ; 07AE3: b80100
+1987:     mov ax, 1
+1988: ; 07AE6: d3e0
+1989:     shl ax, cl
+1990: ; 07AE8: 09060c00
+1991:     or word [0xc], ax
+1992: ; 07AEC: 09061200
+1993:     or word [0x12], ax
+1994: ; 07AF0: b010
+1995:     mov al, 0x10
+1996: ; 07AF2: f6e1
+1997:     mul cl
+1998: ; 07AF4: 05480f
+1999:     add ax, 0xf48
+2000: ; 07AF7: a3e053
+2001:     mov word [0x53e0], ax
+2002: ; 07AFA: 8bf0
+2003:     db 0x8B, 0xF0    ; mov si, ax [raw: NASM encoding differs]
+2004: ; 07AFC: c706fc530000
+2005:     mov word [0x53fc], 0
+2006: ; 07B02: e858fd
+2007:     call 0x785d
+2008: ; 07B05: c706f8530000
+2009:     mov word [0x53f8], 0
+2010: ; 07B0B: c606025480
+2011:     mov byte [0x5402], 0x80
+2012: ; 07B10: c606150000
+2013:     mov byte [0x15], 0
+2014: ; 07B15: c3
+2015:     ret
+2016:     db 0x80, 0x3E, 0xEB, 0x53, 0x00, 0x74, 0x03, 0xE9, 0x5A, 0xA5, 0x83, 0x3E, 0xDC, 0x53, 0x00, 0x75    ; 07B16:
+2017:     db 0x0A, 0x53, 0x52, 0xE8, 0xD8, 0xA7, 0x5A, 0x5B, 0xE9, 0x35, 0xFE, 0xE9, 0xBD, 0x25    ; 07B26:
+2018: 
+2019: ; 07B34: 833edc5300
+2020:     cmp word [0x53dc], 0
+2021: ; 07B39: 7506
+2022:     jne short 0x7b41
+2023: ; 07B3B: a1e253
+2024:     mov ax, word [0x53e2]
+2025: ; 07B3E: e96cff
+2026:     jmp near 0x7aad
+2027: ; 07B41: e8df26
+2028:     call 0xa223
+2029: ; 07B44: 81fd2d37
+2030:     cmp bp, 0x372d
+2031: ; 07B48: 7501
+2032:     jne short 0x7b4b
+2033: ; 07B4A: c3
+2034:     ret
+2035: ; 07B4B: e8c106
+2036:     call 0x820f
+2037: ; 07B4E: c6064d390a
+2038:     mov byte [0x394d], 0xa
+2039: ; 07B53: c606170000
+2040:     mov byte [0x17], 0
+2041: ; 07B58: 833ef85300
+2042:     cmp word [0x53f8], 0
+2043: ; 07B5D: 754a
+2044:     jne short 0x7ba9
+2045: ; 07B5F: 8b36fc53
+2046:     mov si, word [0x53fc]
+2047: ; 07B63: 0bf6
+2048:     db 0x0B, 0xF6    ; or si, si [raw: NASM encoding differs]
+2049: ; 07B65: 750c
+2050:     jne short 0x7b73
+2051: ; 07B67: 8b360054
+2052:     mov si, word [0x5400]
+2053: ; 07B6B: 8bc6
+2054:     db 0x8B, 0xC6    ; mov ax, si [raw: NASM encoding differs]
+2055: ; 07B6D: d1e6
+2056:     shl si, 1
+2057: ; 07B6F: 8bb47cdd
+2058:     mov si, word [si - 0x2284]
+2059: ; 07B73: e8e406
+2060:     call 0x825a
+2061: ; 07B76: 8936fc53
+2062:     mov word [0x53fc], si
+2063: ; 07B7A: 731f
+2064:     jae short 0x7b9b
+2065: ; 07B7C: a10054
+2066:     mov ax, word [0x5400]
+2067: ; 07B7F: 40
+2068:     inc ax
+2069: ; 07B80: a30054
+2070:     mov word [0x5400], ax
+2071: ; 07B83: 8bf0
+2072:     db 0x8B, 0xF0    ; mov si, ax [raw: NASM encoding differs]
+2073: ; 07B85: 250300
+2074:     db 0x25, 0x03, 0x00    ; and ax, 3 [raw: NASM encoding differs]
+2075: ; 07B88: 75e1
+2076:     jne short 0x7b6b
+2077: ; 07B8A: 8bc6
+2078:     db 0x8B, 0xC6    ; mov ax, si [raw: NASM encoding differs]
+2079: ; 07B8C: 25f8ff
+2080:     db 0x25, 0xF8, 0xFF    ; and ax, 0xfff8 [raw: NASM encoding differs]
+2081: ; 07B8F: a30054
+2082:     mov word [0x5400], ax
+2083: ; 07B92: 8bf0
+2084:     db 0x8B, 0xF0    ; mov si, ax [raw: NASM encoding differs]
+2085: ; 07B94: c606025420
+2086:     mov byte [0x5402], 0x20
+2087: ; 07B99: ebd0
+2088:     jmp short 0x7b6b
+2089: ; 07B9B: e80c25
+2090:     call 0xa0aa
+2091: ; 07B9E: 803ee35100
+2092:     cmp byte [0x51e3], 0
+2093: ; 07BA3: 7501
+2094:     jne short 0x7ba6
+2095: ; 07BA5: c3
+2096:     ret
+2097: ; 07BA6: e95197
+2098:     jmp near 0x12fa
+2099: ; 07BA9: c536f853
+2100:     lds si, [0x53f8]
+2101: ; 07BAD: e820f6
+2102:     call 0x71d0
+2103: ; 07BB0: 8b36fc53
+2104:     mov si, word [0x53fc]
+2105: ; 07BB4: e85b07
+2106:     call 0x8312
+2107: ; 07BB7: ebbd
+2108:     jmp short 0x7b76
+2109: f_017E_79B9:
+2110: ; 07BB9: 833ee25310
+2111:     cmp word [0x53e2], 0x10
+2112: ; 07BBE: 730c
+2113:     jae short 0x7bcc
+2114: ; 07BC0: 56
+2115:     push si
+2116: ; 07BC1: 8b36e053
+2117:     mov si, word [0x53e0]
+2118: ; 07BC5: 8a440f
+2119:     mov al, byte [si + 0xf]
+2120: ; 07BC8: a21400
+2121:     mov byte [0x14], al
+2122: ; 07BCB: 5e
+2123:     pop si
+2124: ; 07BCC: c3
+2125:     ret
+2126:     db 0xE8, 0xE5, 0x07, 0xB8, 0x06, 0x00, 0xE8, 0x2A, 0x06, 0xE8, 0x6E, 0x06, 0xFE, 0x06, 0x17, 0x00    ; 07BCD:
+2127:     db 0xE8, 0xF3, 0x07, 0x75, 0x1A, 0x8B, 0x36, 0xE0, 0x53    ; 07BDD:
+2128: 
+2129: ; 07BE6: 80640fbf
+2130:     and byte [si + 0xf], 0xbf
+2131: ; 07BEA: bb0200
+2132:     mov bx, 2
+2133: ; 07BED: e80d00
+2134:     call 0x7bfd
+2135: ; 07BF0: 8a4c0e
+2136:     mov cl, byte [si + 0xe]
+2137: ; 07BF3: b8feff
+2138:     mov ax, 0xfffe
+2139: ; 07BF6: d3c0
+2140:     rol ax, cl
+2141: ; 07BF8: 21060e00
+2142:     and word [0xe], ax
+2143: ; 07BFC: c3
+2144:     ret
+2145: ; 07BFD: 8beb
+2146:     db 0x8B, 0xEB    ; mov bp, bx [raw: NASM encoding differs]
+2147: ; 07BFF: 83f502
+2148:     xor bp, 2
+2149: ; 07C02: a1cf00
+2150:     mov ax, word [0xcf]
+2151: ; 07C05: 2b4208
+2152:     sub ax, word [bp + si + 8]
+2153: ; 07C08: 3d0200
+2154:     db 0x3D, 0x02, 0x00    ; cmp ax, 2 [raw: NASM encoding differs]
+2155: ; 07C0B: 7206
+2156:     jb short 0x7c13
+2157: ; 07C0D: a1cf00
+2158:     mov ax, word [0xcf]
+2159: ; 07C10: 894008
+2160:     mov word [bx + si + 8], ax
+2161: ; 07C13: c3
+2162:     ret
+2163:     db 0xB8, 0x64, 0x00, 0x2A, 0x06, 0x25, 0x00, 0xD0, 0xE8, 0xD0, 0xE8, 0x3A, 0x06, 0x34, 0x00, 0x7E    ; 07C14:
+2164:     db 0x02, 0xB4, 0x02, 0x88, 0x26, 0x1F, 0x00, 0xE8, 0x87, 0x07, 0xB8, 0x05, 0x00, 0xE8, 0xCC, 0x05    ; 07C24:
+2165:     db 0xE8, 0x10, 0x06, 0xFE, 0x06, 0x17, 0x00, 0xC6, 0x06, 0x1F, 0x00, 0x00, 0xE8, 0x90, 0x07, 0x75    ; 07C34:
+2166:     db 0x1E, 0x8B, 0x36, 0xE0, 0x53, 0x8A, 0x4C, 0x0E, 0x80, 0xF9, 0x0E, 0x74, 0x13, 0x80, 0x4C, 0x0F    ; 07C44:
+2167:     db 0x40, 0x33, 0xDB, 0xE8, 0xA3, 0xFF, 0xB8, 0x01, 0x00, 0xD3, 0xE0, 0x09, 0x06, 0x0E, 0x00    ; 07C54:
+2168: 
+2169: ; 07C63: c3
+2170:     ret
+2171:     db 0x8B, 0x36, 0x9D, 0x53, 0xE8, 0x13, 0xDF, 0xE8, 0xAA, 0xA7, 0xE8, 0xE6, 0xA8, 0xBE, 0x38, 0x10    ; 07C64:
+2172:     db 0xE8, 0xE6, 0xFB, 0xE9, 0x30, 0x24    ; 07C74:
+2173: 
+2174: ; 07C7A: 8a4c0e
+2175:     mov cl, byte [si + 0xe]
+2176: ; 07C7D: bfc310
+2177:     mov di, 0x10c3
+2178: ; 07C80: b0ff
+2179:     mov al, 0xff
+2180: ; 07C82: 380d
+2181:     cmp byte [di], cl
+2182: ; 07C84: 7408
+2183:     je short 0x7c8e
+2184: ; 07C86: 4f
+2185:     dec di
+2186: ; 07C87: 380d
+2187:     cmp byte [di], cl
+2188: ; 07C89: 75d8
+2189:     jne short 0x7c63
+2190: ; 07C8B: 864501
+2191:     xchg byte [di + 1], al
+2192: ; 07C8E: 8805
+2193:     mov byte [di], al
+2194: ; 07C90: c685592800
+2195:     mov byte [di + 0x2859], 0
+2196: ; 07C95: e97728
+2197:     jmp near 0xa50f
+2198: ; 07C98: 8a4c0e
+2199:     mov cl, byte [si + 0xe]
+2200: ; 07C9B: bfc210
+2201:     mov di, 0x10c2
+2202: ; 07C9E: 380d
+2203:     cmp byte [di], cl
+2204: ; 07CA0: 74c1
+2205:     je short 0x7c63
+2206: ; 07CA2: 803dff
+2207:     cmp byte [di], 0xff
+2208: ; 07CA5: 7421
+2209:     je short 0x7cc8
+2210: ; 07CA7: 47
+2211:     inc di
+2212: ; 07CA8: 380d
+2213:     cmp byte [di], cl
+2214: ; 07CAA: 74b7
+2215:     je short 0x7c63
+2216: ; 07CAC: 803dff
+2217:     cmp byte [di], 0xff
+2218: ; 07CAF: 7417
+2219:     je short 0x7cc8
+2220: ; 07CB1: 4f
+2221:     dec di
+2222: ; 07CB2: 51
+2223:     push cx
+2224: ; 07CB3: 8a0d
+2225:     mov cl, byte [di]
+2226: ; 07CB5: b010
+2227:     mov al, 0x10
+2228: ; 07CB7: f6e1
+2229:     mul cl
+2230: ; 07CB9: 05480f
+2231:     add ax, 0xf48
+2232: ; 07CBC: 8bf0
+2233:     db 0x8B, 0xF0    ; mov si, ax [raw: NASM encoding differs]
+2234: ; 07CBE: e825ff
+2235:     call 0x7be6
+2236: ; 07CC1: 59
+2237:     pop cx
+2238: ; 07CC2: 47
+2239:     inc di
+2240: ; 07CC3: 8a05
+2241:     mov al, byte [di]
+2242: ; 07CC5: 8845ff
+2243:     mov byte [di - 1], al
+2244: ; 07CC8: 880d
+2245:     mov byte [di], cl
+2246: ; 07CCA: c685592810
+2247:     mov byte [di + 0x2859], 0x10
+2248: ; 07CCF: e93d28
+2249:     jmp near 0xa50f
+2250: f_017E_7AD2:
+2251: ; 07CD2: ff36e253
+2252:     push word [0x53e2]
+2253: ; 07CD6: ff360254
+2254:     push word [0x5402]
+2255: ; 07CDA: c706e2531000
+2256:     mov word [0x53e2], 0x10
+2257: ; 07CE0: c606025480
+2258:     mov byte [0x5402], 0x80
+2259: ; 07CE5: 8b368ade
+2260:     mov si, word [0xde8a]
+2261: ; 07CE9: e86e05
+2262:     call 0x825a
+2263: ; 07CEC: 8f060254
+2264:     pop word [0x5402]
+2265: ; 07CF0: 8f06e253
+2266:     pop word [0x53e2]
+2267: ; 07CF4: c3
+2268:     ret
+2269: ; 07CF5: a3e253
+2270:     mov word [0x53e2], ax
+2271: ; 07CF8: b81000
+2272:     mov ax, 0x10
+2273: ; 07CFB: e81800
+2274:     call 0x7d16
+2275: ; 07CFE: c706e3330000
+2276:     mov word [0x33e3], 0
+2277: ; 07D04: c3
+2278:     ret
+2279: ; 07D05: a3e253
+2280:     mov word [0x53e2], ax
+2281: ; 07D08: 3c0e
+2282:     cmp al, 0xe
+2283: ; 07D0A: 750a
+2284:     jne short 0x7d16
+2285: ; 07D0C: 8b369d53
+2286:     mov si, word [0x539d]
+2287: ; 07D10: e83ca9
+2288:     call 0x264f
+2289: ; 07D13: b80e00
+2290:     mov ax, 0xe
+2291: ; 07D16: d1e0
+2292:     shl ax, 1
+2293: ; 07D18: d1e0
+2294:     shl ax, 1
+2295: ; 07D1A: d1e0
+2296:     shl ax, 1
+2297: ; 07D1C: 0d0400
+2298:     db 0x0D, 0x04, 0x00    ; or ax, 4 [raw: NASM encoding differs]
+2299: ; 07D1F: 8bf0
+2300:     db 0x8B, 0xF0    ; mov si, ax [raw: NASM encoding differs]
+2301: ; 07D21: d1e6
+2302:     shl si, 1
+2303: ; 07D23: 8bb47cdd
+2304:     mov si, word [si - 0x2284]
+2305: ; 07D27: e8e504
+2306:     call 0x820f
+2307: ; 07D2A: e91a05
+2308:     jmp near 0x8247
+2309: ; 07D2D: e80e05
+2310:     call 0x823e
+2311: ; 07D30: c706e2530f00
+2312:     mov word [0x53e2], 0xf
+2313: ; 07D36: c706e0533810
+2314:     mov word [0x53e0], 0x1038
+2315: ; 07D3C: e87606
+2316:     call 0x83b5
+2317: ; 07D3F: 8b36fc53
+2318:     mov si, word [0x53fc]
+2319: ; 07D43: 0bf6
+2320:     db 0x0B, 0xF6    ; or si, si [raw: NASM encoding differs]
+2321: ; 07D45: 7504
+2322:     jne short 0x7d4b
+2323: ; 07D47: 8b3670de
+2324:     mov si, word [0xde70]
+2325: ; 07D4B: c606025420
+2326:     mov byte [0x5402], 0x20
+2327: ; 07D50: e80705
+2328:     call 0x825a
+2329: ; 07D53: 8936fc53
+2330:     mov word [0x53fc], si
+2331: ; 07D57: 7306
+2332:     jae short 0x7d5f
+2333: ; 07D59: c706fc530000
+2334:     mov word [0x53fc], 0
+2335: ; 07D5F: c3
+2336:     ret
+2337:     db 0x53, 0xA3, 0xE2, 0x53, 0xE8, 0x94, 0xFB, 0xE8, 0xA5, 0x04, 0x58, 0xE8, 0x59, 0xF4, 0xEB, 0x2E    ; 07D60:
+2338:     db 0x90, 0xA3, 0xE2, 0x53, 0x3C, 0x0E, 0x75, 0x0A, 0x8B, 0x36, 0x9D, 0x53, 0xE8, 0xD0, 0xA8, 0xB8    ; 07D70:
+2339:     db 0x0E, 0x00, 0xD1, 0xE0, 0xD1, 0xE0, 0xD1, 0xE0, 0x0D, 0x07, 0x00, 0x8B, 0xF0, 0xD1, 0xE6, 0x8B    ; 07D80:
+2340:     db 0xB4, 0x7C, 0xDD, 0xE8, 0x79, 0x04, 0xC6, 0x06, 0x02, 0x54, 0x80, 0xE9, 0xBC, 0x04    ; 07D90:
+2341: 
+2342: ; 07D9E: e891c6
+2343:     call 0x4432
+2344: ; 07DA1: a1e253
+2345:     mov ax, word [0x53e2]
+2346: ; 07DA4: 3dffff
+2347:     db 0x3D, 0xFF, 0xFF    ; cmp ax, 0xffff [raw: NASM encoding differs]
+2348: ; 07DA7: 742a
+2349:     je short 0x7dd3
+2350: ; 07DA9: e84ffb
+2351:     call 0x78fb
+2352: ; 07DAC: e80a01
+2353:     call 0x7eb9
+2354: ; 07DAF: 833edc5300
+2355:     cmp word [0x53dc], 0
+2356: ; 07DB4: 7406
+2357:     je short 0x7dbc
+2358: ; 07DB6: bedb33
+2359:     mov si, 0x33db
+2360: ; 07DB9: e8141c
+2361:     call 0x99d0
+2362: ; 07DBC: 8b360754
+2363:     mov si, word [0x5407]
+2364: ; 07DC0: 0bf6
+2365:     db 0x0B, 0xF6    ; or si, si [raw: NASM encoding differs]
+2366: ; 07DC2: 7409
+2367:     je short 0x7dcd
+2368: ; 07DC4: c7064a500000
+2369:     mov word [0x504a], 0
+2370: ; 07DCA: e83e02
+2371:     call 0x800b
+2372: ; 07DCD: e86918

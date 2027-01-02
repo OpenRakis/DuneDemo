@@ -1,0 +1,374 @@
+diff --git a/wasm/DuneRepro/DuneRepro/Engine/Core/MainLoop.cs b/wasm/DuneRepro/DuneRepro/Engine/Core/MainLoop.cs
+index 6874a85..544b0a5 100644
+--- a/wasm/DuneRepro/DuneRepro/Engine/Core/MainLoop.cs
++++ b/wasm/DuneRepro/DuneRepro/Engine/Core/MainLoop.cs
+@@ -248,7 +248,7 @@ public sealed class MainLoop
+     private int _traceCount;
+     private void Trace(string msg)
+     {
+-        if (_traceCount < 3000) { _traceCount++; Console.Error.WriteLine($"[walk] {_traceCount} [+{TraceClock.Ms}ms] {msg}"); }
++        if (_traceCount < 30000) { _traceCount++; Console.Error.WriteLine($"[walk] {_traceCount} [+{TraceClock.Ms}ms] {msg}"); }
+     }
+ 
+     // Walk-exit reasons are the one trace line that must never be capped away.
+@@ -316,7 +316,7 @@ public sealed class MainLoop
+                         // 017E:077F fetch W1; 017E:0782 mov BP,AX; call 017E:93F9 — scene handler with DS juggling.
+                         ushort w1 = FetchScriptWord();
+                         _phase = $"W1(0x{w1:X4},cursor={_scriptCursor})";
+-                        Trace("W1>"); SceneHandlerHook?.Invoke(w1); Trace("W1<");
++                        Trace($"W1> w1=0x{w1:X4} cursor={_scriptCursor}"); SceneHandlerHook?.Invoke(w1); Trace($"W1< w1=0x{w1:X4}");
+ 
+                         // 017E:0787 and byte [DS:5410],0x7F; call 017E:2BEB — clear bit 7, remove scene-pump callback.
+                         _sceneStateFlags &= 0x7F;
+diff --git a/wasm/DuneRepro/DuneRepro/Engine/Runtime/DriverSeams.cs b/wasm/DuneRepro/DuneRepro/Engine/Runtime/DriverSeams.cs
+index d1236c9..b55b786 100644
+--- a/wasm/DuneRepro/DuneRepro/Engine/Runtime/DriverSeams.cs
++++ b/wasm/DuneRepro/DuneRepro/Engine/Runtime/DriverSeams.cs
+@@ -602,22 +602,38 @@ public sealed partial class SceneSystem
+     {
+         SceneSystem.HotSpot = "RefreshSceneContent7B9E";
+         CountFamily("7B9E");
++        Console.Error.WriteLine($"[bread2] 7B9E> 4232 t={Engine.Core.TraceClock.Ms}");
+         SetFlag11D3_4232();          // 7B9E: call 0x4232 — ported (SceneCascade.cs)
+-        if (Ds.W(0x53E2) == 0xFFFF) return; // 7BA1-7BA7: cmp AX,0xFFFF; je 0x7BD3 (bare ret)
++        Console.Error.WriteLine($"[bread2] 7B9E< 4232 t={Engine.Core.TraceClock.Ms}");
++        Ax = Ds.W(0x53E2);             // 7BA1: mov AX,word ptr DS:[53E2] — target loads the score into AX;
++                                        // this AX (NOT residual) is the glyph-mapping input fed to 76FB at 7BA9.
++        if (Ax == 0xFFFF) return;       // 7BA4-7BA7: cmp AX,0xFFFF; je 0x7BD3 (bare ret)
++        Console.Error.WriteLine($"[bread2] 7B9E> 76FB t={Engine.Core.TraceClock.Ms}");
+         CursorScoreUpdate76FB();       // 7BA9: call 0x76FB — ported (SceneCursor.cs)
++        Console.Error.WriteLine($"[bread2] 7B9E< 76FB t={Engine.Core.TraceClock.Ms}");
++        Console.Error.WriteLine($"[bread2] 7B9E> 7CB9 t={Engine.Core.TraceClock.Ms}");
+         CursorRefresh7CB9();       // 7BAC: call 0x7CB9 — ported (SceneCursor.cs)
++        Console.Error.WriteLine($"[bread2] 7B9E< 7CB9 t={Engine.Core.TraceClock.Ms}");
+         if (Ds.W(0x53DC) != 0)             // 7BAF: cmp word [53DC],0
+         {
+             Si = 0x33DB;                        // 7BB6: mov SI,0x33DB
++            Console.Error.WriteLine($"[bread2] 7B9E> 97D0 t={Engine.Core.TraceClock.Ms}");
+             RecordCopy97D0();           // 7BB9: call 0x97D0 — record body, SI=0x33DB
++            Console.Error.WriteLine($"[bread2] 7B9E< 97D0 t={Engine.Core.TraceClock.Ms}");
+         }
+         Si = Ds.W(0x5407);                  // 7BBC: mov SI,[5407]
+         if (Si != 0)                              // 7BC0: or SI,SI; je skip
+         {
+             Ds.W(0x504A, 0);                  // 7BC4: mov word [504A],0
++            Console.Error.WriteLine($"[bread2] 7B9E> 7E0B t={Engine.Core.TraceClock.Ms}");
+             ScoreEntry7E0B();      // 7BCA: call 0x7E0B — ported (SceneCursor.cs)
++            Console.Error.WriteLine($"[bread2] 7B9E< 7E0B t={Engine.Core.TraceClock.Ms}");
+         }
++        Console.Error.WriteLine($"[bread2] 7B9E> 9439 t={Engine.Core.TraceClock.Ms}");
+         DriverCall9439();                            // 7BCD: call 0x9439
++        Console.Error.WriteLine($"[bread2] 7B9E< 9439 t={Engine.Core.TraceClock.Ms}");
++        Console.Error.WriteLine($"[bread2] 7B9E> 9836 t={Engine.Core.TraceClock.Ms}");
+         DriverCall9836();            // 7BD0: jmp 0x9836 — tail of RefreshSceneContent7B9E
++        Console.Error.WriteLine($"[bread2] 7B9E< 9836 t={Engine.Core.TraceClock.Ms}");
+     }
+ }
+diff --git a/wasm/DuneRepro/DuneRepro/Engine/Runtime/HeapManager.cs b/wasm/DuneRepro/DuneRepro/Engine/Runtime/HeapManager.cs
+index 8414b03..8cceca2 100644
+--- a/wasm/DuneRepro/DuneRepro/Engine/Runtime/HeapManager.cs
++++ b/wasm/DuneRepro/DuneRepro/Engine/Runtime/HeapManager.cs
+@@ -139,6 +139,7 @@ public sealed class HeapManager
+ 
+     /// <summary>int-21 AH=3D open failures (BB58 retry-spin driver) + last path tried.</summary>
+     public long OpenAttempts { get; private set; }
++    private long _tmpReadFailCount;
+     public string LastOpenPath { get; private set; } = "";
+ 
+     /// <summary>Loader-family telemetry: how far into BA15/BA32/BB58 execution gets.</summary>
+@@ -422,6 +423,8 @@ public sealed class HeapManager
+         // exp-2 sequence channel: every BA15 call with the live 42A7 directory
+         // entry it will index (0 = the silent size==0 skip path).
+         SceneSystem.Hi($"load id=0x{id:X2} tableEntry=0x{DsW((ushort)((id << 1) + 0x42A7)):X4}");
++        if (_tmpLoadIdCount++ < 400 || (_tmpLoadIdCount & 0xFFFF) == 0)
++            Console.Error.WriteLine($"[tmpdiag] LoadResourceEntry #{_tmpLoadIdCount} id=0x{id:X4} dir=0x{DsW((ushort)((id << 1) + 0x42A7)):X4} t={Engine.Core.TraceClock.Ms}");
+         DsW(0x54BD, id);                       // BA15: mov [54BD],si
+         _si = (ushort)(id << 1);                 // BA19: shl si,1
+         _si = DsW((ushort)((id << 1) + 0x42A7)); // BA1B: mov si,[si+42A7] (16-bit offset wrap)
+@@ -813,6 +816,12 @@ public sealed class HeapManager
+         {
+             OpenAttempts++;
+             LastOpenPath = path;
++            if (OpenAttempts <= 5 || (OpenAttempts & 0xFFFFF) == 0)
++            {
++                Console.Error.WriteLine($"[tmpdiag] open MISS #{OpenAttempts} path='{path}'");
++                if (OpenAttempts == 1)
++                    Console.Error.WriteLine("[tmpdiag] MISS stack:\n" + Environment.StackTrace);
++            }
+             _carry = true;
+             _ax = 0;
+             return;
+@@ -844,8 +853,12 @@ public sealed class HeapManager
+     }
+ 
+     // AH=3C — create (truncate) file; ASCIIZ name at DS:DX, CX = attribute.
++    private long _tmpCreateCount;
++    private long _tmpLoadIdCount;
+     private void Int21Create()
+     {
++        _tmpCreateCount++;
++        Console.Error.WriteLine($"[tmpdiag] CREATE #{_tmpCreateCount} path='{ReadAsciizEngine(_dx)}' cx=0x{_cx:X4}");
+         int handle = _nextHandle++;
+         _files[handle] = new byte[0];
+         _ax = (ushort)handle;
+@@ -1034,6 +1047,12 @@ public sealed class HeapManager
+             _es = savedEs;                            // BB80: pop es
+             _di = savedDi;                            // BB81: pop di
+             _dx = savedDx;                            // BB82: pop dx
++            if (_carry)
++            {
++                _tmpReadFailCount++;
++                if (_tmpReadFailCount <= 5 || (_tmpReadFailCount & 0xFFFFF) == 0)
++                    Console.Error.WriteLine($"[tmpdiag] READ FAIL re-entry #{_tmpReadFailCount} cx=0x{_cx:X4} es={_es:X4} di={_di:X4} path='{LastOpenPath}'");
++            }
+             if (!_carry)                             // BB83: jb 0xBD58 (CF=1 → re-enter function)
+             {
+                 // ---- success tail (file 0xBD85) ----
+diff --git a/wasm/DuneRepro/DuneRepro/Engine/Runtime/SceneCascade.cs b/wasm/DuneRepro/DuneRepro/Engine/Runtime/SceneCascade.cs
+index 584efb7..ce1fda3 100644
+--- a/wasm/DuneRepro/DuneRepro/Engine/Runtime/SceneCascade.cs
++++ b/wasm/DuneRepro/DuneRepro/Engine/Runtime/SceneCascade.cs
+@@ -771,10 +771,11 @@ public sealed partial class SceneSystem
+                 case 0x48E2: Lcg48E2(); break;
+                 default: Seam("202E", fn); break;  // 4678: call word near [202e]
+             }
+-            Ds.W(Di, Ax);                       // 467C: stosw — same constant Ax
++            Ds.W(Di, Ax);                       // 467C: stosw — the dispatch call's return value (target stores post-call AX here)
+             Di = (ushort)(Di + 2);
+             // 467D: jmp 469E — skips the dead 467F..469D block
+             if (Di == 0x1F63) Di = 0x185B; // wrap into the table base
++            Ax = savedAx;                               // 048A8: pop ax — restore the caller's Ax EVERY iteration (the target's per-iteration push/pop pair around the dispatch call; without this the caller's `inc ax` countdown never advances)
+             Cx = (ushort)(Cx - 1);
+             if (Cx == 0) break;
+         }
+diff --git a/wasm/DuneRepro/DuneRepro/Engine/Runtime/SceneCursor.cs b/wasm/DuneRepro/DuneRepro/Engine/Runtime/SceneCursor.cs
+index ea2b00a..937b98e 100644
+--- a/wasm/DuneRepro/DuneRepro/Engine/Runtime/SceneCursor.cs
++++ b/wasm/DuneRepro/DuneRepro/Engine/Runtime/SceneCursor.cs
+@@ -44,6 +44,14 @@ namespace DuneRepro.Engine.Runtime;
+ 
+ public sealed partial class SceneSystem
+ {
++    // Live model of the target's DS register for the glyph-block window: the
++    // 76FB tail's `lds si,[5fd7]` swaps DS to the window segment value [5FD9]
++    // (oracle-observed 0x93A8/0x94AB/0x992B/0x9783 across score phases).
++    // Reads performed while DS is swapped must resolve through this page
++    // anchored at that segment - NOT through the fixed 0x0D48 engine page
++    // (`Ds`), which would silently read engine globals instead of window words.
++    private DsPage? _dsWindow;
++
+     // ------------------------------------------------------------------
+     // 017E:508B..5091 - same-window word copy (movsw x4 with ES=DS).
+     // ------------------------------------------------------------------
+@@ -190,9 +198,15 @@ public sealed partial class SceneSystem
+         ushort savedDs = Heap.DsSegment;
+         EsSeg = savedDs;         // 7938..793A: push ds; push ds; pop es - ES <- DS
+         Si = Ds.W(0x5FD7);      // 793B: lds si,[5fd7] - SI <- [DS:5FD7]
+-        Heap.DsSegment = Ds.W(0x5FD9); // 793B: lds - DS <- [DS:5FD9], the glyph block window
+-        Bx = Ds.W(Si);          // 793F: mov bx,[si] - glyph window
+-        Si = (ushort)(Si + Ds.W((ushort)(Bx + Si - 2))); // 7941: add si,[bx+si-2]
++        ushort winSeg = Ds.W(0x5FD9);
++        Heap.DsSegment = winSeg; // 793B: lds - DS <- [DS:5FD9], the glyph block window
++        // The target's DS now addresses the window; reads below resolve through
++        // a page anchored at the live segment value (real-mode segments are
++        // unaligned - never mask the base).
++        if (_dsWindow is null) _dsWindow = new DsPage(Heap.Mem, winSeg);
++        else _dsWindow.Rebase(winSeg);
++        Bx = _dsWindow.W(Si);   // 793F: mov bx,[si] - glyph window
++        Si = (ushort)(Si + _dsWindow.W((ushort)(Bx + Si - 2))); // 7941: add si,[bx+si-2]
+         Si = (ushort)(Si + 4);  // 7944: add si,4
+         Di = 0x33E9;            // 7947: mov di,0x33e9
+         // 794A..794D: movsw x4 - ES:DI <- DS:SI (source = glyph window,
+@@ -201,7 +215,7 @@ public sealed partial class SceneSystem
+         ushort[] row = new ushort[4];
+         for (int i = 0; i < 4; i++)
+         {
+-            row[i] = Ds.W(Si);
++            row[i] = _dsWindow.W(Si);
+             Si = (ushort)(Si + 2);
+         }
+         Heap.DsSegment = savedDs;
+@@ -212,11 +226,10 @@ public sealed partial class SceneSystem
+         }
+         Ax = (ushort)(Si + 2);  // 794E: mov ax,si; add ax,2
+         Ds.W(0x540B, Ax);       // 7953: mov ss:[540b],ax - SS==DS: engine window
+-        Heap.DsSegment = Ds.W(0x5FD9); // re-enter the glyph window for 7957
+-        Si = (ushort)(Si + Ds.W(Si)); // 7957: add si,[si] - glyph-window read
+-        Heap.DsSegment = savedDs;
++        Heap.DsSegment = winSeg; // re-enter the glyph window for 7957
++        Si = (ushort)(Si + _dsWindow.W(Si)); // 7957: add si,[si] - glyph-window read
++        Heap.DsSegment = savedDs;              // 795E: pop ds
+         Ds.W(0x5409, Si);       // 7959: mov ss:[5409],si - engine window
+-        // 795E: pop ds - the model's DS never left, so nothing to restore.
+     }
+ 
+     // ------------------------------------------------------------------
+@@ -403,9 +416,13 @@ public sealed partial class SceneSystem
+     {
+         SceneSystem.HotSpot = "ScoreEntry7E0B";
+         ushort savedSi = Si;         // 7E0B (file 800B): push si
++        Console.Error.WriteLine($"[bread3] 7E0B> 76F8 si={Si:X4} t={Engine.Core.TraceClock.Ms}");
+         CursorScoreUpdate76F8();     // 7E0C: call 78F8(file) -> segment 76F8
+         Si = savedSi;                // 7E0F: pop si
++        Console.Error.WriteLine($"[bread3] 7E0B< 76F8 t={Engine.Core.TraceClock.Ms}");
++        Console.Error.WriteLine($"[bread3] 7E0B> bbox si={Si:X4} t={Engine.Core.TraceClock.Ms}");
+         ComputeBbox7E10();            // fall-through (file 8010) -> segment 7E10
++        Console.Error.WriteLine($"[bread3] 7E0B< bbox t={Engine.Core.TraceClock.Ms}");
+     }
+ 
+     // ------------------------------------------------------------------
+@@ -506,8 +523,22 @@ public sealed partial class SceneSystem
+     private void ComputeBbox7E10()
+     {
+         SceneSystem.HotSpot = "ComputeBbox7E10";
++        {
++            var sb = new System.Text.StringBuilder();
++            for (int i = 0; i < 32; i++) sb.Append(BlockPage.B((ushort)(Si + i)).ToString("X2"));
++            // TEMP probe parity: dump the same window offsets the oracle probe reads
++            var w64 = new System.Text.StringBuilder();
++            for (int off = 0x6400; off < 0x6420; off++) w64.Append(BlockPage.B((ushort)off).ToString("X2"));
++            ushort w5fd7 = Ds.W(0x5FD7);
++            var wChain = new System.Text.StringBuilder();
++            for (int off = w5fd7; off < w5fd7 + 160; off++) wChain.Append(BlockPage.B((ushort)off).ToString("X2"));
++            Console.Error.WriteLine($"[bread8] ENTRY si={Si:X4} [5FD9]={Ds.W(0x5FD9):X4} w5FD7={w5fd7:X4} w5409={Ds.W(0x5409):X4} w5405={Ds.W(0x5405):X4} wChain={wChain} w64={w64} desc={sb} t={Engine.Core.TraceClock.Ms}");
++        }
++        Console.Error.WriteLine($"[bread3] bbox> runlist si={Si:X4} t={Engine.Core.TraceClock.Ms}");
+         DecodeRunListToWindow7E4E();     // 7E10: call 804E(file) -> segment 7E4E
++        Console.Error.WriteLine($"[bread3] bbox< runlist t={Engine.Core.TraceClock.Ms}");
+         ushort savedSi = Si;              // 7E13: push si
++        Console.Error.WriteLine($"[bread3] bbox branch 504A={Ds.W(0x504A):X4} 5112={Ds.W(0x5112):X4} t={Engine.Core.TraceClock.Ms}");
+         if (Ds.W(0x504A) == 0)           // 7E14..7E19: cmp word [504a],0 / jne 802C(file)
+         {
+             Si = 0x33E9;                 // 7E1B: mov si,0x33e9
+@@ -523,7 +554,9 @@ public sealed partial class SceneSystem
+         }
+         else
+         {
++            Console.Error.WriteLine($"[bread3] bbox> 7E91 t={Engine.Core.TraceClock.Ms}");
+             FindExtremeRowExtent7E91();  // 7E2C: call 8091(file) -> segment 7E91
++            Console.Error.WriteLine($"[bread3] bbox< 7E91 5E53={Ds.W(0x5E53):X4} t={Engine.Core.TraceClock.Ms}");
+             if (Ds.W(0x5E53) == 0x13F)  // 7E2F..7E35: cmp word [5e53],0x13f / je 804C(file)
+             {
+                 Si = savedSi;              // 7E4C: pop si - ALWAYS taken: 7E91 seeds [5E53]=0x13F
+@@ -531,13 +564,18 @@ public sealed partial class SceneSystem
+             }
+         }
+         // ---- Block7E37 (file 8037) - shared tail ----
++        Console.Error.WriteLine($"[bread3] bbox> tail 5E53={Ds.W(0x5E53):X4} t={Engine.Core.TraceClock.Ms}");
+         Si = 0x5E53;                     // 7E37: mov si,0x5e53
+         if (Ds.W((ushort)(Si + 6)) < 0x98) // 7E3A..7E3F: cmp word [si+6],0x98 / jb - unsigned
+         {
+             Ds.W((ushort)(Si + 6), 0x98);   // 7E41: mov word [si+6],0x98
+         }
++        Console.Error.WriteLine($"[bread3] bbox> 97AA t={Engine.Core.TraceClock.Ms}");
+         BoxTest97AA();                    // 7E46: call 99AA(file) -> segment 97AA - box test
++        Console.Error.WriteLine($"[bread3] bbox< 97AA t={Engine.Core.TraceClock.Ms}");
++        Console.Error.WriteLine($"[bread3] bbox> 7F32 t={Engine.Core.TraceClock.Ms}");
+         RenderSetRows7F32();             // 7E49: call 8132(file) -> segment 7F32 - row render
++        Console.Error.WriteLine($"[bread3] bbox< 7F32 t={Engine.Core.TraceClock.Ms}");
+         Si = savedSi;                     // 7E4C: pop si
+     }
+ 
+@@ -562,10 +600,12 @@ public sealed partial class SceneSystem
+         // window never moves, so glyph reads go through BlockPage below.
+         Di = 0x5114;                    // 7E59: mov di,0x5114 - engine destination
+         // ---- Outer (file 805C) ----
++        long watchdog = 0;
+         while (true)
+         {
+             byte b = BlockPage.B(Si);   // 7E5C: lodsb - DS:SI (glyph)
+             Si = (ushort)(Si + 1);
++            if ((++watchdog & 0xFFFFFF) == 0) Console.Error.WriteLine($"[bread4] runlist outer it={watchdog} si={Si:X4} t={Engine.Core.TraceClock.Ms}");
+             if (b == 0) break;            // 7E5D..7E61: xor ah,ah; or al,al / je 8087(file) - end
+             ushort ax;
+             if (b == 1)                   // 7E63..7E65: cmp al,1 / jne 806A(file)
+@@ -649,6 +689,7 @@ public sealed partial class SceneSystem
+         Ax = Ds.W(Si);                  // 7EBC: lodsw - DS:SI (engine)
+         Si = (ushort)(Si + 2);
+         ushort outer = Ax;              // 7EBD: mov cx,ax
++        Console.Error.WriteLine($"[bread5] cmpArrays si0={Si:X4} di0={Di:X4} outer={outer:X4} t={Engine.Core.TraceClock.Ms}");
+         ushort di0 = Di;                // 7EC0: push di - the target group base (DI never persists across outer iterations)
+         do
+         {
+@@ -753,8 +794,12 @@ public sealed partial class SceneSystem
+         Ax = Ds.W(Si);                 // 7F4B: lodsw - AX <- engine[5112]; SI -> 0x5114
+         Si = (ushort)(Si + 2);
+         ushort count = Ax;             // 7F4C: mov cx,ax - per-record loop count (ushort: n==0 -> 65536)
++        Console.Error.WriteLine($"[bread6] 7F32 count={count:X4} len={len:X4} DF={(VideoGlobals?.DirectionFlag ?? (bool?)null)} pre_n={n:X4} w51DA={Ds.W(0x51DA):X4} w52A2={Ds.W(0x52A2):X4} t={Engine.Core.TraceClock.Ms}");
++        long recN = 0;
+         do
+         {
++            recN++;
++            if (recN <= 20 || (recN & 0x1F) == 0) Console.Error.WriteLine($"[bread6] rec={recN} si={Si:X4} di={Di:X4} row={Ds.B((ushort)Si):X2} cx={Ds.W(0x5112):X4} t={Engine.Core.TraceClock.Ms}");
+             // 7F4E..7F52: row byte -> Bp (zero-extended)
+             byte row = Ds.B(Si);       // 7F4F: lodsb
+             Si = (ushort)(Si + 1);
+diff --git a/wasm/DuneRepro/DuneRepro/Engine/Runtime/SceneSystem.cs b/wasm/DuneRepro/DuneRepro/Engine/Runtime/SceneSystem.cs
+index b8118e5..68f79ce 100644
+--- a/wasm/DuneRepro/DuneRepro/Engine/Runtime/SceneSystem.cs
++++ b/wasm/DuneRepro/DuneRepro/Engine/Runtime/SceneSystem.cs
+@@ -1038,11 +1038,17 @@ public sealed partial class SceneSystem
+             // Same shape as 0A49 but WITHOUT the 09DF fetch (verified in the
+             // target: E8 27 8D follows the 0A49 jmp directly).
+             case 0x0A4C:
++                Console.Error.WriteLine($"[freeze-bread] 0A4C> DriverCall9776 t={Engine.Core.TraceClock.Ms}");
+                 DriverCall9776();
++                Console.Error.WriteLine($"[freeze-bread] 0A4C< DriverCall9776 t={Engine.Core.TraceClock.Ms}");
+                 Ax = (ushort)((Ax & 0xFF00) | 7);
+                 Dx = 0;
++                Console.Error.WriteLine($"[freeze-bread] 0A4C> AddScoreAndScroll0A2D t={Engine.Core.TraceClock.Ms}");
+                 AddScoreAndScroll0A2D();
++                Console.Error.WriteLine($"[freeze-bread] 0A4C< AddScoreAndScroll0A2D t={Engine.Core.TraceClock.Ms}");
++                Console.Error.WriteLine($"[freeze-bread] 0A4C> RefreshSceneContent7B9E t={Engine.Core.TraceClock.Ms}");
+                 RefreshSceneContent7B9E();
++                Console.Error.WriteLine($"[freeze-bread] 0A4C< RefreshSceneContent7B9E t={Engine.Core.TraceClock.Ms}");
+                 break;
+ 
+             // 017E:0A59 (W4) — call 9439; byte[5FFC]=6; call 9B88; clc; ret.
+diff --git a/wasm/DuneRepro/DuneRepro/Engine/Video/RleDecoder.cs b/wasm/DuneRepro/DuneRepro/Engine/Video/RleDecoder.cs
+index 971f615..92f2e09 100644
+--- a/wasm/DuneRepro/DuneRepro/Engine/Video/RleDecoder.cs
++++ b/wasm/DuneRepro/DuneRepro/Engine/Video/RleDecoder.cs
+@@ -38,6 +38,14 @@ public static partial class RleDecoder
+     private static long _r0cf7Rows;   // DIAG: rows the 0CF7 row loop iterated
+     private static long _r0cf7Pixels; // DIAG: pixels drawn by 0CF7
+ 
++    private static readonly long[] _wdCounters = new long[16];
++    private static void RleWatch(int id, string tag)
++    {
++        long v = ++_wdCounters[id];
++        if ((v & 0x3FFFFF) == 0)
++            Console.Error.WriteLine($"[wd] {tag} id={id} it={v} t={DuneRepro.Engine.Core.TraceClock.Ms}");
++    }
++
+     // ------------------------------------------------------------------
+     // 16-bit arithmetic (register values are always kept in 0..0xFFFF)
+     // ------------------------------------------------------------------
+@@ -1679,9 +1687,14 @@ public static partial class RleDecoder
+     {
+         int ax = 0, bx = 0, bp = 0, di0 = 0;
+ 
++        // TEMP watchdog: prove whether this grind is finite or state-corrupted.
++        long _wdRows = 0;
++        Console.Error.WriteLine($"[wd12BC] ENTER si={si:X4} di={di:X4} cx={cx:X4} dx={dx:X4} slot12BD={g.Word12BD:X4}");
++        Console.Error.Flush();
+         for (;;)
+         {
+         L_12BC_PRO:
++            if ((_wdRows++ & 0x3FF) == 0) { Console.Error.WriteLine($"[wd12BC] row={_wdRows} slot12BD={g.Word12BD:X4} si={si:X4} di={di:X4}"); Console.Error.Flush(); }
+             bp = g.Word12BD;                   // 12BC prologue: mov BP,imm16 (imm field IS slot [12BD])
+             di0 = di;                                   // 12BF 57 push DI (row-end pop restores di0)
+ 
+diff --git a/wasm/DuneRepro/DuneRepro/Engine/Video/VideoFarBridge.cs b/wasm/DuneRepro/DuneRepro/Engine/Video/VideoFarBridge.cs
+index 6ea41a6..f1825f5 100644
+--- a/wasm/DuneRepro/DuneRepro/Engine/Video/VideoFarBridge.cs
++++ b/wasm/DuneRepro/DuneRepro/Engine/Video/VideoFarBridge.cs
+@@ -236,6 +236,8 @@ public sealed class VideoFarBridge
+     {
+         DuneRepro.Engine.Runtime.SceneSystem.HotSpot = "OnRle11DE";
+         HandlerCalls++;
++        long hc = HandlerCalls;
++        if (hc <= 20 || (hc & 0x3F) == 0) Console.Error.WriteLine($"[bread7] 11DE n={hc} si={_scenes.Si:X4} di={_scenes.Di:X4} bx={_scenes.Bx:X4} cx={_scenes.Cx:X4} dx={_scenes.Dx:X4} t={DuneRepro.Engine.Core.TraceClock.Ms}");
+         DuneRepro.Engine.Runtime.EsStore.Who = "11DE";
+         RleDecoder.ClipWrap118B(_esStore, Globals, _rleSource, _scenes.Si, _scenes.Di,
+             _scenes.Bx, _scenes.Cx, _scenes.Dx, 0, 0, 0, 0);

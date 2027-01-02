@@ -1,0 +1,16 @@
+lines 16493
+view lines 13
+  [view] tick=1 runtime=null presenter=null imgSource=null
+  [view] tick=2 runtime=null presenter=null imgSource=null
+  [view] tick=3 runtime=null presenter=null imgSource=null
+  [view] tick=4 runtime=null presenter=null imgSource=null
+  [view] tick=5 runtime=null presenter=null imgSource=null
+  [view] tick=301 runtime=ok presenter=ok imgSource=set
+  [view] tick=301 bgraLen=256000 bgraMax=255 bgraNZ=64000 fbNZ=0 first=-1 last=-1
+  [view] tick=601 runtime=ok presenter=ok imgSource=set
+  [view] tick=601 bgraLen=256000 bgraMax=255 bgraNZ=209920 fbNZ=48640 first=7680 last=56319
+  [view] tick=901 runtime=ok presenter=ok imgSource=set
+  [view] tick=901 bgraLen=256000 bgraMax=255 bgraNZ=142499 fbNZ=48640 first=7680 last=56319
+  [view] tick=1201 runtime=ok presenter=ok imgSource=set
+  [view] tick=1201 bgraLen=256000 bgraMax=255 bgraNZ=140633 fbNZ=48640 first=7680 last=56319
+w1 27 [('[w1] 0x121C', 13), ('[w1] 0x97A2', 2), ('[w1] 0x081B', 1), ('[w1] 0x082A', 1), ('[w1] 0x0847', 1), ('[w1] 0x084F', 1), ('[w1] 0x940F', 1), ('[w1] 0x08BE', 1), ('[w1] 0x0913', 1), ('[w1] 0x0861', 1)]

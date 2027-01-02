@@ -1,0 +1,394 @@
+{
+ "hit_t": 6.004587173461914,
+ "cpu": {
+  "EAX": 85,
+  "EBX": 255,
+  "ECX": 0,
+  "EDX": 790,
+  "ESI": 64000,
+  "EDI": 64000,
+  "ESP": 18352,
+  "EBP": 21695,
+  "CS": 7420,
+  "DS": 12500,
+  "ES": 40960,
+  "FS": 0,
+  "GS": 0,
+  "SS": 3400,
+  "IP": 6163,
+  "CarryFlag": false,
+  "ParityFlag": true,
+  "AuxiliaryFlag": false,
+  "ZeroFlag": true,
+  "SignFlag": false,
+  "DirectionFlag": false,
+  "OverflowFlag": false,
+  "InterruptFlag": true,
+  "Cycles": 19797418803
+ },
+ "disasm": {
+  "Instructions": [
+   {
+    "Address": {
+     "Offset": 6163,
+     "Segment": 7420,
+     "Linear": 124883
+    },
+    "Bytes": "5F",
+    "Assembly": "pop DI"
+   },
+   {
+    "Address": {
+     "Offset": 6164,
+     "Segment": 7420,
+     "Linear": 124884
+    },
+    "Bytes": "5E",
+    "Assembly": "pop SI"
+   },
+   {
+    "Address": {
+     "Offset": 6165,
+     "Segment": 7420,
+     "Linear": 124885
+    },
+    "Bytes": "59",
+    "Assembly": "pop CX"
+   },
+   {
+    "Address": {
+     "Offset": 6166,
+     "Segment": 7420,
+     "Linear": 124886
+    },
+    "Bytes": "CB",
+    "Assembly": "ret far"
+   },
+   {
+    "Address": {
+     "Offset": 6167,
+     "Segment": 7420,
+     "Linear": 124887
+    },
+    "Bytes": "E899F3",
+    "Assembly": "call near 0x0BB3"
+   },
+   {
+    "Address": {
+     "Offset": 6170,
+     "Segment": 7420,
+     "Linear": 124890
+    },
+    "Bytes": "D1ED",
+    "Assembly": "shr BP,1"
+   },
+   {
+    "Address": {
+     "Offset": 6172,
+     "Segment": 7420,
+     "Linear": 124892
+    },
+    "Bytes": "7214",
+    "Assembly": "jb short 0x1832"
+   },
+   {
+    "Address": {
+     "Offset": 6174,
+     "Segment": 7420,
+     "Linear": 124894
+    },
+    "Bytes": "7426",
+    "Assembly": "je short 0x1846"
+   },
+   {
+    "Address": {
+     "Offset": 6176,
+     "Segment": 7420,
+     "Linear": 124896
+    },
+    "Bytes": "8BD7",
+    "Assembly": "mov DX,DI"
+   },
+   {
+    "Address": {
+     "Offset": 6178,
+     "Segment": 7420,
+     "Linear": 124898
+    },
+    "Bytes": "8BF2",
+    "Assembly": "mov SI,DX"
+   },
+   {
+    "Address": {
+     "Offset": 6180,
+     "Segment": 7420,
+     "Linear": 124900
+    },
+    "Bytes": "8BFE",
+    "Assembly": "mov DI,SI"
+   },
+   {
+    "Address": {
+     "Offset": 6182,
+     "Segment": 7420,
+     "Linear": 124902
+    },
+    "Bytes": "8BCD",
+    "Assembly": "mov CX,BP"
+   },
+   {
+    "Address": {
+     "Offset": 6184,
+     "Segment": 7420,
+     "Linear": 124904
+    },
+    "Bytes": "F3A5",
+    "Assembly": "rep movs word ptr ES:[DI],word ptr DS:[SI]"
+   },
+   {
+    "Address": {
+     "Offset": 6186,
+     "Segment": 7420,
+     "Linear": 124906
+    },
+    "Bytes": "81C24001",
+    "Assembly": "add DX,0x0140"
+   },
+   {
+    "Address": {
+     "Offset": 6190,
+     "Segment": 7420,
+     "Linear": 124910
+    },
+    "Bytes": "48",
+    "Assembly": "dec AX"
+   },
+   {
+    "Address": {
+     "Offset": 6191,
+     "Segment": 7420,
+     "Linear": 124911
+    },
+    "Bytes": "75F1",
+    "Assembly": "jne short 0x1822"
+   },
+   {
+    "Address": {
+     "Offset": 6193,
+     "Segment": 7420,
+     "Linear": 124913
+    },
+    "Bytes": "CB",
+    "Assembly": "ret far"
+   },
+   {
+    "Address": {
+     "Offset": 6194,
+     "Segment": 7420,
+     "Linear": 124914
+    },
+    "Bytes": "7413",
+    "Assembly": "je short 0x1847"
+   },
+   {
+    "Address": {
+     "Offset": 6196,
+     "Segment": 7420,
+     "Linear": 124916
+    },
+    "Bytes": "8BD7",
+    "Assembly": "mov DX,DI"
+   },
+   {
+    "Address": {
+     "Offset": 6198,
+     "Segment": 7420,
+     "Linear": 124918
+    },
+    "Bytes": "8BF2",
+    "Assembly": "mov SI,DX"
+   },
+   {
+    "Address": {
+     "Offset": 6200,
+     "Segment": 7420,
+     "Linear": 124920
+    },
+    "Bytes": "8BFE",
+    "Assembly": "mov DI,SI"
+   },
+   {
+    "Address": {
+     "Offset": 6202,
+     "Segment": 7420,
+     "Linear": 124922
+    },
+    "Bytes": "8BCD",
+    "Assembly": "mov CX,BP"
+   },
+   {
+    "Address": {
+     "Offset": 6204,
+     "Segment": 7420,
+     "Linear": 124924
+    },
+    "Bytes": "F3A5",
+    "Assembly": "rep movs word ptr ES:[DI],word ptr DS:[SI]"
+   },
+   {
+    "Address": {
+     "Offset": 6206,
+     "Segment": 7420,
+     "Linear": 124926
+    },
+    "Bytes": "A4",
+    "Assembly": "movs byte ptr ES:[DI],byte ptr DS:[SI]"
+   },
+   {
+    "Address": {
+     "Offset": 6207,
+     "Segment": 7420,
+     "Linear": 124927
+    },
+    "Bytes": "81C24001",
+    "Assembly": "add DX,0x0140"
+   },
+   {
+    "Address": {
+     "Offset": 6211,
+     "Segment": 7420,
+     "Linear": 124931
+    },
+    "Bytes": "48",
+    "Assembly": "dec AX"
+   },
+   {
+    "Address": {
+     "Offset": 6212,
+     "Segment": 7420,
+     "Linear": 124932
+    },
+    "Bytes": "75F0",
+    "Assembly": "jne short 0x1836"
+   },
+   {
+    "Address": {
+     "Offset": 6214,
+     "Segment": 7420,
+     "Linear": 124934
+    },
+    "Bytes": "CB",
+    "Assembly": "ret far"
+   },
+   {
+    "Address": {
+     "Offset": 6215,
+     "Segment": 7420,
+     "Linear": 124935
+    },
+    "Bytes": "8BC8",
+    "Assembly": "mov CX,AX"
+   },
+   {
+    "Address": {
+     "Offset": 6217,
+     "Segment": 7420,
+     "Linear": 124937
+    },
+    "Bytes": "8BF7",
+    "Assembly": "mov SI,DI"
+   },
+   {
+    "Address": {
+     "Offset": 6219,
+     "Segment": 7420,
+     "Linear": 124939
+    },
+    "Bytes": "A4",
+    "Assembly": "movs byte ptr ES:[DI],byte ptr DS:[SI]"
+   },
+   {
+    "Address": {
+     "Offset": 6220,
+     "Segment": 7420,
+     "Linear": 124940
+    },
+    "Bytes": "81C73F01",
+    "Assembly": "add DI,0x013F"
+   },
+   {
+    "Address": {
+     "Offset": 6224,
+     "Segment": 7420,
+     "Linear": 124944
+    },
+    "Bytes": "E2F7",
+    "Assembly": "loop 0x1849"
+   },
+   {
+    "Address": {
+     "Offset": 6226,
+     "Segment": 7420,
+     "Linear": 124946
+    },
+    "Bytes": "CB",
+    "Assembly": "ret far"
+   },
+   {
+    "Address": {
+     "Offset": 6227,
+     "Segment": 7420,
+     "Linear": 124947
+    },
+    "Bytes": "BB4000",
+    "Assembly": "mov BX,0x0040"
+   },
+   {
+    "Address": {
+     "Offset": 6230,
+     "Segment": 7420,
+     "Linear": 124950
+    },
+    "Bytes": "33D2",
+    "Assembly": "xor DX,DX"
+   },
+   {
+    "Address": {
+     "Offset": 6232,
+     "Segment": 7420,
+     "Linear": 124952
+    },
+    "Bytes": "E858F3",
+    "Assembly": "call near 0x0BB3"
+   },
+   {
+    "Address": {
+     "Offset": 6235,
+     "Segment": 7420,
+     "Linear": 124955
+    },
+    "Bytes": "8BF7",
+    "Assembly": "mov SI,DI"
+   },
+   {
+    "Address": {
+     "Offset": 6237,
+     "Segment": 7420,
+     "Linear": 124957
+    },
+    "Bytes": "B9C035",
+    "Assembly": "mov CX,0x35C0"
+   },
+   {
+    "Address": {
+     "Offset": 6240,
+     "Segment": 7420,
+     "Linear": 124960
+    },
+    "Bytes": "F3A5",
+    "Assembly": "rep movs word ptr ES:[DI],word ptr DS:[SI]"
+   }
+  ],
+  "Truncated": false
+ }
+}

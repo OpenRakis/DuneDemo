@@ -1,0 +1,97 @@
+diff --git a/wasm/DuneRepro/DuneRepro/Engine/Runtime/DriverSeams.cs b/wasm/DuneRepro/DuneRepro/Engine/Runtime/DriverSeams.cs
+index d1236c9..3035280 100644
+--- a/wasm/DuneRepro/DuneRepro/Engine/Runtime/DriverSeams.cs
++++ b/wasm/DuneRepro/DuneRepro/Engine/Runtime/DriverSeams.cs
+@@ -603,9 +603,11 @@ public sealed partial class SceneSystem
+         SceneSystem.HotSpot = "RefreshSceneContent7B9E";
+         CountFamily("7B9E");
+         SetFlag11D3_4232();          // 7B9E: call 0x4232 — ported (SceneCascade.cs)
+-        if (Ds.W(0x53E2) == 0xFFFF) return; // 7BA1-7BA7: cmp AX,0xFFFF; je 0x7BD3 (bare ret)
++        Ax = Ds.W(0x53E2);             // 7BA1: mov AX,word ptr DS:[53E2] — target loads the score into AX;
++                                        // this AX (NOT residual) is the glyph-mapping input fed to 76FB at 7BA9.
++        if (Ax == 0xFFFF) return;       // 7BA4-7BA7: cmp AX,0xFFFF; je 0x7BD3 (bare ret)
+         CursorScoreUpdate76FB();       // 7BA9: call 0x76FB — ported (SceneCursor.cs)
+-        CursorRefresh7CB9();       // 7BAC: call 0x7CB9 — ported (SceneCursor.cs)
++        CursorRefresh7CB9();            // 7BAC: call 0x7CB9 — ported (SceneCursor.cs)
+         if (Ds.W(0x53DC) != 0)             // 7BAF: cmp word [53DC],0
+         {
+             Si = 0x33DB;                        // 7BB6: mov SI,0x33DB
+diff --git a/wasm/DuneRepro/DuneRepro/Engine/Runtime/SceneCascade.cs b/wasm/DuneRepro/DuneRepro/Engine/Runtime/SceneCascade.cs
+index 584efb7..ce1fda3 100644
+--- a/wasm/DuneRepro/DuneRepro/Engine/Runtime/SceneCascade.cs
++++ b/wasm/DuneRepro/DuneRepro/Engine/Runtime/SceneCascade.cs
+@@ -771,10 +771,11 @@ public sealed partial class SceneSystem
+                 case 0x48E2: Lcg48E2(); break;
+                 default: Seam("202E", fn); break;  // 4678: call word near [202e]
+             }
+-            Ds.W(Di, Ax);                       // 467C: stosw — same constant Ax
++            Ds.W(Di, Ax);                       // 467C: stosw — the dispatch call's return value (target stores post-call AX here)
+             Di = (ushort)(Di + 2);
+             // 467D: jmp 469E — skips the dead 467F..469D block
+             if (Di == 0x1F63) Di = 0x185B; // wrap into the table base
++            Ax = savedAx;                               // 048A8: pop ax — restore the caller's Ax EVERY iteration (the target's per-iteration push/pop pair around the dispatch call; without this the caller's `inc ax` countdown never advances)
+             Cx = (ushort)(Cx - 1);
+             if (Cx == 0) break;
+         }
+diff --git a/wasm/DuneRepro/DuneRepro/Engine/Runtime/SceneCursor.cs b/wasm/DuneRepro/DuneRepro/Engine/Runtime/SceneCursor.cs
+index ea2b00a..46585df 100644
+--- a/wasm/DuneRepro/DuneRepro/Engine/Runtime/SceneCursor.cs
++++ b/wasm/DuneRepro/DuneRepro/Engine/Runtime/SceneCursor.cs
+@@ -44,6 +44,14 @@ namespace DuneRepro.Engine.Runtime;
+ 
+ public sealed partial class SceneSystem
+ {
++    // Live model of the target's DS register for the glyph-block window: the
++    // 76FB tail's `lds si,[5fd7]` swaps DS to the window segment value [5FD9]
++    // (oracle-observed 0x93A8/0x94AB/0x992B/0x9783 across score phases).
++    // Reads performed while DS is swapped must resolve through this page
++    // anchored at that segment - NOT through the fixed 0x0D48 engine page
++    // (`Ds`), which would silently read engine globals instead of window words.
++    private DsPage? _dsWindow;
++
+     // ------------------------------------------------------------------
+     // 017E:508B..5091 - same-window word copy (movsw x4 with ES=DS).
+     // ------------------------------------------------------------------
+@@ -190,9 +198,15 @@ public sealed partial class SceneSystem
+         ushort savedDs = Heap.DsSegment;
+         EsSeg = savedDs;         // 7938..793A: push ds; push ds; pop es - ES <- DS
+         Si = Ds.W(0x5FD7);      // 793B: lds si,[5fd7] - SI <- [DS:5FD7]
+-        Heap.DsSegment = Ds.W(0x5FD9); // 793B: lds - DS <- [DS:5FD9], the glyph block window
+-        Bx = Ds.W(Si);          // 793F: mov bx,[si] - glyph window
+-        Si = (ushort)(Si + Ds.W((ushort)(Bx + Si - 2))); // 7941: add si,[bx+si-2]
++        ushort winSeg = Ds.W(0x5FD9);
++        Heap.DsSegment = winSeg; // 793B: lds - DS <- [DS:5FD9], the glyph block window
++        // The target's DS now addresses the window; reads below resolve through
++        // a page anchored at the live segment value (real-mode segments are
++        // unaligned - never mask the base).
++        if (_dsWindow is null) _dsWindow = new DsPage(Heap.Mem, winSeg);
++        else _dsWindow.Rebase(winSeg);
++        Bx = _dsWindow.W(Si);   // 793F: mov bx,[si] - glyph window
++        Si = (ushort)(Si + _dsWindow.W((ushort)(Bx + Si - 2))); // 7941: add si,[bx+si-2]
+         Si = (ushort)(Si + 4);  // 7944: add si,4
+         Di = 0x33E9;            // 7947: mov di,0x33e9
+         // 794A..794D: movsw x4 - ES:DI <- DS:SI (source = glyph window,
+@@ -201,7 +215,7 @@ public sealed partial class SceneSystem
+         ushort[] row = new ushort[4];
+         for (int i = 0; i < 4; i++)
+         {
+-            row[i] = Ds.W(Si);
++            row[i] = _dsWindow.W(Si);
+             Si = (ushort)(Si + 2);
+         }
+         Heap.DsSegment = savedDs;
+@@ -212,11 +226,10 @@ public sealed partial class SceneSystem
+         }
+         Ax = (ushort)(Si + 2);  // 794E: mov ax,si; add ax,2
+         Ds.W(0x540B, Ax);       // 7953: mov ss:[540b],ax - SS==DS: engine window
+-        Heap.DsSegment = Ds.W(0x5FD9); // re-enter the glyph window for 7957
+-        Si = (ushort)(Si + Ds.W(Si)); // 7957: add si,[si] - glyph-window read
+-        Heap.DsSegment = savedDs;
++        Heap.DsSegment = winSeg; // re-enter the glyph window for 7957
++        Si = (ushort)(Si + _dsWindow.W(Si)); // 7957: add si,[si] - glyph-window read
++        Heap.DsSegment = savedDs;              // 795E: pop ds
+         Ds.W(0x5409, Si);       // 7959: mov ss:[5409],si - engine window
+-        // 795E: pop ds - the model's DS never left, so nothing to restore.
+     }
+ 
+     // ------------------------------------------------------------------

@@ -1,0 +1,71 @@
+==== 1CFC:1820 ====
+1CFC:1820  8BD7         mov DX,DI
+1CFC:1822  8BF2         mov SI,DX
+1CFC:1824  8BFE         mov DI,SI
+1CFC:1826  8BCD         mov CX,BP
+1CFC:1828  F3A5         rep movs word ptr ES:[DI],word ptr DS:[SI]
+1CFC:182A  81C24001     add DX,0x0140
+1CFC:182E  48           dec AX
+1CFC:182F  75F1         jne short 0x1822
+1CFC:1831  CB           ret far
+1CFC:1832  7413         je short 0x1847
+1CFC:1834  8BD7         mov DX,DI
+1CFC:1836  8BF2         mov SI,DX
+1CFC:1838  8BFE         mov DI,SI
+1CFC:183A  8BCD         mov CX,BP
+1CFC:183C  F3A5         rep movs word ptr ES:[DI],word ptr DS:[SI]
+1CFC:183E  A4           movs byte ptr ES:[DI],byte ptr DS:[SI]
+
+==== 1CFC:2C10 ====
+1CFC:2C10  51           push CX
+1CFC:2C11  56           push SI
+1CFC:2C12  2E03069801   add AX,word ptr CS:[0x0198]
+1CFC:2C17  8BF8         mov DI,AX
+1CFC:2C19  33C0         xor AX,AX
+1CFC:2C1B  57           push DI
+1CFC:2C1C  BA5000       mov DX,0x0050
+1CFC:2C1F  AA           stos byte ptr ES:[DI],AL
+1CFC:2C20  83C703       add DI,3
+1CFC:2C23  4A           dec DX
+1CFC:2C24  75F9         jne short 0x2C1F
+1CFC:2C26  5F           pop DI
+1CFC:2C27  81C70005     add DI,0x0500
+1CFC:2C2B  E2EE         loop 0x2C1B
+1CFC:2C2D  E8FCF4       call near 0x212C
+1CFC:2C30  5E           pop SI
+1CFC:2C31  59           pop CX
+1CFC:2C32  EBD6         jmp short 0x2C0A
+1CFC:2C34  0E           push CS
+1CFC:2C35  E86CDE       call near 0x0AA4
+
+==== 017E:9826 ====
+017E:9826  1E           push DS
+017E:9827  8E06EE5F     mov ES,word ptr DS:[0x5FEE]
+017E:982B  8E1EEC5F     mov DS,word ptr DS:[0x5FEC]
+017E:982F  36FF1E4044   call far dword ptr SS:[0x4440]
+017E:9834  1F           pop DS
+017E:9835  C3           ret near
+017E:9836  A10160       mov AX,word ptr DS:[0x6001]
+017E:9839  3D9800       cmp AX,0x0098
+017E:983C  7303         jae short 0x9841
+017E:983E  E8DF0E       call near 0xA720
+017E:9841  BE4014       mov SI,0x1440
+017E:9844  EB03         jmp short 0x9849
+017E:9846  BE535E       mov SI,0x5E53
+017E:9849  8B14         mov DX,word ptr DS:[SI]
+017E:984B  8B5C02       mov BX,word ptr DS:[SI+2]
+017E:984E  8B6C04       mov BP,word ptr DS:[SI+4]
+017E:9851  8B4406       mov AX,word ptr DS:[SI+6]
+017E:9854  803E773900   cmp byte ptr DS:[0x3977],0
+017E:9859  751C         jne short 0x9877
+017E:985B  3D8900       cmp AX,0x0089
+
+017E:4410 far slot bytes: 9F540000
+017E:4414 far slot bytes: C706A154
+017E:4450 far slot bytes: 32E4D1E0
+017E:4470 far slot bytes: 8B55028B
+017E:4484 far slot bytes: B83100BA
+017E:4494 far slot bytes: BE2643BD
+017E:4498 far slot bytes: 1000E8F3
+017E:44A8 far slot bytes: 2E8B3620
+017E:44AC far slot bytes: 342E0334

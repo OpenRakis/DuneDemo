@@ -1,0 +1,110 @@
+ M wasm/DuneRepro/DuneRepro/Engine/Runtime/DriverSeams.cs
+ M wasm/DuneRepro/DuneRepro/Engine/Runtime/SceneCascade.cs
+ M wasm/DuneRepro/DuneRepro/Engine/Runtime/SceneCursor.cs
+ M wasm/tools/capture/probe_fartable.py
+ M wasm/tools/capture/restart_oracle_py.py
+ M wasm/tools/mcpcompare/mcpcall.py
+?? _tmp_004d.txt
+?? _tmp_76fb_listing.txt
+?? _tmp_engine_diff.txt
+?? _tmp_fbw.txt
+?? _tmp_final_diff.txt
+?? _tmp_freeze.txt
+?? _tmp_gs.txt
+?? _tmp_idtrace.txt
+?? _tmp_none.txt
+?? _tmp_scdiff.txt
+?? nul
+?? wasm/tools/_tmp_harness/
+?? wasm/tools/capture/_bp_sync_analysis.txt
+?? wasm/tools/capture/_bpcatch_20AC0.jsonl
+?? wasm/tools/capture/_dacpath_out.txt
+?? wasm/tools/capture/_engine_diff.txt
+?? wasm/tools/capture/_probe_analysis.txt
+?? wasm/tools/capture/_probe_fars.py
+?? wasm/tools/capture/_space_windows.txt
+?? wasm/tools/capture/_tmp_cdp_stack.mjs
+?? wasm/tools/capture/_tmp_exact.txt
+?? wasm/tools/capture/_tmp_fbw.txt
+?? wasm/tools/capture/_tmp_inspect.py
+?? wasm/tools/capture/_tmp_mcp.py
+?? wasm/tools/capture/_tmp_nz_timeline.py
+?? wasm/tools/capture/_tmp_nzout.txt
+?? wasm/tools/capture/_tmp_oracle_shot.png
+?? wasm/tools/capture/_tmp_probe_7e10.py
+?? wasm/tools/capture/_tmp_probe_7f3c.py
+?? wasm/tools/capture/_tmp_watchdog_fix.py
+?? wasm/tools/capture/_tmp_watchdog_inject.py
+?? wasm/tools/capture/_wasmprobe_summary.txt
+?? wasm/tools/capture/analyze_bp_nz_sync.py
+?? wasm/tools/capture/analyze_console.py
+?? wasm/tools/capture/analyze_space_windows.py
+?? wasm/tools/capture/bp_exec_catch.py
+?? wasm/tools/capture/bp_multicatch.json
+?? wasm/tools/capture/bp_multicatch.py
+?? wasm/tools/capture/bp_nz_sync.py
+?? wasm/tools/capture/bp_nz_sync_hits.json
+?? wasm/tools/capture/bp_nz_sync_nz.json
+?? wasm/tools/capture/bp_stacktrace.jsonl
+?? wasm/tools/capture/bp_stacktrace.py
+?? wasm/tools/capture/bp_star_writer.json
+?? wasm/tools/capture/bp_star_writer.py
+?? wasm/tools/capture/bp_trace_writer.py
+?? wasm/tools/capture/catch_fb_writer.py
+?? wasm/tools/capture/catch_space_window.py
+?? wasm/tools/capture/console_all.mjs
+?? wasm/tools/capture/dis_18xx_22xx.txt
+?? wasm/tools/capture/dis_21xx_veneer.txt
+?? wasm/tools/capture/disasm_dacpath.py
+?? wasm/tools/capture/disasm_dump.py
+?? wasm/tools/capture/disasm_exact.py
+?? wasm/tools/capture/disasm_windows.py
+?? wasm/tools/capture/fb_monitor_bg.py
+?? wasm/tools/capture/frame_blackness.py
+?? wasm/tools/capture/harness_run11.out
+?? wasm/tools/capture/harness_run12.out
+?? wasm/tools/capture/harness_run13.out
+?? wasm/tools/capture/harness_run2.out
+?? wasm/tools/capture/harness_run3.out
+?? wasm/tools/capture/harness_run4.out
+?? wasm/tools/capture/harness_run5.out
+?? wasm/tools/capture/harness_run6.out
+?? wasm/tools/capture/harness_stacks.txt
+?? wasm/tools/capture/harness_stacks2.txt
+?? wasm/tools/capture/harness_stacks3.txt
+?? wasm/tools/capture/ip_sampler.py
+?? wasm/tools/capture/monitor_nz.py
+?? wasm/tools/capture/nz_dist.py
+?? wasm/tools/capture/probe_004d.py
+?? wasm/tools/capture/probe_dir_gate.py
+?? wasm/tools/capture/probe_freeze_analysis.py
+?? wasm/tools/capture/probe_open_sites.py
+?? wasm/tools/capture/probe_score_paths.py
+?? wasm/tools/capture/probe_space_es.py
+?? wasm/tools/capture/probe_space_window.py
+?? wasm/tools/capture/probe_veneer.py
+?? wasm/tools/capture/probe_writer.py
+?? wasm/tools/capture/sample_window_stack.py
+?? wasm/tools/capture/snap_1.txt
+?? wasm/tools/capture/snap_2.txt
+?? wasm/tools/capture/snap_3.txt
+?? wasm/tools/capture/snap_4.txt
+?? wasm/tools/capture/snap_5.txt
+?? wasm/tools/capture/snap_run11.txt
+?? wasm/tools/capture/stacks_run10.txt
+?? wasm/tools/capture/test_mcp.py
+?? wasm/tools/capture/timeline_monitor.py
+?? wasm/tools/capture/trace_ids_writebp.py
+bf938f9 chore: commit js and python wasm capture tools
+e30b4dc chore: commit C# generated code
+bbfa535 fix: ported demo scroll window
+f97337a chore: agent journal
+7778c98 chore: relevant skills to finish dune demo port
+warning: in the working copy of 'wasm/tools/capture/probe_fartable.py', LF will be replaced by CRLF the next time Git touches it
+ .../DuneRepro/Engine/Runtime/DriverSeams.cs        |   6 +-
+ .../DuneRepro/Engine/Runtime/SceneCascade.cs       |   3 +-
+ .../DuneRepro/Engine/Runtime/SceneCursor.cs        |  29 ++++--
+ wasm/tools/capture/probe_fartable.py               | 108 ++++++---------------
+ wasm/tools/capture/restart_oracle_py.py            |   1 +
+ wasm/tools/mcpcompare/mcpcall.py                   |   6 +-
+ 6 files changed, 60 insertions(+), 93 deletions(-)

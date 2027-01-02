@@ -1,0 +1,24 @@
+space (2906) bands: [(49.4, 59.9), (279.0, 289.4), (511.7, 519.6), (742.2, 752.5)]
+gradient (48640) bands: [(79.5, 148.3), (169.2, 214.0), (309.4, 378.2), (399.1, 446.4), (539.9, 611.3), (629.6, 677.3), (772.2, 841.0), (861.7, 898.5)]
+
+writer sites classified by nz context:
+  0x1cfc:0x2bb7: space=0 gradient=608 other=0
+  0x1cfc:0x1822: space=33 gradient=58 other=210
+  0x017e:0x9834: space=11 gradient=89 other=48
+  0x1cfc:0x2ea1: space=0 gradient=0 other=143
+  0x1cfc:0x2f12: space=0 gradient=64 other=0
+  0x017e:0x946e: space=4 gradient=43 other=16
+  0x1cfc:0x2ee4: space=0 gradient=3 other=53
+  0x1cfc:0x2215: space=6 gradient=13 other=22
+  0x1cfc:0x2c1f: space=0 gradient=26 other=0
+  0x1cfc:0x2c51: space=0 gradient=26 other=0
+  0x1cfc:0x39f4: space=0 gradient=4 other=4
+  0x1cfc:0x3a38: space=0 gradient=4 other=4
+  0x1cfc:0x3a69: space=0 gradient=4 other=4
+  0x1cfc:0x3aa4: space=0 gradient=4 other=4
+  0x1cfc:0x3ac1: space=0 gradient=4 other=4
+  0x1cfc:0x3b17: space=0 gradient=4 other=4
+  0x1cfc:0x2284: space=0 gradient=0 other=4
+  0x1cfc:0x31ac: space=0 gradient=0 other=4
+  0x1cfc:0x3b3e: space=0 gradient=0 other=4
+  0x1cfc:0x2bcb: space=0 gradient=4 other=0

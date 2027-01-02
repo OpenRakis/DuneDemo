@@ -1,0 +1,109 @@
+Thread (0x4D8C):
+  [Native Frames]
+  System.Private.CoreLib.il!System.Threading.WaitHandle.WaitForMultipleObjectsIgnoringSyncContext(int*,int32,bool,int32,bool)
+  System.Private.CoreLib.il!System.Threading.WaitHandle.WaitOneNoCheck(int32,bool,class System.Object,value class WaitHandleWaitSourceMap)
+  System.Private.CoreLib.il!System.Threading.Condition.Wait(int32,class System.Object)
+  System.Private.CoreLib.il!System.Threading.ManualResetEventSlim.Wait(int32,value class System.Threading.CancellationToken)
+  System.Private.CoreLib.il!System.Threading.Tasks.Task.SpinThenBlockingWait(int32,value class System.Threading.CancellationToken)
+  System.Private.CoreLib.il!System.Threading.Tasks.Task.InternalWaitCore(int32,value class System.Threading.CancellationToken)
+  System.Private.CoreLib.il!System.Threading.Tasks.Task.InternalWait(int32,value class System.Threading.CancellationToken)
+  System.Private.CoreLib.il!System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(class System.Threading.Tasks.Task,value class System.Threading.Tasks.ConfigureAwaitOptions)
+  Harness!Program.<Main>(class System.String[])
+  System.Private.CoreLib.il!System.Environment.CallEntryPoint(int,class System.String[]*,int32*,bool,class System.Exception*)
+
+Thread (0x2F98):
+  [Native Frames]
+  System.Private.CoreLib.il!System.Threading.PortableThreadPool+IOCompletionPoller.Poll()
+  System.Private.CoreLib.il!System.Threading.Thread.StartCallback(class System.Threading.Thread*)
+
+Thread (0x99B8):
+  [Native Frames]
+  System.Private.CoreLib.il!System.Threading.PortableThreadPool+IOCompletionPoller.Poll()
+  System.Private.CoreLib.il!System.Threading.Thread.StartCallback(class System.Threading.Thread*)
+
+Thread (0x619C):
+  [Native Frames]
+  System.Private.CoreLib.il!System.Threading.WaitHandle.WaitForMultipleObjectsIgnoringSyncContext(int*,int32,bool,int32,bool)
+  System.Private.CoreLib.il!System.Threading.WaitHandle.WaitOneNoCheck(int32,bool,class System.Object,value class WaitHandleWaitSourceMap)
+  System.Private.CoreLib.il!System.Threading.Condition.Wait(int32,class System.Object)
+  System.Private.CoreLib.il!System.Threading.ManualResetEventSlim.Wait(int32,value class System.Threading.CancellationToken)
+  System.Private.CoreLib.il!System.Threading.ManualResetEventSlim.Wait()
+  Harness!Program+<<Main>$>d__0.MoveNext()
+  System.Private.CoreLib.il!System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[System.Threading.Tasks.VoidTaskResult,Program+<<Main>$>d__0].ExecutionContextCallback(class System.Object)
+  System.Private.CoreLib.il!System.Threading.ExecutionContext.RunInternal(class System.Threading.ExecutionContext,class System.Threading.ContextCallback,class System.Object)
+  System.Private.CoreLib.il!System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[System.Threading.Tasks.VoidTaskResult,Program+<<Main>$>d__0].MoveNext(class System.Threading.Thread,value class Flags)
+  System.Private.CoreLib.il!System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[System.Threading.Tasks.VoidTaskResult,Program+<<Main>$>d__0].MoveNext(class System.Threading.Thread)
+  System.Private.CoreLib.il!System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[System.Threading.Tasks.VoidTaskResult,Program+<<Main>$>d__0].MoveNext()
+  System.Private.CoreLib.il!System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction(class System.Runtime.CompilerServices.IAsyncStateMachineBox,bool)
+  System.Private.CoreLib.il!System.Threading.Tasks.Task.RunContinuations(class System.Object)
+  System.Private.CoreLib.il!System.Threading.Tasks.Task`1[System.Threading.Tasks.VoidTaskResult].TrySetResult(!0)
+  System.Private.CoreLib.il!System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[System.Threading.Tasks.VoidTaskResult].SetExistingTaskResult(class System.Threading.Tasks.Task`1<!0>,!0)
+  DuneRepro!DuneRepro.Engine.Resources.AssetStore+<LoadAsync>d__16.MoveNext()
+  System.Private.CoreLib.il!System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[System.Threading.Tasks.VoidTaskResult,DuneRepro.Engine.Resources.AssetStore+<LoadAsync>d__16].ExecutionContextCallback(class System.Object)
+  System.Private.CoreLib.il!System.Threading.ExecutionContext.RunInternal(class System.Threading.ExecutionContext,class System.Threading.ContextCallback,class System.Object)
+  System.Private.CoreLib.il!System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[System.Threading.Tasks.VoidTaskResult,DuneRepro.Engine.Resources.AssetStore+<LoadAsync>d__16].MoveNext(class System.Threading.Thread,value class Flags)
+  System.Private.CoreLib.il!System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[System.Threading.Tasks.VoidTaskResult,DuneRepro.Engine.Resources.AssetStore+<LoadAsync>d__16].MoveNext(class System.Threading.Thread)
+  System.Private.CoreLib.il!System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[System.Threading.Tasks.VoidTaskResult,DuneRepro.Engine.Resources.AssetStore+<LoadAsync>d__16].MoveNext()
+  System.Private.CoreLib.il!System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction(class System.Runtime.CompilerServices.IAsyncStateMachineBox,bool)
+  System.Private.CoreLib.il!System.Threading.Tasks.Task.RunContinuations(class System.Object)
+  System.Private.CoreLib.il!System.Threading.Tasks.Task`1[System.__Canon].TrySetResult(!0)
+  System.Private.CoreLib.il!System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[System.__Canon].SetExistingTaskResult(class System.Threading.Tasks.Task`1<!0>,!0)
+  DuneRepro!DuneRepro.Engine.Resources.AssetStore+<LoadOneAsync>d__17.MoveNext()
+  System.Private.CoreLib.il!System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[System.__Canon,DuneRepro.Engine.Resources.AssetStore+<LoadOneAsync>d__17].ExecutionContextCallback(class System.Object)
+  System.Private.CoreLib.il!System.Threading.ExecutionContext.RunInternal(class System.Threading.ExecutionContext,class System.Threading.ContextCallback,class System.Object)
+  System.Private.CoreLib.il!System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[System.__Canon,DuneRepro.Engine.Resources.AssetStore+<LoadOneAsync>d__17].MoveNext(class System.Threading.Thread,value class Flags)
+  System.Private.CoreLib.il!System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[System.__Canon,DuneRepro.Engine.Resources.AssetStore+<LoadOneAsync>d__17].MoveNext(class System.Threading.Thread)
+  System.Private.CoreLib.il!System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[System.__Canon,DuneRepro.Engine.Resources.AssetStore+<LoadOneAsync>d__17].MoveNext()
+  System.Private.CoreLib.il!System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction(class System.Runtime.CompilerServices.IAsyncStateMachineBox,bool)
+  System.Private.CoreLib.il!System.Threading.Tasks.Task.RunContinuations(class System.Object)
+  System.Private.CoreLib.il!System.Threading.Tasks.Task`1[System.__Canon].TrySetResult(!0)
+  System.Private.CoreLib.il!System.Runtime.CompilerServices.AsyncHelpers+RuntimeAsyncTask`1[System.__Canon].DispatchContinuations()
+  System.Private.CoreLib.il!System.Threading.ThreadPoolWorkQueue.Dispatch()
+  System.Private.CoreLib.il!System.Threading.PortableThreadPool+WorkerThread.WorkerDoWork(class System.Threading.PortableThreadPool)
+  System.Private.CoreLib.il!System.Threading.PortableThreadPool+WorkerThread.WorkerThreadStart()
+  System.Private.CoreLib.il!System.Threading.Thread.StartCallback(class System.Threading.Thread*)
+
+Thread (0xB870):
+  [Native Frames]
+  System.Private.CoreLib.il!System.Threading.WaitHandle.WaitForMultipleObjectsIgnoringSyncContext(int*,int32,bool,int32,bool)
+  System.Private.CoreLib.il!System.Threading.WaitHandle.WaitOneNoCheck(int32,bool,class System.Object,value class WaitHandleWaitSourceMap)
+  System.Private.CoreLib.il!System.Threading.PortableThreadPool+GateThread.GateThreadStart()
+  System.Private.CoreLib.il!System.Threading.Thread.StartCallback(class System.Threading.Thread*)
+
+Thread (0x1DF0):
+  [Native Frames]
+  System.Private.CoreLib.il!System.Threading.Thread.Sleep(int32)
+  Harness!Program+<>c__DisplayClass0_0.<<Main>$>b__0()
+  System.Private.CoreLib.il!System.Threading.Thread.StartCallback(class System.Threading.Thread*)
+
+Thread (0x9BA0):
+  [Native Frames]
+  System.Private.CoreLib.il!System.Threading.Thread.Sleep(int32)
+  Harness!Program+<>c__DisplayClass0_0.<<Main>$>b__1()
+  System.Private.CoreLib.il!System.Threading.Thread.StartCallback(class System.Threading.Thread*)
+
+Thread (0x4A58):
+  [Native Frames]
+  System.Private.CoreLib.il!System.Threading.Thread.Sleep(int32)
+  DuneRepro!DuneRepro.Engine.Core.DemoClock.RunLoop()
+  System.Private.CoreLib.il!System.Threading.Thread.StartCallback(class System.Threading.Thread*)
+
+Thread (0x2ED0):
+  CPU_TIME
+  System.Private.CoreLib.il!System.Number.<FormatInt32>g__FormatInt32Slow|421_0(int32,int32,class System.String,class System.IFormatProvider)
+  DuneRepro!DuneRepro.Engine.Runtime.EsStore.RecordEsHeap(class System.String,int32,int32)
+  DuneRepro!DuneRepro.Engine.Video.RleDecoder.Rle12BC(class DuneRepro.Engine.Runtime.EsStore,class DuneRepro.Engine.Video.CsGlobals,class DuneRepro.Engine.Runtime.MemSource,int32,int32,int32,int32)
+  DuneRepro!DuneRepro.Engine.Video.RleDecoder.ClipWrap118B(class DuneRepro.Engine.Runtime.EsStore,class DuneRepro.Engine.Video.CsGlobals,class DuneRepro.Engine.Runtime.MemSource,int32,int32,int32,int32,int32,int32,int32,int32,int32)
+  DuneRepro!DuneRepro.Engine.Video.VideoFarBridge.OnRle11DE()
+  DuneRepro!DuneRepro.Engine.Runtime.SceneSystem.RenderSetRows7F32()
+  DuneRepro!DuneRepro.Engine.Runtime.SceneSystem.ComputeBbox7E10()
+  DuneRepro!DuneRepro.Engine.Runtime.SceneSystem.ScoreEntry7E0B()
+  DuneRepro!DuneRepro.Engine.Runtime.SceneSystem.RefreshSceneContent7B9E()
+  DuneRepro!DuneRepro.Engine.Runtime.SceneSystem.DispatchSceneHandler(unsigned int16)
+  DuneRepro!DuneRepro.Engine.Runtime.SceneSystem.Dispatch93F9(unsigned int16)
+  DuneRepro!DuneRepro.Engine.Runtime.DemoRuntime.DispatchSceneHandler(unsigned int16)
+  DuneRepro!DuneRepro.Engine.Core.MainLoop.WalkScript()
+  DuneRepro!DuneRepro.Engine.Core.MainLoop.RunIteration()
+  DuneRepro!DuneRepro.Engine.Runtime.DemoRuntime.LoopThread()
+  System.Private.CoreLib.il!System.Threading.Thread.StartCallback(class System.Threading.Thread*)
+

@@ -1,0 +1,195 @@
+=== 1CFC:21A0 ===
+1CFC:21A0  262EC70666230800     mov word ptr CS:[0x2366],8
+1CFC:21A8  2EC70668230100       mov word ptr CS:[0x2368],1
+1CFC:21AF  2E8936EF20           mov word ptr CS:[0x20EF],SI
+1CFC:21B4  2E8C1EF120           mov word ptr CS:[0x20F1],DS
+1CFC:21B9  2E8C06F320           mov word ptr CS:[0x20F3],ES
+1CFC:21BE  B99800               mov CX,0x0098
+1CFC:21C1  25FE00               and AX,0x00FE
+1CFC:21C4  3D3E00               cmp AX,0x003E
+1CFC:21C7  7205                 jb short 0x21CE
+1CFC:21C9  2D3E00               sub AX,0x003E
+1CFC:21CC  EBF6                 jmp short 0x21C4
+1CFC:21CE  8BD8                 mov BX,AX
+1CFC:21D0  2EFFA76321           jmp near word ptr CS:[BX+0x2163]
+1CFC:21D5  55                   push BP
+1CFC:21D6  00803E96             add byte ptr DS:[BX+SI-27074],AL
+1CFC:21DA  0100                 add word ptr DS:[BX+SI],AX
+1CFC:21DC  7503                 jne short 0x21E1
+1CFC:21DE  E84BFF               call near 0x212C
+1CFC:21E1  C3                   ret near
+1CFC:21E2  E839E8               call near 0x0A1E
+1CFC:21E5  33C0                 xor AX,AX
+1CFC:21E7  BFB301               mov DI,0x01B3
+1CFC:21EA  B90101               mov CX,0x0101
+1CFC:21ED  F3AA                 rep stos byte ptr ES:[DI],AL
+1CFC:21EF  BFB405               mov DI,0x05B4
+1CFC:21F2  8BD7                 mov DX,DI
+1CFC:21F4  B98001               mov CX,0x0180
+1CFC:21F7  F3AB                 rep stos word ptr ES:[DI],AX
+1CFC:21F9  33DB                 xor BX,BX
+1CFC:21FB  B90001               mov CX,0x0100
+1CFC:21FE  E8FFE8               call near 0x0B00
+1CFC:2201  B96000               mov CX,0x0060
+1CFC:2204  BA4001               mov DX,0x0140
+1CFC:2207  2E8E1EF120           mov DS,word ptr CS:[0x20F1]
+1CFC:220C  2E8E06F320           mov ES,word ptr CS:[0x20F3]
+1CFC:2211  0E                   push CS
+1CFC:2212  E8F2F5               call near 0x1807
+1CFC:2215  0E                   push CS
+1CFC:2216  0E                   push CS
+1CFC:2217  1F                   pop DS
+1CFC:2218  07                   pop ES
+1CFC:2219  33DB                 xor BX,BX
+1CFC:221B  53                   push BX
+1CFC:221C  51                   push CX
+1CFC:221D  52                   push DX
+1CFC:221E  FF7600               push word ptr SS:[BP]
+1CFC:2221  BFB405               mov DI,0x05B4
+1CFC:2224  03FB                 add DI,BX
+1CFC:2226  8DB500FD             lea SI,DI-768
+1CFC:222A  53                   push BX
+1CFC:222B  51                   push CX
+1CFC:222C  57                   push DI
+1CFC:222D  AC                   lods AL,byte ptr DS:[SI]
+1CFC:222E  2A05                 sub AL,byte ptr DS:[DI]
+1CFC:2230  7418                 je short 0x224A
+1CFC:2232  8AD8                 mov BL,AL
+1CFC:2234  32E4                 xor AH,AH
+1CFC:2236  F6F6                 div DH
+1CFC:2238  86C4                 xchg AL,AH
+1CFC:223A  FEC4                 inc AH
+1CFC:223C  0AC0                 or AL,AL
+1CFC:223E  7504                 jne short 0x2244
+1CFC:2240  FECC                 dec AH
+1CFC:2242  8AC6                 mov AL,DH
+=== 1CFC:0100 ===
+1CFC:0100  E92908               jmp near 0x092C
+1CFC:0103  E99908               jmp near 0x099F
+1CFC:0106  E99F08               jmp near 0x09A8
+1CFC:0109  E96314               jmp near 0x156F
+1CFC:010C  E91815               jmp near 0x1627
+1CFC:010F  E9B70C               jmp near 0x0DC9
+1CFC:0112  E9C910               jmp near 0x11DE
+1CFC:0115  E94B17               jmp near 0x1863
+1CFC:0118  E9C315               jmp near 0x16DE
+1CFC:011B  E94215               jmp near 0x1660
+1CFC:011E  E94115               jmp near 0x1662
+1CFC:0121  E9E316               jmp near 0x1807
+1CFC:0124  E9F016               jmp near 0x1817
+1CFC:0127  E9DD16               jmp near 0x1807
+1CFC:012A  E9EA16               jmp near 0x1817
+1CFC:012D  E9D716               jmp near 0x1807
+1CFC:0130  E9E416               jmp near 0x1817
+1CFC:0133  E91D17               jmp near 0x1853
+1CFC:0136  E91A17               jmp near 0x1853
+1CFC:0139  E9B215               jmp near 0x16EE
+1CFC:013C  CB                   ret far
+1CFC:013D  CB                   ret far
+1CFC:013E  CB                   ret far
+1CFC:013F  E98E0A               jmp near 0x0BD0
+1CFC:0142  E9141F               jmp near 0x2059
+1CFC:0145  E9DC17               jmp near 0x1924
+1CFC:0148  E92A18               jmp near 0x1975
+1CFC:014B  E96617               jmp near 0x18B4
+1CFC:014E  E99317               jmp near 0x18E4
+1CFC:0151  E94D20               jmp near 0x21A1
+1CFC:0154  E9DB07               jmp near 0x0932
+1CFC:0157  E9601A               jmp near 0x1BBA
+1CFC:015A  E97D30               jmp near 0x31DA
+1CFC:015D  E95015               jmp near 0x16B0
+1CFC:0160  E94109               jmp near 0x0AA4
+1CFC:0163  E9430A               jmp near 0x0BA9
+1CFC:0166  CB                   ret far
+1CFC:0167  CB                   ret far
+1CFC:0168  CB                   ret far
+1CFC:0169  E9B50B               jmp near 0x0D21
+1CFC:016C  E93F38               jmp near 0x39AE
+1CFC:016F  E96738               jmp near 0x39D9
+1CFC:0172  E99108               jmp near 0x0A06
+1CFC:0175  E9F708               jmp near 0x0A6F
+1CFC:0178  E9C108               jmp near 0x0A3C
+1CFC:017B  E9B008               jmp near 0x0A2E
+1CFC:017E  E91C1F               jmp near 0x209D
+1CFC:0181  0000                 add byte ptr DS:[BX+SI],AL
+1CFC:0183  0000                 add byte ptr DS:[BX+SI],AL
+1CFC:0185  0000                 add byte ptr DS:[BX+SI],AL
+1CFC:0187  0000                 add byte ptr DS:[BX+SI],AL
+1CFC:0189  0000                 add byte ptr DS:[BX+SI],AL
+1CFC:018B  3F                   aas
+1CFC:018C  014600               add word ptr SS:[BP],AX
+1CFC:018F  FFFF                 invalid
+1CFC:0191  860F                 xchg CL,byte ptr DS:[BX]
+1CFC:0193  0FDA                 invalid
+1CFC:0195  03FF                 add DI,DI
+1CFC:0197  0800                 or byte ptr DS:[BX+SI],AL
+1CFC:0199  1E                   push DS
+1CFC:019A  0000                 add byte ptr DS:[BX+SI],AL
+1CFC:019C  0000                 add byte ptr DS:[BX+SI],AL
+1CFC:019E  0000                 add byte ptr DS:[BX+SI],AL
+1CFC:01A0  0000                 add byte ptr DS:[BX+SI],AL
+=== 1CFC:20E0 ===
+1CFC:20E0  028AC4AA             add CL,byte ptr SS:[BP+SI-21820]
+1CFC:20E4  59                   pop CX
+1CFC:20E5  E85DFF               call near 0x2045
+1CFC:20E8  5F                   pop DI
+1CFC:20E9  5E                   pop SI
+1CFC:20EA  5A                   pop DX
+1CFC:20EB  59                   pop CX
+1CFC:20EC  58                   pop AX
+1CFC:20ED  40                   inc AX
+1CFC:20EE  C3                   ret near
+1CFC:20EF  3421                 xor AL,0x21
+1CFC:20F1  D430                 aam
+1CFC:20F3  00A09900             add byte ptr DS:[BX+SI+0x0099],AH
+1CFC:20F7  2E803E960100         cmp byte ptr CS:[0x0196],0
+1CFC:20FD  741F                 je short 0x211E
+1CFC:20FF  8B4600               mov AX,word ptr SS:[BP]
+1CFC:2102  2BC3                 sub AX,BX
+1CFC:2104  3D0500               cmp AX,5
+1CFC:2107  72F6                 jb short 0x20FF
+1CFC:2109  52                   push DX
+1CFC:210A  2E8B169401           mov DX,word ptr CS:[0x0194]
+1CFC:210F  EC                   in AL,DX
+1CFC:2110  2408                 and AL,8
+1CFC:2112  2E3A069701           cmp AL,byte ptr CS:[0x0197]
+1CFC:2117  75F6                 jne short 0x210F
+1CFC:2119  5A                   pop DX
+1CFC:211A  8B5E00               mov BX,word ptr SS:[BP]
+1CFC:211D  C3                   ret near
+1CFC:211E  8B4600               mov AX,word ptr SS:[BP]
+1CFC:2121  2BC3                 sub AX,BX
+1CFC:2123  3D0600               cmp AX,6
+1CFC:2126  72F6                 jb short 0x211E
+1CFC:2128  8B5E00               mov BX,word ptr SS:[BP]
+1CFC:212B  C3                   ret near
+1CFC:212C  2E803E960100         cmp byte ptr CS:[0x0196],0
+1CFC:2132  75D5                 jne short 0x2109
+1CFC:2134  8B4600               mov AX,word ptr SS:[BP]
+1CFC:2137  2BC3                 sub AX,BX
+1CFC:2139  3D0300               cmp AX,3
+1CFC:213C  72F6                 jb short 0x2134
+1CFC:213E  8B5E00               mov BX,word ptr SS:[BP]
+1CFC:2141  C3                   ret near
+1CFC:2142  2EA1EF20             mov AX,word ptr CS:[0x20EF]
+1CFC:2146  2E8706F120           xchg AX,word ptr CS:[0x20F1]
+1CFC:214B  2EA3EF20             mov word ptr CS:[0x20EF],AX
+1CFC:214F  C3                   ret near
+1CFC:2150  1E                   push DS
+1CFC:2151  06                   push ES
+1CFC:2152  2E8E1EF320           mov DS,word ptr CS:[0x20F3]
+1CFC:2157  2E8E06EF20           mov ES,word ptr CS:[0x20EF]
+1CFC:215C  0E                   push CS
+1CFC:215D  E8A7F6               call near 0x1807
+1CFC:2160  07                   pop ES
+1CFC:2161  1F                   pop DS
+1CFC:2162  C3                   ret near
+1CFC:2163  682AAA               push 0xAA2A
+1CFC:2166  261431               adc AL,0x31
+1CFC:2169  90                   nop
+1CFC:216A  2D5726               sub AX,0x2657
+1CFC:216D  B82535               mov AX,0x3525
+1CFC:2170  27                   daa
+1CFC:2171  352700               xor AX,0x0027
+1CFC:2174  2C98                 sub AL,0x98
+1CFC:2176  230C                 and CX,word ptr DS:[SI]

@@ -1,0 +1,70 @@
+hits: 1540 nz: 309
+hit time span: 0.0 -> 898.8
+nz time span: 0.1 -> 898.5
+
+writer sites (cs:ip count, first/last t, es/ds during hit, asm head):
+  0x1cfc:0x2bb7 n=608 t=[80.9,790.6] es={40960: 608} ds={12500: 608}
+      asm: mov CX,DX | sub CX,DI | je short 0x2BCB | mov DS,word ptr CS:[0x20F1] | mov SI,word ptr CS:[0x0198] 
+  0x1cfc:0x1822 n=301 t=[0.0,898.8] es={40960: 301} ds={12500: 301}
+      asm: mov SI,DX | mov DI,SI | mov CX,BP | rep movs word ptr ES:[DI],word ptr DS:[SI] | add DX,0x0140 | dec
+  0x017e:0x9834 n=148 t=[21.2,891.6] es={40960: 148} ds={12500: 148}
+      asm: pop DS | ret near | mov AX,word ptr DS:[0x6001] | cmp AX,0x0098 | jae short 0x9841 | call near 0xA72
+  0x1cfc:0x2ea1 n=143 t=[72.0,768.5] es={40960: 143} ds={12500: 143}
+      asm: stos word ptr ES:[DI],AX | stos word ptr ES:[DI],AX | stos word ptr ES:[DI],AX | stos word ptr ES:[D
+  0x1cfc:0x2f12 n=64 t=[77.6,771.9] es={40960: 64} ds={12500: 64}
+      asm: lods AL,byte ptr DS:[SI] | inc SI | mov AH,AL | mov word ptr ES:[DI+0x0140],AX | stos word ptr ES:[D
+  0x017e:0x946e n=63 t=[22.4,887.7] es={40960: 63} ds={12500: 63}
+      asm: pop DS | call near 0x9826 | call far dword ptr DS:[0x4484] | mov byte ptr DS:[0x60AF],0 | ret near |
+  0x1cfc:0x2ee4 n=56 t=[76.0,770.1] es={40960: 56} ds={12500: 56}
+      asm: stos word ptr ES:[DI],AX | stos word ptr ES:[DI],AX | add DI,0x013C | dec DX | jne short 0x2EE4 | su
+  0x1cfc:0x2215 n=41 t=[20.0,814.0] es={40960: 41} ds={12500: 41}
+      asm: push CS | push CS | pop DS | pop ES | xor BX,BX | push BX
+  0x1cfc:0x2c1f n=26 t=[168.0,891.0] es={40960: 26} ds={12500: 26}
+      asm: stos byte ptr ES:[DI],AL | add DI,3 | dec DX | jne short 0x2C1F | pop DI | add DI,0x0500
+  0x1cfc:0x2c51 n=26 t=[168.4,891.3] es={40960: 26} ds={12500: 26}
+      asm: mov SI,DI | movs byte ptr ES:[DI],byte ptr DS:[SI] | add DI,3 | dec DX | jne short 0x2C51 | pop DI
+  0x1cfc:0x39f4 n=8 t=[69.9,825.0] es={40960: 8} ds={12500: 8}
+      asm: lods AL,byte ptr DS:[SI] | mov AH,AL | stos word ptr ES:[DI],AX | movs word ptr ES:[DI],word ptr DS:
+  0x1cfc:0x3a38 n=8 t=[70.3,824.9] es={40960: 8} ds={12500: 8}
+      asm: lods AL,byte ptr DS:[SI] | mov AH,AL | stos word ptr ES:[DI],AX | movs word ptr ES:[DI],word ptr DS:
+  0x1cfc:0x3a69 n=8 t=[70.6,824.8] es={40960: 8} ds={12500: 8}
+      asm: lods AL,byte ptr DS:[SI] | mov AH,AL | stos word ptr ES:[DI],AX | movs byte ptr ES:[DI],byte ptr DS:
+  0x1cfc:0x3aa4 n=8 t=[70.9,824.7] es={40960: 8} ds={12500: 8}
+      asm: lods AL,byte ptr DS:[SI] | mov AH,AL | mov word ptr ES:[DI+0x0140],AX | stos word ptr ES:[DI],AX | l
+  0x1cfc:0x3ac1 n=8 t=[71.3,824.6] es={40960: 8} ds={12500: 8}
+      asm: lods AL,byte ptr DS:[SI] | mov AH,AL | stos word ptr ES:[DI],AX | stos byte ptr ES:[DI],AL | add DI,
+  0x1cfc:0x3b17 n=8 t=[71.6,822.9] es={40960: 8} ds={12500: 8}
+      asm: stos word ptr ES:[DI],AX | stos word ptr ES:[DI],AX | add DI,0x013C | dec BP | jne short 0x3B17 | su
+  0x1cfc:0x2284 n=4 t=[30.3,722.9] es={40960: 4} ds={12500: 4}
+      asm: push CS | push CS | pop DS | pop ES | mov DI,0x05B4 | mov DX,DI
+  0x1cfc:0x31ac n=4 t=[34.4,727.1] es={40960: 4} ds={8500: 4}
+      asm: cmp BX,DI | jg short 0x31C3 | mov CX,0x00A0 | xchg BP,DI | rep stos word ptr ES:[DI],AX | xchg BP,DI
+  0x1cfc:0x3b3e n=4 t=[71.9,764.5] es={40960: 4} ds={12500: 4}
+      asm: stos word ptr ES:[DI],AX | stos word ptr ES:[DI],AX | stos word ptr ES:[DI],AX | stos word ptr ES:[D
+  0x1cfc:0x2bcb n=4 t=[80.8,773.5] es={40960: 4} ds={8500: 4}
+      asm: pop SI | pop CX | inc word ptr CS:[0x20F5] | mov AX,word ptr CS:[0x20F5] | mov AH,6 | mul AH
+
+nz histogram (top): [(48640, 146), (48723, 46), (13543, 16), (2906, 16), (2240, 11), (48440, 11), (13853, 7), (0, 6), (936, 5), (29728, 4)]
+high-nz bands (>=2500): [(0.1, 18.4), (23.5, 36.6), (49.4, 208.7), (214.0, 248.1), (253.4, 266.3), (279.0, 289.4), (294.6, 414.8), (420.2, 477.9), (483.1, 488.3), (493.5, 496.1), (511.7, 645.5), (650.9, 711.4), (716.6, 729.5), (742.2, 877.5), (882.9, 898.5)]
+
+hit-time nz correlation per site:
+  0x1cfc:0x2bb7 n=608 nz-at-hit: [(48640, 608)]
+  0x1cfc:0x1822 n=301 nz-at-hit: [(48723, 111), (48640, 43), (2600, 16), (3734, 16), (7462, 16), (30389, 15)]
+  0x017e:0x9834 n=148 nz-at-hit: [(48640, 77), (13853, 9), (0, 8), (2906, 8), (48723, 5), (13543, 4)]
+  0x1cfc:0x2ea1 n=143 nz-at-hit: [(22755, 53), (48640, 40), (17591, 26), (13995, 24)]
+  0x1cfc:0x2f12 n=64 nz-at-hit: [(48640, 64)]
+  0x017e:0x946e n=63 nz-at-hit: [(48640, 41), (29728, 4), (29771, 3), (13543, 2), (2953, 2), (48723, 2)]
+  0x1cfc:0x2ee4 n=56 nz-at-hit: [(48640, 56)]
+  0x1cfc:0x2215 n=41 nz-at-hit: [(48640, 13), (2240, 7), (0, 5), (13853, 3), (13543, 3), (2906, 3)]
+  0x1cfc:0x2c1f n=26 nz-at-hit: [(48640, 16), (30389, 4), (4880, 1), (1609, 1), (2257, 1), (1552, 1)]
+  0x1cfc:0x2c51 n=26 nz-at-hit: [(48640, 16), (30389, 4), (4880, 1), (1609, 1), (2257, 1), (1552, 1)]
+  0x1cfc:0x39f4 n=8 nz-at-hit: [(48640, 4), (22755, 2), (17591, 1), (13995, 1)]
+  0x1cfc:0x3a38 n=8 nz-at-hit: [(48640, 4), (22755, 2), (17591, 1), (13995, 1)]
+  0x1cfc:0x3a69 n=8 nz-at-hit: [(48640, 4), (22755, 2), (17591, 1), (13995, 1)]
+  0x1cfc:0x3aa4 n=8 nz-at-hit: [(48640, 4), (22755, 2), (17591, 1), (13995, 1)]
+  0x1cfc:0x3ac1 n=8 nz-at-hit: [(48640, 4), (22755, 2), (17591, 1), (13995, 1)]
+  0x1cfc:0x3b17 n=8 nz-at-hit: [(48640, 4), (22755, 2), (17591, 1), (13995, 1)]
+  0x1cfc:0x2284 n=4 nz-at-hit: [(13543, 2), (13853, 1), (0, 1)]
+  0x1cfc:0x31ac n=4 nz-at-hit: [(13853, 4)]
+  0x1cfc:0x3b3e n=4 nz-at-hit: [(22755, 2), (17591, 1), (13995, 1)]
+  0x1cfc:0x2bcb n=4 nz-at-hit: [(48640, 4)]

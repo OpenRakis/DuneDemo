@@ -1,0 +1,129 @@
+==== 1CFC:17E0 (around 1CFC:1822) ====
+    1CFC:17E0  8D01         lea AX,BX+DI
+    1CFC:17E2  2E89168B01   mov word ptr CS:[0x018B],DX
+    1CFC:17E7  2E891E8D01   mov word ptr CS:[0x018D],BX
+    1CFC:17EC  50           push AX
+    1CFC:17ED  57           push DI
+    1CFC:17EE  2ED1068F01   rol word ptr CS:[0x018F],1
+    1CFC:17F3  7308         jae short 0x17FD
+    1CFC:17F5  E8BBF3       call near 0x0BB3
+    1CFC:17F8  2EA09101     mov AL,byte ptr CS:[0x0191]
+    1CFC:17FC  AA           stos byte ptr ES:[DI],AL
+    1CFC:17FD  5F           pop DI
+    1CFC:17FE  58           pop AX
+    1CFC:17FF  E2C1         loop 0x17C2
+    1CFC:1801  83C408       add SP,8
+    1CFC:1804  5E           pop SI
+    1CFC:1805  5F           pop DI
+    1CFC:1806  C3           ret near
+    1CFC:1807  51           push CX
+    1CFC:1808  56           push SI
+    1CFC:1809  57           push DI
+    1CFC:180A  33F6         xor SI,SI
+    1CFC:180C  8BFE         mov DI,SI
+    1CFC:180E  B9007D       mov CX,0x7D00
+    1CFC:1811  F3A5         rep movs word ptr ES:[DI],word ptr DS:[SI]
+    1CFC:1813  5F           pop DI
+    1CFC:1814  5E           pop SI
+    1CFC:1815  59           pop CX
+    1CFC:1816  CB           ret far
+    1CFC:1817  E899F3       call near 0x0BB3
+    1CFC:181A  D1ED         shr BP,1
+    1CFC:181C  7214         jb short 0x1832
+    1CFC:181E  7426         je short 0x1846
+
+==== 017E:9440 (around 017E:946E) ====
+    017E:9440  7404         je short 0x9446
+    017E:9442  FF1E8444     call far dword ptr DS:[0x4484]
+    017E:9446  C3           ret near
+    017E:9447  FF1EA844     call far dword ptr DS:[0x44A8]
+    017E:944B  B03A         mov AL,0x3A
+    017E:944D  C606AF6080   mov byte ptr DS:[0x60AF],0x80
+    017E:9452  50           push AX
+    017E:9453  52           push DX
+    017E:9454  E8A2FF       call near 0x93F9
+    017E:9457  5A           pop DX
+    017E:9458  58           pop AX
+    017E:9459  1E           push DS
+    017E:945A  8B36F45F     mov SI,word ptr DS:[0x5FF4]
+    017E:945E  8E06EE5F     mov ES,word ptr DS:[0x5FEE]
+    017E:9462  8E1EEC5F     mov DS,word ptr DS:[0x5FEC]
+    017E:9466  BDBF54       mov BP,0x54BF
+    017E:9469  36FF1E7044   call far dword ptr SS:[0x4470]
+ >> 017E:946E  1F           pop DS
+    017E:946F  E8B403       call near 0x9826
+    017E:9472  FF1E8444     call far dword ptr DS:[0x4484]
+    017E:9476  C606AF6000   mov byte ptr DS:[0x60AF],0
+    017E:947B  C3           ret near
+    017E:947C  C706BD3F0000 mov word ptr DS:[0x3FBD],0
+    017E:9482  C43EEE53     les DI,word ptr DS:[0x53EE]
+
+==== 017E:9810 (around 017E:9834) ====
+    017E:9810  7613         jbe short 0x9825
+    017E:9812  2BC3         sub AX,BX
+    017E:9814  760F         jbe short 0x9825
+    017E:9816  8E06EE5F     mov ES,word ptr DS:[0x5FEE]
+    017E:981A  1E           push DS
+    017E:981B  8E1EEC5F     mov DS,word ptr DS:[0x5FEC]
+    017E:981F  36FF1E4444   call far dword ptr SS:[0x4444]
+    017E:9824  1F           pop DS
+    017E:9825  C3           ret near
+    017E:9826  1E           push DS
+    017E:9827  8E06EE5F     mov ES,word ptr DS:[0x5FEE]
+    017E:982B  8E1EEC5F     mov DS,word ptr DS:[0x5FEC]
+    017E:982F  36FF1E4044   call far dword ptr SS:[0x4440]
+ >> 017E:9834  1F           pop DS
+    017E:9835  C3           ret near
+    017E:9836  A10160       mov AX,word ptr DS:[0x6001]
+    017E:9839  3D9800       cmp AX,0x0098
+    017E:983C  7303         jae short 0x9841
+    017E:983E  E8DF0E       call near 0xA720
+    017E:9841  BE4014       mov SI,0x1440
+    017E:9844  EB03         jmp short 0x9849
+    017E:9846  BE535E       mov SI,0x5E53
+    017E:9849  8B14         mov DX,word ptr DS:[SI]
+    017E:984B  8B5C02       mov BX,word ptr DS:[SI+2]
+
+==== 1CFC:2C00 (around 1CFC:2C1F) ====
+    1CFC:2C00  8B5E00       mov BX,word ptr SS:[BP]
+    1CFC:2C03  BE142E       mov SI,0x2E14
+    1CFC:2C06  D1E9         shr CX,1
+    1CFC:2C08  D1E9         shr CX,1
+    1CFC:2C0A  2EAD         lods AX,word ptr CS:[SI]
+    1CFC:2C0C  0BC0         or AX,AX
+    1CFC:2C0E  7824         js short 0x2C34
+    1CFC:2C10  51           push CX
+    1CFC:2C11  56           push SI
+    1CFC:2C12  2E03069801   add AX,word ptr CS:[0x0198]
+    1CFC:2C17  8BF8         mov DI,AX
+    1CFC:2C19  33C0         xor AX,AX
+    1CFC:2C1B  57           push DI
+    1CFC:2C1C  BA5000       mov DX,0x0050
+ >> 1CFC:2C1F  AA           stos byte ptr ES:[DI],AL
+    1CFC:2C20  83C703       add DI,3
+    1CFC:2C23  4A           dec DX
+    1CFC:2C24  75F9         jne short 0x2C1F
+    1CFC:2C26  5F           pop DI
+    1CFC:2C27  81C70005     add DI,0x0500
+    1CFC:2C2B  E2EE         loop 0x2C1B
+    1CFC:2C2D  E8FCF4       call near 0x212C
+    1CFC:2C30  5E           pop SI
+    1CFC:2C31  59           pop CX
+
+==== 1CFC:2C40 (around 1CFC:2C51) ====
+    1CFC:2C40  0BC0         or AX,AX
+    1CFC:2C42  7824         js short 0x2C68
+    1CFC:2C44  51           push CX
+    1CFC:2C45  56           push SI
+    1CFC:2C46  2E03069801   add AX,word ptr CS:[0x0198]
+    1CFC:2C4B  8BF8         mov DI,AX
+    1CFC:2C4D  57           push DI
+    1CFC:2C4E  BA5000       mov DX,0x0050
+ >> 1CFC:2C51  8BF7         mov SI,DI
+    1CFC:2C53  A4           movs byte ptr ES:[DI],byte ptr DS:[SI]
+    1CFC:2C54  83C703       add DI,3
+    1CFC:2C57  4A           dec DX
+    1CFC:2C58  75F7         jne short 0x2C51
+    1CFC:2C5A  5F           pop DI
+    1CFC:2C5B  81C70005     add DI,0x0500
+    1CFC:2C5F  E2EC         loop 0x2C4D
